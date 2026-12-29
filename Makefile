@@ -9,7 +9,7 @@ ME := --user "$$(id -u):$$(id -g)"
 IN_REPO := docker run --rm --network none $(ME) --volume "$$PWD:/repo"
 TOOLS := $(IN_REPO) grant-service-spec/tools
 
-.PHONY: help demo up drill down check documents java trace tables pictures tools
+.PHONY: help demo up drill down check documents java trace tables pictures audit tools
 
 help: ## this list
 	@awk -F ':.*## ' '/^[a-z]+:.*## / {printf "  %-12s%s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -52,6 +52,13 @@ documents: tools ## looks whether the models, the pictures, the tables and the l
 # From scratch, because trace.ts reads the reports, and a test that is gone must not go on proving anything.
 java: ## builds the service and runs its tests, with a real database in Docker
 	$(MVN) clean verify
+
+audit: tools ## asks whether a library has a known serious hole (needs the network)
+	docker run --rm grant-service-spec/tools node tools/audit.ts
+	$(MVN) --quiet generate-resources
+	docker build --quiet --target trivy --tag grant-service-spec/trivy .
+	docker run --rm --volume "$$PWD/service/target/classes/META-INF/sbom:/sbom:ro" grant-service-spec/trivy \
+		sbom --quiet --severity HIGH,CRITICAL --exit-code 1 /sbom/application.cdx.json
 
 # --- what the tools write into the documents
 

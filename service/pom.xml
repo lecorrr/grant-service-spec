@@ -148,6 +148,11 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
+            <!-- Lists what the jar is made of, for "make audit". -->
+            <plugin>
+                <groupId>org.cyclonedx</groupId>
+                <artifactId>cyclonedx-maven-plugin</artifactId>
+            </plugin>
             <!-- Spoils the rules in every way it knows. The tests have to notice each of them. -->
             <plugin>
                 <groupId>org.pitest</groupId>

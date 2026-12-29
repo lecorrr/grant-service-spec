@@ -140,6 +140,7 @@ Left out on purpose:
 | Whoever knows the password for Cockpit | complete a task past all rules | a list of allowed addresses in front of the engine, and seven rights inside it, all of them to read. `CockpitIT` tries the rest |
 | Whoever has the password of the service's role | rewrite the history or a decision | the role has no right to change or delete them |
 | ЄДР, or somebody in the middle | answer about somebody else, read files, fill the memory | the identifier and the code have to match. No document types, 5 MB, ten seconds |
+| A library | bring a hole or something worse | locked versions, `make audit`, a week of waiting before an update |
 
 Not in 0.1: a real sign-in (0.4), HTTPS (the service speaks HTTP and belongs behind a proxy that does), a limit on how
 many requests one association may send, and a record of which employee opened which case.
