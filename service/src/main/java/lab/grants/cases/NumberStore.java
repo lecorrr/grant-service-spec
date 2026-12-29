@@ -7,7 +7,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 class NumberStore {
     enum Kind {
-        APPLICATION("ДЗ");
+        APPLICATION("ДЗ"),
+        DECISION("Р");
 
         private final String prefix;
 

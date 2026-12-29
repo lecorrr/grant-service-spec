@@ -57,6 +57,14 @@ public abstract sealed class CaseException extends RuntimeException {
         }
     }
 
+    public static final class ReviewerCannotConfirm extends CaseException {
+        private static final long serialVersionUID = 1;
+
+        ReviewerCannotConfirm(String number) {
+            super(number + " was reviewed by the same person");
+        }
+    }
+
     /** The applicant was sent back for these once already. */
     public static final class RepeatedDefects extends CaseException {
         private static final long serialVersionUID = 1;

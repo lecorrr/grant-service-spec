@@ -107,16 +107,14 @@
                             <generatorName>spring</generatorName>
                             <apiPackage>lab.grants.api</apiPackage>
                             <modelPackage>lab.grants.api.model</modelPackage>
-                            <generateSupportingFiles>true</generateSupportingFiles>
-                            <supportingFilesToGenerate>ApiUtil.java</supportingFilesToGenerate>
+                            <generateSupportingFiles>false</generateSupportingFiles>
                             <generateApiTests>false</generateApiTests>
                             <generateModelTests>false</generateModelTests>
                             <generateApiDocumentation>false</generateApiDocumentation>
                             <generateModelDocumentation>false</generateModelDocumentation>
                             <configOptions>
                                 <interfaceOnly>true</interfaceOnly>
-                                <!-- What the service cannot do yet answers 501. -->
-                                <skipDefaultInterface>false</skipDefaultInterface>
+                                <skipDefaultInterface>true</skipDefaultInterface>
                                 <useSpringBoot4>true</useSpringBoot4>
                                 <useJackson3>true</useJackson3>
                                 <useTags>true</useTags>

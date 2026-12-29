@@ -12,7 +12,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** What the agency's people do. Every specialist may take every application. */
+/** What the agency's people do. Every specialist may take every application, but nobody confirms their own review. */
 @Service
 public class AgencyDesk {
     /** Everything about an application on one page. */
@@ -22,6 +22,7 @@ public class AgencyDesk {
             @Nullable RegistryAnswer registry,
             List<Review.Entry> reviews,
             @Nullable String explanation,
+            @Nullable Decision decision,
             List<HistoryEvent> history) {}
 
     /** A page of a queue, and where the next one starts if there is more. */
@@ -30,6 +31,7 @@ public class AgencyDesk {
     private final ApplicationStore applications;
     private final RegistryCheckStore checks;
     private final ReviewStore reviews;
+    private final DecisionStore decisions;
     private final CaseLog log;
     private final ApplicationProcess process;
     private final InstantSource clock;
@@ -38,12 +40,14 @@ public class AgencyDesk {
             ApplicationStore applications,
             RegistryCheckStore checks,
             ReviewStore reviews,
+            DecisionStore decisions,
             CaseLog log,
             ApplicationProcess process,
             InstantSource clock) {
         this.applications = applications;
         this.checks = checks;
         this.reviews = reviews;
+        this.decisions = decisions;
         this.log = log;
         this.process = process;
         this.clock = clock;
@@ -68,6 +72,7 @@ public class AgencyDesk {
                 checks.lastAnswer(id).orElse(null),
                 reviews.all(id),
                 reviews.latestHearing(id).map(Hearing::explanation).orElse(null),
+                decisions.find(id).orElse(null),
                 log.history(id));
     }
 
@@ -84,6 +89,27 @@ public class AgencyDesk {
         reviews.add(id, now, specialist, review, comment);
         log.add(id, now, specialist.name(), Wording.History.reviewed(review), comment);
         process.reviewed(application, review.outcome(), heard);
+    }
+
+    @Transactional
+    public void confirm(Staff head, UUID id) {
+        process.confirmed(awaitingDecisionOf(head, id), head);
+    }
+
+    @Transactional
+    public void returnForReview(Staff head, UUID id, String comment) {
+        Application application = awaitingDecisionOf(head, id);
+        log.add(id, clock.instant(), head.name(), Wording.History.RETURNED, comment);
+        process.returned(application);
+    }
+
+    private Application awaitingDecisionOf(Staff head, UUID id) {
+        Application application = applications.lock(id).orElseThrow(CaseException.NotFound::new);
+        application.mustBe(ApplicationStatus.AWAITING_DECISION);
+        if (reviews.wasReviewedBy(id, head.login())) {
+            throw new CaseException.ReviewerCannotConfirm(application.number());
+        }
+        return application;
     }
 
     /** The law stops the agency's clock only once for the same defect. */

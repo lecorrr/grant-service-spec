@@ -12,6 +12,7 @@ import lab.grants.api.model.Building;
 import lab.grants.api.model.Calculation;
 import lab.grants.api.model.CaseFile;
 import lab.grants.api.model.Contact;
+import lab.grants.api.model.Decision;
 import lab.grants.api.model.Defect;
 import lab.grants.api.model.EquipmentItem;
 import lab.grants.api.model.Explanation;
@@ -109,6 +110,9 @@ final class Contract {
         if (view.ground() != null) {
             card.setRefusalGround(ground(view.ground()));
         }
+        if (view.decision() != null) {
+            card.setDecision(decision(view.decision()));
+        }
         return card;
     }
 
@@ -139,6 +143,9 @@ final class Contract {
         }
         if (file.explanation() != null) {
             result.setExplanation(new Explanation(file.explanation()));
+        }
+        if (file.decision() != null) {
+            result.setDecision(decision(file.decision()));
         }
         return result;
     }
@@ -202,6 +209,21 @@ final class Contract {
 
     private static RefusalGround ground(lab.grants.cases.Review.Ground ground) {
         return new RefusalGround(RefusalGround.CodeEnum.valueOf(ground.code().name()), ground.text());
+    }
+
+    private static Decision decision(lab.grants.cases.Decision decision) {
+        return switch (decision) {
+            case lab.grants.cases.Decision.Approved approved ->
+                new Decision(
+                                approved.number(),
+                                approved.decidedOn(),
+                                Decision.OutcomeEnum.APPROVED,
+                                Wording.HOW_TO_APPEAL)
+                        .amount(approved.amount().toString());
+            case lab.grants.cases.Decision.Refused refused ->
+                new Decision(refused.number(), refused.decidedOn(), Decision.OutcomeEnum.REFUSED, Wording.HOW_TO_APPEAL)
+                        .refusalGround(ground(refused.ground()));
+        };
     }
 
     private static RegistryAnswer registry(lab.grants.cases.RegistryAnswer answer) {

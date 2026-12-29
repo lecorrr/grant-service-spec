@@ -4,6 +4,7 @@ import lab.grants.cases.Application;
 import lab.grants.cases.ApplicationProcess;
 import lab.grants.cases.NewApplication;
 import lab.grants.cases.Review;
+import lab.grants.cases.Staff;
 import lab.grants.rules.Money;
 import org.operaton.bpm.engine.RuntimeService;
 import org.operaton.bpm.engine.TaskService;
@@ -54,6 +55,22 @@ class OperatonProcess implements ApplicationProcess {
                 Variables.createVariables()
                         .putValue(Vars.REVIEW_OUTCOME, outcome.name())
                         .putValue(Vars.APPLICANT_HEARD, applicantHeard));
+    }
+
+    @Override
+    public void confirmed(Application application, Staff head) {
+        complete(
+                "confirm-decision",
+                application,
+                Variables.createVariables()
+                        .putValue(Vars.DECISION_CONFIRMED, true)
+                        .putValueTyped(Vars.CONFIRMED_BY_LOGIN, Variables.stringValue(head.login(), true))
+                        .putValueTyped(Vars.CONFIRMED_BY_NAME, Variables.stringValue(head.name(), true)));
+    }
+
+    @Override
+    public void returned(Application application) {
+        complete("confirm-decision", application, Variables.createVariables().putValue(Vars.DECISION_CONFIRMED, false));
     }
 
     private MessageCorrelationBuilder message(String name, Application application) {

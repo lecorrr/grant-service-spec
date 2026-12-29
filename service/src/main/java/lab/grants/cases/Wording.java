@@ -1,5 +1,6 @@
 package lab.grants.cases;
 
+import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
@@ -10,6 +11,7 @@ import java.util.stream.IntStream;
 import lab.grants.cases.Review.Defect;
 import lab.grants.cases.Review.Ground;
 import lab.grants.rules.ApplicationStatus;
+import lab.grants.rules.Money;
 
 /** Every sentence the service writes to people, in one place. */
 public final class Wording {
@@ -76,6 +78,18 @@ public final class Wording {
                 Якщо ви не згодні або хочете щось додати, надішліть пояснення до %s включно. Рішення буде не пізніше %s.""".formatted(number, ground.text(), day(explainBy), day(decideBy));
     }
 
+    static String decision(String number, Decision decision) {
+        return switch (decision) {
+            case Decision.Approved approved ->
+                "За заявою %s видано рішення %s: погодити кошти, %s."
+                        .formatted(number, approved.number(), sum(approved.amount()));
+            case Decision.Refused refused ->
+                """
+                За заявою %s видано рішення %s: відмовити. Підстава: %s
+                Ви можете подати нову заяву. %s""".formatted(number, refused.number(), refused.ground().text(), HOW_TO_APPEAL);
+        };
+    }
+
     static String closed(String number, LocalDate correctBy) {
         return "Заяву %s закрито, бо до %s недоліків не виправлено. Ви можете подати нову заяву. %s"
                 .formatted(number, day(correctBy), HOW_TO_APPEAL);
@@ -86,6 +100,8 @@ public final class Wording {
         static final String NO_ANSWER = "ЄДР не відповів. Запит повторюємо кожні 15 хвилин.";
         static final String EXPLAINED = "Надіслано пояснення.";
         static final String NOT_EXPLAINED = "Строк для пояснень минув, заявник їх не надав.";
+        static final String RETURNED = "Заяву повернуто спеціалістові.";
+        static final String TOLD_THE_DECISION = "Заявника повідомлено про рішення.";
 
         private History() {}
 
@@ -129,9 +145,22 @@ public final class Wording {
         static String closed(LocalDate correctBy) {
             return "Заяву закрито: недоліків не виправлено до %s.".formatted(day(correctBy));
         }
+
+        static String decided(Decision decision) {
+            return switch (decision) {
+                case Decision.Approved approved ->
+                    "Затверджено рішення %s: погодити %s.".formatted(approved.number(), sum(approved.amount()));
+                case Decision.Refused refused -> "Затверджено рішення %s: відмовити.".formatted(refused.number());
+            };
+        }
     }
 
     static String day(LocalDate day) {
         return DAY.format(day);
+    }
+
+    /** The programme pays whole hryvnias. */
+    static String sum(Money amount) {
+        return NumberFormat.getIntegerInstance(UKRAINIAN).format(amount.kopecks() / 100) + " грн";
     }
 }

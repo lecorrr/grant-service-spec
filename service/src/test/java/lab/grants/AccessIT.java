@@ -82,12 +82,17 @@ class AccessIT extends FullService {
     }
 
     @Test
-    @DisplayName("AC-N04.2 The head cannot review")
+    @DisplayName("AC-N04.2 A specialist cannot decide, and the head cannot review")
     void rolesOfTheAgencyDiffer() {
         Filed inReview = inReview();
+        Filed reviewed = awaitingDecision();
 
         refused(
                 client.post(inReview.path() + "/reviews", client.staff("verbytskyi"), Samples.APPROVE),
+                403,
+                "FORBIDDEN");
+        refused(
+                client.post(reviewed.path() + "/decisions", client.staff("ilnytskyi"), Samples.CONFIRM),
                 403,
                 "FORBIDDEN");
     }

@@ -54,6 +54,11 @@ class Problems {
                         HttpStatus.UNPROCESSABLE_CONTENT,
                         CodeEnum.IDEMPOTENCY_KEY_REUSED,
                         "Цей ключ уже використано для іншої заяви. Для нової заяви потрібен новий ключ.");
+            case CaseException.ReviewerCannotConfirm reviewer ->
+                answer(
+                        HttpStatus.FORBIDDEN,
+                        CodeEnum.REVIEWER_CANNOT_CONFIRM,
+                        "Ви розглядали цю заяву, тому рішення має затвердити хтось інший.");
             // The controller knows the places of the defects and tells them itself.
             case CaseException.RepeatedDefects repeated -> throw new IllegalStateException(repeated);
         };

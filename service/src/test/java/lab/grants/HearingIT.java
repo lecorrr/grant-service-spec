@@ -11,7 +11,7 @@ class HearingIT extends FullService {
     private static final JsonNode EXPLANATION = Samples.explanation("Ми вже подали зміни до реєстру.");
 
     @Test
-    @DisplayName("AC-10.1 Before a refusal the applicant gets its ground and ten days")
+    @DisplayName("AC-10.1 Before a refusal the applicant gets its ground and ten days, and the head gets nothing yet")
     void applicantIsHeardFirst() {
         Filed filed = inReview();
         review(filed, Samples.refuse("NOT_ACTIVE"));
@@ -25,6 +25,10 @@ class HearingIT extends FullService {
         assertThat(card.path("next").path("actor").asString()).isEqualTo("APPLICANT");
         assertThat(card.path("next").path("by").asString()).isEqualTo(explainBy);
         assertThat(card.path("messages").path(0).path("actBy").asString()).isEqualTo(explainBy);
+        refused(
+                client.post(filed.path() + "/decisions", client.staff("verbytskyi"), Samples.CONFIRM),
+                409,
+                "WRONG_STATUS");
     }
 
     @Test

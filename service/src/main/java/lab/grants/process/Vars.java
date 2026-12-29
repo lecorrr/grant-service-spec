@@ -20,6 +20,7 @@ final class Vars {
     static final String APPLICATION_ID = "applicationId";
     static final String REVIEW_OUTCOME = "reviewOutcome";
     static final String APPLICANT_HEARD = "applicantHeard";
+    static final String DECISION_CONFIRMED = "decisionConfirmed";
     static final String CORRECTION_ENDS_AT = "correctionEndsAt";
     static final String EXPLANATION_ENDS_AT = "explanationEndsAt";
     static final String FOUND = "found";
@@ -28,6 +29,8 @@ final class Vars {
     static final String HEAD_MATCHES = "headMatches";
 
     static final String NEW_APPLICATION = "newApplication";
+    static final String CONFIRMED_BY_LOGIN = "confirmedByLogin";
+    static final String CONFIRMED_BY_NAME = "confirmedByName";
 
     private static final String FLOORS = "floors";
     private static final String PRICE_KOPECKS = "priceKopecks";

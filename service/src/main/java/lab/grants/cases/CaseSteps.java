@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.time.InstantSource;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import lab.grants.cases.ReviewStore.Hearing;
 import lab.grants.cases.ReviewStore.Suspension;
@@ -24,6 +25,7 @@ public class CaseSteps {
     private final NumberStore numbers;
     private final ReviewStore reviews;
     private final RegistryCheckStore checks;
+    private final DecisionStore decisions;
     private final CaseLog log;
     private final InstantSource clock;
 
@@ -32,12 +34,14 @@ public class CaseSteps {
             NumberStore numbers,
             ReviewStore reviews,
             RegistryCheckStore checks,
+            DecisionStore decisions,
             CaseLog log,
             InstantSource clock) {
         this.applications = applications;
         this.numbers = numbers;
         this.reviews = reviews;
         this.checks = checks;
+        this.decisions = decisions;
         this.log = log;
         this.clock = clock;
     }
@@ -128,6 +132,43 @@ public class CaseSteps {
                 Wording.invitation(application.number(), refuse.ground(), explainBy, decideBy),
                 explainBy);
         return new Invitation(explainBy, decideBy);
+    }
+
+    public void decide(UUID applicationId, Staff head) {
+        Application application = lock(applicationId);
+        Review.Entry review = reviews.latest(applicationId);
+        Instant now = clock.instant();
+        LocalDate today = Kyiv.dayOf(now);
+        Decision decision = switch (review.review()) {
+            case Review.Approve approve ->
+                new Decision.Approved(
+                        numbers.next(NumberStore.Kind.DECISION, today.getYear()),
+                        today,
+                        calculationOf(applicationId).amount());
+            case Review.Refuse refuse ->
+                new Decision.Refused(numbers.next(NumberStore.Kind.DECISION, today.getYear()), today, refuse.ground());
+            case Review.Suspend suspend ->
+                throw new IllegalStateException(application.number() + " has nothing to confirm");
+        };
+        decisions.add(applicationId, decision, review, head);
+        applications.move(
+                application,
+                decision instanceof Decision.Approved ? ApplicationStatus.APPROVED : ApplicationStatus.REFUSED);
+        log.add(applicationId, now, head.name(), Wording.History.decided(decision));
+    }
+
+    public void announceDecision(UUID applicationId) {
+        Application application = applications.get(applicationId);
+        Decision decision = decisions.find(applicationId).orElseThrow();
+        Instant now = clock.instant();
+        log.tell(applicationId, now, Wording.decision(application.number(), decision), null);
+        log.add(applicationId, now, Wording.SYSTEM, Wording.History.TOLD_THE_DECISION);
+    }
+
+    private Calculation calculationOf(UUID applicationId) {
+        return checks.lastAnswer(applicationId)
+                .flatMap(answer -> Optional.ofNullable(answer.calculation()))
+                .orElseThrow();
     }
 
     private Application lock(UUID applicationId) {

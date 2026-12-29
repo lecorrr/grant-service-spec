@@ -6,14 +6,17 @@ import java.time.LocalDate;
 import java.util.List;
 import lab.grants.cases.Review.Defect;
 import lab.grants.cases.Review.DefectCode;
+import lab.grants.rules.Money;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class WordingTest {
     @Test
-    void daysAreWrittenAsInUkraine() {
+    void daysAndSumsAreWrittenAsInUkraine() {
         assertThat(Wording.day(LocalDate.of(2027, 1, 28))).isEqualTo("28 січня 2027");
         assertThat(Wording.day(LocalDate.of(2027, 8, 1))).isEqualTo("1 серпня 2027");
+        assertThat(Wording.sum(new Money(33_950_000))).isEqualTo("339\u00a0500 грн");
+        assertThat(Wording.sum(new Money(0))).isEqualTo("0 грн");
     }
 
     @Test

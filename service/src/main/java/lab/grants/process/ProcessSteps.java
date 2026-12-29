@@ -1,11 +1,13 @@
 package lab.grants.process;
 
 import java.util.List;
+import java.util.UUID;
 import lab.grants.cases.Application;
 import lab.grants.cases.Calculation;
 import lab.grants.cases.CaseSteps;
 import lab.grants.cases.Finding;
 import lab.grants.cases.NewApplication;
+import lab.grants.cases.Staff;
 import lab.grants.rules.Kyiv;
 import lab.grants.rules.Money;
 import org.operaton.bpm.dmn.engine.DmnDecisionResult;
@@ -91,7 +93,27 @@ class ProcessSteps {
         };
     }
 
+    @Bean
+    JavaDelegate issueDecision(CaseSteps steps) {
+        return execution -> steps.decide(Vars.applicationId(execution), confirmedBy(execution));
+    }
+
+    @Bean
+    JavaDelegate notifyDecision(CaseSteps steps) {
+        return execution -> steps.announceDecision(Vars.applicationId(execution));
+    }
+
     private static DmnDecisionResult decisionResult(DelegateExecution execution) {
         return (DmnDecisionResult) execution.getVariable(DECISION_RESULT);
+    }
+
+    /** Only the API says who confirms. A task completed past it, for example in Tasklist, gets no further than here. */
+    private static Staff confirmedBy(DelegateExecution execution) {
+        if (execution.getVariable(Vars.CONFIRMED_BY_LOGIN) instanceof String login
+                && execution.getVariable(Vars.CONFIRMED_BY_NAME) instanceof String name) {
+            return new Staff(login, name);
+        }
+        UUID id = Vars.applicationId(execution);
+        throw new IllegalStateException("Nobody has confirmed the decision about " + id);
     }
 }

@@ -15,4 +15,8 @@ public interface ApplicationProcess {
 
     /** The process has to know whether the applicant was asked to explain this very ground. */
     void reviewed(Application application, Review.Outcome outcome, boolean applicantHeard);
+
+    void confirmed(Application application, Staff head);
+
+    void returned(Application application);
 }

@@ -93,6 +93,14 @@ class ReviewStore {
         return all(applicationId).getFirst();
     }
 
+    boolean wasReviewedBy(UUID applicationId, String login) {
+        return db.sql("select exists (select from reviews where application_id = :application and reviewer = :login)")
+                .param("application", applicationId)
+                .param("login", login)
+                .query(Boolean.class)
+                .single();
+    }
+
     void suspend(long reviewId, LocalDate on, LocalDate correctBy) {
         db.sql("insert into suspensions (review_id, suspended_on, correct_by) values (:review, :on, :by)")
                 .param("review", reviewId)

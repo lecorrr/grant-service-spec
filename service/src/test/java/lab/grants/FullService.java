@@ -201,6 +201,10 @@ abstract class FullService {
         accepted(client.post(filed.path() + "/reviews", client.staff("ilnytskyi"), review.toString()));
     }
 
+    void decide(Filed filed, Object decision) {
+        accepted(client.post(filed.path() + "/decisions", client.staff("verbytskyi"), decision.toString()));
+    }
+
     /** What the register was asked about this application and how it ended, in the order of asking. */
     List<String> questionsAbout(Filed filed) {
         return db.sql("""

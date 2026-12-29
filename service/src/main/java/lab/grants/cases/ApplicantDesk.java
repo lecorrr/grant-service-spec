@@ -27,10 +27,12 @@ public class ApplicantDesk {
             NextStep next,
             List<Defect> defects,
             @Nullable Ground ground,
+            @Nullable Decision decision,
             List<Message> messages) {}
 
     private final ApplicationStore applications;
     private final ReviewStore reviews;
+    private final DecisionStore decisions;
     private final CaseLog log;
     private final ApplicationProcess process;
     private final InstantSource clock;
@@ -38,11 +40,13 @@ public class ApplicantDesk {
     ApplicantDesk(
             ApplicationStore applications,
             ReviewStore reviews,
+            DecisionStore decisions,
             CaseLog log,
             ApplicationProcess process,
             InstantSource clock) {
         this.applications = applications;
         this.reviews = reviews;
+        this.decisions = decisions;
         this.log = log;
         this.process = process;
         this.clock = clock;
@@ -110,6 +114,7 @@ public class ApplicantDesk {
     public View view(String associationCode, UUID id) {
         Application application = own(associationCode, applications.find(id));
         Submission submission = applications.submission(id, applications.currentVersion(id));
+        Decision decision = decisions.find(id).orElse(null);
         List<Message> messages = log.messages(id);
         return switch (application.status()) {
             case SUSPENDED -> {
@@ -121,6 +126,7 @@ public class ApplicantDesk {
                         NextStep.of(application, correctBy),
                         defectsOf(reviews.latest(id)),
                         null,
+                        decision,
                         messages);
             }
             case HEARING -> {
@@ -132,10 +138,11 @@ public class ApplicantDesk {
                         NextStep.of(application, explainBy),
                         List.of(),
                         groundOf(reviews.latest(id)),
+                        decision,
                         messages);
             }
             case REGISTERED, IN_REVIEW, AWAITING_DECISION, APPROVED, REFUSED, CLOSED ->
-                new View(application, submission, NextStep.of(application, null), List.of(), null, messages);
+                new View(application, submission, NextStep.of(application, null), List.of(), null, decision, messages);
         };
     }
 

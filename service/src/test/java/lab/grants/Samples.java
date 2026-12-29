@@ -12,6 +12,7 @@ final class Samples {
     static final String HEAD_LAST_NAME = "ГНАТЮК";
     static final String HEAD_FIRST_MIDDLE_NAME = "ЛЕСЯ ОСТАПІВНА";
     static final String APPROVE = "{\"outcome\": \"APPROVE\"}";
+    static final String CONFIRM = "{\"outcome\": \"CONFIRM\"}";
 
     private static final AtomicInteger CODES = new AtomicInteger(10_000_000);
 
@@ -51,6 +52,10 @@ final class Samples {
         ObjectNode review = Client.JSON.createObjectNode().put("outcome", "REFUSE");
         review.putObject("refusalGround").put("code", ground).put("text", "Чому відмовляємо: " + ground);
         return review;
+    }
+
+    static JsonNode returned(String comment) {
+        return Client.JSON.createObjectNode().put("outcome", "RETURN").put("comment", comment);
     }
 
     static JsonNode explanation(String text) {

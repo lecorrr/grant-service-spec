@@ -3,12 +3,14 @@ package lab.grants.web;
 import java.time.InstantSource;
 import java.time.LocalDate;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import lab.grants.access.Caller;
 import lab.grants.access.Role;
 import lab.grants.api.AgencyApi;
 import lab.grants.api.model.CaseFile;
+import lab.grants.api.model.DecisionRequest;
 import lab.grants.api.model.ReviewRequest;
 import lab.grants.api.model.WorkItems;
 import lab.grants.cases.AgencyDesk;
@@ -61,6 +63,27 @@ class AgencyController implements AgencyApi {
             desk.review(caller.staff(), applicationId, ReviewRequests.read(request), request.getComment());
         } catch (CaseException.RepeatedDefects e) {
             throw ReviewRequests.repeated(request, e.codes());
+        }
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    public ResponseEntity<Void> decide(UUID applicationId, DecisionRequest request) {
+        String comment = request.getComment();
+        switch (request.getOutcome()) {
+            case CONFIRM -> {
+                if (comment != null) {
+                    throw new InvalidRequest(List.of(
+                            FieldErrors.notAllowed("comment", "Зауваження потрібне лише тоді, коли заяву повертають")));
+                }
+                desk.confirm(caller.staff(), applicationId);
+            }
+            case RETURN -> {
+                if (comment == null) {
+                    throw new InvalidRequest(List.of(FieldErrors.required("comment")));
+                }
+                desk.returnForReview(caller.staff(), applicationId, comment);
+            }
         }
         return ResponseEntity.noContent().build();
     }
