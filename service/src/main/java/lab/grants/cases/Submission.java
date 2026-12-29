@@ -1,0 +1,46 @@
+package lab.grants.cases;
+
+import java.io.Serializable;
+import java.time.LocalDate;
+import java.util.List;
+import lab.grants.rules.Money;
+import lab.grants.rules.PersonName;
+
+/** What an applicant filled in. */
+public record Submission(
+        PersonName head, Contact contact, Building building, List<Equipment> equipment, Meeting meeting)
+        implements Serializable {
+
+    public Submission {
+        equipment = List.copyOf(equipment);
+    }
+
+    public Money price() {
+        return equipment.stream()
+                .map(item -> item.price().times(item.quantity()))
+                .reduce(new Money(0), Money::plus);
+    }
+
+    public record Contact(String email, String phone) implements Serializable {
+        /** Must not get into the log, whoever prints it. */
+        @Override
+        public String toString() {
+            return "Contact[...]";
+        }
+    }
+
+    public record Building(String address, int floors, int apartments, int lifts) implements Serializable {}
+
+    public record Equipment(EquipmentKind kind, String name, int quantity, Money price) implements Serializable {}
+
+    public enum EquipmentKind {
+        INVERTER,
+        BATTERY,
+        GENERATOR,
+        AUTOMATION,
+        INSTALLATION
+    }
+
+    /** The meeting where the co-owners decided to buy the equipment. */
+    public record Meeting(String number, LocalDate heldOn) implements Serializable {}
+}

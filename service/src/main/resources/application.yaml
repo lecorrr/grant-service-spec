@@ -26,6 +26,10 @@ operaton.bpm:
   history-level: full
   # Migration makes the tables.
   database.schema-update: false
+  deployment-resource-pattern:
+    - classpath:processes/to-be.bpmn
+    - classpath:processes/registry-findings.dmn
+    - classpath:processes/grant-amount.dmn
   job-execution.enabled: true
   # Nothing listens to these events.
   eventing: {execution: false, history: false, task: false}

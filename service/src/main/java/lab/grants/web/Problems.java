@@ -2,6 +2,7 @@ package lab.grants.web;
 
 import lab.grants.api.model.Problem;
 import lab.grants.api.model.Problem.CodeEnum;
+import lab.grants.cases.CaseException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -19,6 +20,23 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 class Problems {
     private static final Logger LOG = LoggerFactory.getLogger(Problems.class);
+
+    @ExceptionHandler
+    ResponseEntity<Problem> turnedDown(CaseException e) {
+        return switch (e) {
+            case CaseException.ActiveApplicationExists active ->
+                answer(
+                        HttpStatus.CONFLICT,
+                        CodeEnum.ACTIVE_APPLICATION_EXISTS,
+                        "Ваше ОСББ уже має чинну заяву %s. Нову можна подати після відмови або закриття."
+                                .formatted(active.number()));
+            case CaseException.SubmissionKeyReused reused ->
+                answer(
+                        HttpStatus.UNPROCESSABLE_CONTENT,
+                        CodeEnum.IDEMPOTENCY_KEY_REUSED,
+                        "Цей ключ уже використано для іншої заяви. Для нової заяви потрібен новий ключ.");
+        };
+    }
 
     @ExceptionHandler
     ResponseEntity<Problem> unauthenticated(AuthenticationException e) {

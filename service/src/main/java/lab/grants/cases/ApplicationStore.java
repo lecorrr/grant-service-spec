@@ -1,0 +1,169 @@
+package lab.grants.cases;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import lab.grants.cases.Submission.Building;
+import lab.grants.cases.Submission.Contact;
+import lab.grants.cases.Submission.Equipment;
+import lab.grants.cases.Submission.EquipmentKind;
+import lab.grants.cases.Submission.Meeting;
+import lab.grants.rules.ApplicationStatus;
+import lab.grants.rules.Money;
+import lab.grants.rules.PersonName;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+class ApplicationStore {
+    private static final String APPLICATIONS = """
+            select id, number, association_code, status, registered_on, decide_by, reminded_on from applications
+            """;
+
+    private final JdbcClient db;
+
+    ApplicationStore(JdbcClient db) {
+        this.db = db;
+    }
+
+    /** From here to the end of the transaction no other submission of this association gets through. */
+    void queueSubmissionsOf(String associationCode) {
+        db.sql("select pg_advisory_xact_lock(hashtextextended(:code, 0))")
+                .param("code", associationCode)
+                .query((row, index) -> true)
+                .single();
+    }
+
+    UUID insert(String number, NewApplication application, LocalDate registeredOn, LocalDate decideBy, Instant at) {
+        UUID id = db.sql("""
+                        insert into applications
+                            (number, association_code, submission_key, status, registered_on, decide_by)
+                        values (:number, :code, :key, :status, :registeredOn, :decideBy)
+                        returning id""")
+                .param("number", number)
+                .param("code", application.associationCode())
+                .param("key", application.submissionKey())
+                .param("status", ApplicationStatus.REGISTERED.name())
+                .param("registeredOn", registeredOn)
+                .param("decideBy", decideBy)
+                .query(UUID.class)
+                .single();
+        insertVersion(id, 1, application.submission(), at);
+        return id;
+    }
+
+    Application get(UUID id) {
+        return find(id).orElseThrow();
+    }
+
+    Optional<Application> find(UUID id) {
+        return db.sql(APPLICATIONS + "where id = :id")
+                .param("id", id)
+                .query(ApplicationStore::application)
+                .optional();
+    }
+
+    Optional<Application> bySubmissionKey(String associationCode, String submissionKey) {
+        return db.sql(APPLICATIONS + "where association_code = :code and submission_key = :key")
+                .param("code", associationCode)
+                .param("key", submissionKey)
+                .query(ApplicationStore::application)
+                .optional();
+    }
+
+    Optional<Application> activeOf(String associationCode) {
+        return db.sql(APPLICATIONS + "where association_code = :code and status not in ('REFUSED', 'CLOSED')")
+                .param("code", associationCode)
+                .query(ApplicationStore::application)
+                .optional();
+    }
+
+    Submission submission(UUID id, int version) {
+        List<Equipment> equipment = db.sql("""
+                        select kind, name, quantity, price_kopecks from equipment_items
+                        where application_id = :id and version = :version order by position""")
+                .param("id", id)
+                .param("version", version)
+                .query((row, index) -> new Equipment(
+                        EquipmentKind.valueOf(row.getString("kind")),
+                        row.getString("name"),
+                        row.getInt("quantity"),
+                        new Money(row.getLong("price_kopecks"))))
+                .list();
+        return db.sql("""
+                        select head_last_name, head_first_name, head_middle_name, email, phone, address, floors,
+                               apartments, lifts, meeting_number, meeting_held_on
+                        from application_versions where application_id = :id and version = :version""")
+                .param("id", id)
+                .param("version", version)
+                .query((row, index) -> new Submission(
+                        new PersonName(
+                                row.getString("head_last_name"),
+                                row.getString("head_first_name"),
+                                row.getString("head_middle_name")),
+                        new Contact(row.getString("email"), row.getString("phone")),
+                        new Building(
+                                row.getString("address"),
+                                row.getInt("floors"),
+                                row.getInt("apartments"),
+                                row.getInt("lifts")),
+                        equipment,
+                        new Meeting(row.getString("meeting_number"), Rows.day(row, "meeting_held_on"))))
+                .single();
+    }
+
+    private void insertVersion(UUID id, int version, Submission submission, Instant at) {
+        db.sql("""
+                        insert into application_versions
+                            (application_id, version, submitted_at, head_last_name, head_first_name, head_middle_name,
+                             email, phone, address, floors, apartments, lifts, meeting_number, meeting_held_on)
+                        values (:id, :version, :at, :lastName, :firstName, :middleName,
+                                :email, :phone, :address, :floors, :apartments, :lifts, :meeting, :heldOn)""")
+                .param("id", id)
+                .param("version", version)
+                .param("at", Rows.at(at))
+                .param("lastName", submission.head().lastName())
+                .param("firstName", submission.head().firstName())
+                .param("middleName", submission.head().middleName())
+                .param("email", submission.contact().email())
+                .param("phone", submission.contact().phone())
+                .param("address", submission.building().address())
+                .param("floors", submission.building().floors())
+                .param("apartments", submission.building().apartments())
+                .param("lifts", submission.building().lifts())
+                .param("meeting", submission.meeting().number())
+                .param("heldOn", submission.meeting().heldOn())
+                .update();
+        int position = 0;
+        for (Equipment item : submission.equipment()) {
+            position++;
+            db.sql("""
+                            insert into equipment_items
+                                (application_id, version, position, kind, name, quantity, price_kopecks)
+                            values (:id, :version, :position, :kind, :name, :quantity, :price)""")
+                    .param("id", id)
+                    .param("version", version)
+                    .param("position", position)
+                    .param("kind", item.kind().name())
+                    .param("name", item.name())
+                    .param("quantity", item.quantity())
+                    .param("price", item.price().kopecks())
+                    .update();
+        }
+    }
+
+    private static Application application(ResultSet row, int index) throws SQLException {
+        return new Application(
+                row.getObject("id", UUID.class),
+                row.getString("number"),
+                row.getString("association_code"),
+                ApplicationStatus.valueOf(row.getString("status")),
+                Rows.day(row, "registered_on"),
+                Rows.day(row, "decide_by"),
+                Rows.dayOrNull(row, "reminded_on"));
+    }
+}

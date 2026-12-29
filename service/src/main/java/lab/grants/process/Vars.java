@@ -1,0 +1,47 @@
+package lab.grants.process;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Date;
+import lab.grants.cases.Application;
+import lab.grants.rules.Deadlines;
+import lab.grants.rules.Kyiv;
+import lab.grants.rules.Money;
+import org.operaton.bpm.engine.variable.VariableMap;
+import org.operaton.bpm.engine.variable.Variables;
+
+/**
+ * The variables of the process. The engine keeps them for years and shows them in Cockpit, so they are numbers, days and
+ * codes. Whatever names a person is passed as transient and is never stored.
+ */
+final class Vars {
+    static final String APPLICATION_ID = "applicationId";
+
+    static final String NEW_APPLICATION = "newApplication";
+
+    private static final String FLOORS = "floors";
+    private static final String PRICE_KOPECKS = "priceKopecks";
+    private static final String DECIDE_BY = "decideBy";
+    private static final String REMIND_AT = "remindAt";
+
+    private Vars() {}
+
+    /** What the decision tables need, and the days for the timers. */
+    static VariableMap of(Application application, int floors, Money price) {
+        return deadlines(application.decideBy())
+                .putValue(APPLICATION_ID, application.id().toString())
+                .putValue(FLOORS, floors)
+                .putValue(PRICE_KOPECKS, price.kopecks());
+    }
+
+    static VariableMap deadlines(LocalDate decideBy) {
+        return Variables.createVariables()
+                .putValue(DECIDE_BY, date(Kyiv.endOf(decideBy)))
+                .putValue(REMIND_AT, date(Kyiv.startOf(Deadlines.reminder(decideBy))));
+    }
+
+    /** The engine's timers understand java.util.Date and nothing newer. */
+    static Date date(Instant moment) {
+        return Date.from(moment);
+    }
+}

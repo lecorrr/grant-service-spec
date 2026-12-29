@@ -1,0 +1,32 @@
+package lab.grants.web;
+
+import lab.grants.access.Caller;
+import lab.grants.api.ApplicantApi;
+import lab.grants.api.model.ApplicationData;
+import lab.grants.api.model.Receipt;
+import lab.grants.cases.ApplicantDesk;
+import lab.grants.cases.Application;
+import lab.grants.cases.NewApplication;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.util.UriComponentsBuilder;
+
+@RestController
+class ApplicantController implements ApplicantApi {
+    private final ApplicantDesk desk;
+    private final Caller caller;
+
+    ApplicantController(ApplicantDesk desk, Caller caller) {
+        this.desk = desk;
+        this.caller = caller;
+    }
+
+    @Override
+    public ResponseEntity<Receipt> submitApplication(String idempotencyKey, ApplicationData applicationData) {
+        Application application = desk.submit(
+                new NewApplication(caller.associationCode(), idempotencyKey, Contract.submission(applicationData)));
+        return ResponseEntity.created(
+                        UriComponentsBuilder.fromPath(PATH_GET_APPLICATION).build(application.id()))
+                .body(Contract.receipt(application));
+    }
+}

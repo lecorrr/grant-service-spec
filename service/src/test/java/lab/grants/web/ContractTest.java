@@ -1,0 +1,32 @@
+package lab.grants.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Stream;
+import lab.grants.api.model.EquipmentItem;
+import lab.grants.cases.Submission;
+import lab.grants.rules.ApplicationStatus;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+/** {@link Contract} turns words into each other by name, so a word on one side only would fail when it is first used. */
+class ContractTest {
+    static Stream<Arguments> words() {
+        return Stream.of(
+                Arguments.of(lab.grants.api.model.ApplicationStatus.values(), ApplicationStatus.values()),
+                Arguments.of(EquipmentItem.KindEnum.values(), Submission.EquipmentKind.values()));
+    }
+
+    @ParameterizedTest
+    @MethodSource("words")
+    void contractAndServiceUseTheSameWords(Enum<?>[] contract, Enum<?>[] service) {
+        assertThat(names(contract)).isEqualTo(names(service));
+    }
+
+    private static List<String> names(Enum<?>[] words) {
+        return Arrays.stream(words).map(Enum::name).toList();
+    }
+}

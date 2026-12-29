@@ -1,0 +1,16 @@
+package lab.grants.cases;
+
+import java.time.LocalDate;
+import java.util.UUID;
+import lab.grants.rules.ApplicationStatus;
+import org.jspecify.annotations.Nullable;
+
+/** An application without its content. */
+public record Application(
+        UUID id,
+        String number,
+        String associationCode,
+        ApplicationStatus status,
+        LocalDate registeredOn,
+        LocalDate decideBy,
+        @Nullable LocalDate remindedOn) {}

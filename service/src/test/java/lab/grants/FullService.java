@@ -8,11 +8,14 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import lab.grants.rules.Kyiv;
 import lab.grants.stand.StandClock;
 import lab.registers.Registers;
+import lab.registers.Subject;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -24,6 +27,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
+import tools.jackson.databind.JsonNode;
 
 /**
  * The whole service over HTTP, with a real PostgreSQL that was prepared by the same script and the same migration as the
@@ -108,14 +112,53 @@ abstract class FullService {
         return POSTGRES.getHost() + ":" + POSTGRES.getMappedPort(5432) + "/" + name;
     }
 
+    /** An application as its applicant knows it. */
+    record Filed(String token, JsonNode receipt) {
+        String number() {
+            return text("number");
+        }
+
+        LocalDate registeredOn() {
+            return LocalDate.parse(text("registeredOn"));
+        }
+
+        LocalDate decideBy() {
+            return LocalDate.parse(text("decideBy"));
+        }
+
+        private String text(String field) {
+            return receipt.path(field).asString();
+        }
+    }
+
     @BeforeEach
     void connect() {
         client = new Client(port);
+    }
+
+    LocalDate today() {
+        return Kyiv.dayOf(clock.instant());
+    }
+
+    Filed file(Subject association, JsonNode application) {
+        REGISTERS.put(association);
+        String token = client.association(association.code());
+        Client.Answer answer = client.submit(token, application);
+        assertThat(answer.status()).as(answer.response().body()).isEqualTo(201);
+        return new Filed(token, answer.json());
+    }
+
+    static void accepted(Client.Answer answer) {
+        assertThat(answer.status()).as(answer.response().body()).isBetween(200, 204);
     }
 
     static void refused(Client.Answer answer, int status, String code) {
         assertThat(answer.status()).as(answer.response().body()).isEqualTo(status);
         assertThat(answer.code()).isEqualTo(code);
         assertThat(answer.response().headers().firstValue("Content-Type")).contains("application/problem+json");
+    }
+
+    static List<String> texts(JsonNode list, String field) {
+        return list.valueStream().map(item -> item.path(field).asString()).toList();
     }
 }

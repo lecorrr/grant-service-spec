@@ -9,6 +9,7 @@ import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.time.Duration;
+import java.util.UUID;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -45,6 +46,24 @@ final class Client {
     /** The token of one of the agency's people. */
     String staff(String login) {
         return signIn("staff", login);
+    }
+
+    Answer submit(String token, String key, JsonNode application) {
+        return send(request("/api/v1/applications", token)
+                .header("Idempotency-Key", key)
+                .POST(BodyPublishers.ofString(application.toString())));
+    }
+
+    Answer submit(String token, JsonNode application) {
+        return submit(token, UUID.randomUUID().toString(), application);
+    }
+
+    Answer post(String path, String token, JsonNode body) {
+        return post(path, token, body.toString());
+    }
+
+    Answer post(String path, String token, String body) {
+        return send(request(path, token).POST(BodyPublishers.ofString(body)));
     }
 
     Answer get(String path, String token) {
