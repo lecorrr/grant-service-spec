@@ -4,6 +4,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -148,6 +149,26 @@ class ApplicationStore {
                 .param("status", next.name())
                 .param("id", application.id())
                 .update();
+    }
+
+    /** The queue in the order of its terms, from the place where the page before ended. */
+    List<WorkItem> queue(Collection<ApplicationStatus> statuses, WorkItem.Place after, int limit) {
+        return db.sql("""
+                        select a.id, a.number, a.association_code, a.status, a.registered_on, a.decide_by, a.reminded_on,
+                               c.name
+                        from applications a
+                        left join lateral (
+                            select name from registry_checks
+                            where application_id = a.id and outcome = 'FOUND' order by id desc limit 1) c on true
+                        where a.status in (:statuses) and (a.decide_by, a.id) > (:day, :id)
+                        order by a.decide_by, a.id
+                        limit :limit""")
+                .param("statuses", statuses.stream().map(Enum::name).toList())
+                .param("day", after.decideBy())
+                .param("id", after.id())
+                .param("limit", limit)
+                .query((row, index) -> new WorkItem(application(row, index), row.getString("name")))
+                .list();
     }
 
     private void insertVersion(UUID id, int version, Submission submission, Instant at) {

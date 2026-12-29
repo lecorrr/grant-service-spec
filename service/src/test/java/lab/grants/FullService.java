@@ -150,6 +150,11 @@ abstract class FullService {
         return Kyiv.dayOf(clock.instant());
     }
 
+    /** To the first moment of this day in Kyiv. */
+    void forwardTo(LocalDate day) {
+        clock.forward(Duration.between(clock.instant(), Kyiv.startOf(day)));
+    }
+
     Filed file(Subject association, JsonNode application) {
         REGISTERS.put(association);
         String token = client.association(association.code());

@@ -18,6 +18,10 @@ public class Caller {
         return attribute(ASSOCIATION_CODE);
     }
 
+    public boolean is(Role role) {
+        return authentication().getAuthorities().contains(role.authority());
+    }
+
     private static String attribute(String name) {
         return Objects.requireNonNull(principal().getAttribute(name), name);
     }

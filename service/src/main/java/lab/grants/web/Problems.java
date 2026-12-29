@@ -94,6 +94,11 @@ class Problems {
     }
 
     @ExceptionHandler
+    ResponseEntity<Problem> malformed(PageMark.MalformedRequest e) {
+        return malformed("Неправильне значення: " + e.getMessage());
+    }
+
+    @ExceptionHandler
     ResponseEntity<Problem> unauthenticated(AuthenticationException e) {
         return builder(HttpStatus.UNAUTHORIZED)
                 .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")

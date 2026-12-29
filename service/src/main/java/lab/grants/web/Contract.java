@@ -1,6 +1,7 @@
 package lab.grants.web;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -20,6 +21,7 @@ import lab.grants.api.model.NextStep;
 import lab.grants.api.model.PersonName;
 import lab.grants.api.model.Receipt;
 import lab.grants.api.model.RegistryAnswer;
+import lab.grants.api.model.WorkItem;
 import lab.grants.cases.AgencyDesk;
 import lab.grants.cases.ApplicantDesk;
 import lab.grants.cases.Application;
@@ -125,6 +127,19 @@ final class Contract {
             }
         }
         return result;
+    }
+
+    static WorkItem workItem(lab.grants.cases.WorkItem item, LocalDate today) {
+        Application application = item.application();
+        return new WorkItem(
+                        application.id(),
+                        application.number(),
+                        application.associationCode(),
+                        status(application),
+                        application.decideBy(),
+                        item.isOverdue(today))
+                .associationName(item.associationName())
+                .remindedOn(application.remindedOn());
     }
 
     private static ApplicationStatus status(Application application) {
