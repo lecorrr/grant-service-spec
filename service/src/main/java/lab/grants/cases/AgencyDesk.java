@@ -1,5 +1,7 @@
 package lab.grants.cases;
 
+import java.time.Instant;
+import java.time.InstantSource;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -8,7 +10,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** What the agency's people work with. */
+/** What the agency's people do. Every specialist may take every application. */
 @Service
 public class AgencyDesk {
     /** Everything about an application on one page. */
@@ -16,6 +18,7 @@ public class AgencyDesk {
             Application application,
             Submission submission,
             @Nullable RegistryAnswer registry,
+            List<Review.Entry> reviews,
             List<HistoryEvent> history) {}
 
     /** A page of a queue, and where the next one starts if there is more. */
@@ -23,12 +26,24 @@ public class AgencyDesk {
 
     private final ApplicationStore applications;
     private final RegistryCheckStore checks;
+    private final ReviewStore reviews;
     private final CaseLog log;
+    private final ApplicationProcess process;
+    private final InstantSource clock;
 
-    AgencyDesk(ApplicationStore applications, RegistryCheckStore checks, CaseLog log) {
+    AgencyDesk(
+            ApplicationStore applications,
+            RegistryCheckStore checks,
+            ReviewStore reviews,
+            CaseLog log,
+            ApplicationProcess process,
+            InstantSource clock) {
         this.applications = applications;
         this.checks = checks;
+        this.reviews = reviews;
         this.log = log;
+        this.process = process;
+        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
@@ -48,6 +63,17 @@ public class AgencyDesk {
                 application,
                 applications.submission(id, applications.currentVersion(id)),
                 checks.lastAnswer(id).orElse(null),
+                reviews.all(id),
                 log.history(id));
+    }
+
+    @Transactional
+    public void review(Staff specialist, UUID id, Review review, @Nullable String comment) {
+        Application application = applications.lock(id).orElseThrow(CaseException.NotFound::new);
+        application.mustBe(ApplicationStatus.IN_REVIEW);
+        Instant now = clock.instant();
+        reviews.add(id, now, specialist, review, comment);
+        log.add(id, now, specialist.name(), Wording.History.reviewed(review), comment);
+        process.reviewed(application, review.outcome());
     }
 }

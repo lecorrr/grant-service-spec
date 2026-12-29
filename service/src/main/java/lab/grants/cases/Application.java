@@ -13,4 +13,11 @@ public record Application(
         ApplicationStatus status,
         LocalDate registeredOn,
         LocalDate decideBy,
-        @Nullable LocalDate remindedOn) {}
+        @Nullable LocalDate remindedOn) {
+
+    void mustBe(ApplicationStatus expected) {
+        if (status != expected) {
+            throw new CaseException.WrongStatus(number, status);
+        }
+    }
+}

@@ -59,6 +59,10 @@ public class CaseSteps {
         applications.move(lock(applicationId), ApplicationStatus.IN_REVIEW);
     }
 
+    public void reachHead(UUID applicationId) {
+        applications.move(lock(applicationId), ApplicationStatus.AWAITING_DECISION);
+    }
+
     private Application lock(UUID applicationId) {
         return applications.lock(applicationId).orElseThrow();
     }

@@ -12,6 +12,7 @@ import lab.grants.api.model.Building;
 import lab.grants.api.model.Calculation;
 import lab.grants.api.model.CaseFile;
 import lab.grants.api.model.Contact;
+import lab.grants.api.model.Defect;
 import lab.grants.api.model.EquipmentItem;
 import lab.grants.api.model.Finding;
 import lab.grants.api.model.HistoryEvent;
@@ -20,7 +21,10 @@ import lab.grants.api.model.Message;
 import lab.grants.api.model.NextStep;
 import lab.grants.api.model.PersonName;
 import lab.grants.api.model.Receipt;
+import lab.grants.api.model.RefusalGround;
 import lab.grants.api.model.RegistryAnswer;
+import lab.grants.api.model.Review;
+import lab.grants.api.model.ReviewOutcome;
 import lab.grants.api.model.WorkItem;
 import lab.grants.cases.AgencyDesk;
 import lab.grants.cases.ApplicantDesk;
@@ -112,7 +116,7 @@ final class Contract {
                 application.decideBy(),
                 data(file.submission()),
                 List.of(),
-                List.of(),
+                file.reviews().stream().map(Contract::review).toList(),
                 file.history().stream()
                         .map(event ->
                                 new HistoryEvent(at(event.at()), event.actor(), event.what()).comment(event.comment()))
@@ -142,12 +146,52 @@ final class Contract {
                 .remindedOn(application.remindedOn());
     }
 
+    static lab.grants.cases.Review.Defect defect(Defect defect) {
+        return new lab.grants.cases.Review.Defect(
+                lab.grants.cases.Review.DefectCode.valueOf(defect.getCode().name()),
+                defect.getWhat(),
+                defect.getRequirement(),
+                defect.getHowToFix());
+    }
+
+    static lab.grants.cases.Review.Ground ground(RefusalGround ground) {
+        return new lab.grants.cases.Review.Ground(
+                lab.grants.cases.Review.GroundCode.valueOf(ground.getCode().name()), ground.getText());
+    }
+
     private static ApplicationStatus status(Application application) {
         return ApplicationStatus.valueOf(application.status().name());
     }
 
     private static NextStep next(lab.grants.cases.NextStep next) {
         return new NextStep(NextStep.ActorEnum.valueOf(next.actor().name()), next.text()).by(next.by());
+    }
+
+    private static Review review(lab.grants.cases.Review.Entry entry) {
+        Review review = new Review(
+                        at(entry.reviewedAt()),
+                        entry.reviewer().name(),
+                        ReviewOutcome.valueOf(entry.review().outcome().name()))
+                .comment(entry.comment());
+        return switch (entry.review()) {
+            case lab.grants.cases.Review.Approve approve -> review;
+            case lab.grants.cases.Review.Suspend suspend -> review.defects(defects(suspend.defects()));
+            case lab.grants.cases.Review.Refuse refuse -> review.refusalGround(ground(refuse.ground()));
+        };
+    }
+
+    private static List<Defect> defects(List<lab.grants.cases.Review.Defect> defects) {
+        return defects.stream()
+                .map(defect -> new Defect(
+                        Defect.CodeEnum.valueOf(defect.code().name()),
+                        defect.what(),
+                        defect.requirement(),
+                        defect.howToFix()))
+                .toList();
+    }
+
+    private static RefusalGround ground(lab.grants.cases.Review.Ground ground) {
+        return new RefusalGround(RefusalGround.CodeEnum.valueOf(ground.code().name()), ground.text());
     }
 
     private static RegistryAnswer registry(lab.grants.cases.RegistryAnswer answer) {

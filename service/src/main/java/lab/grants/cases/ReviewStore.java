@@ -1,0 +1,116 @@
+package lab.grants.cases;
+
+import static java.util.stream.Collectors.groupingBy;
+import static java.util.stream.Collectors.mapping;
+import static java.util.stream.Collectors.toList;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import lab.grants.cases.Review.Defect;
+import lab.grants.cases.Review.DefectCode;
+import lab.grants.cases.Review.Ground;
+import lab.grants.cases.Review.GroundCode;
+import org.jspecify.annotations.Nullable;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+class ReviewStore {
+    private record DefectRow(long reviewId, Defect defect) {}
+
+    private final JdbcClient db;
+
+    ReviewStore(JdbcClient db) {
+        this.db = db;
+    }
+
+    void add(UUID applicationId, Instant at, Staff reviewer, Review review, @Nullable String comment) {
+        Ground ground = review instanceof Review.Refuse refuse ? refuse.ground() : null;
+        long id = db.sql("""
+                        insert into reviews
+                            (application_id, reviewed_at, reviewer, reviewer_name, outcome, ground_code, ground_text, comment)
+                        values (:application, :at, :login, :name, :outcome, :groundCode, :groundText, :comment)
+                        returning id""")
+                .param("application", applicationId)
+                .param("at", Rows.at(at))
+                .param("login", reviewer.login())
+                .param("name", reviewer.name())
+                .param("outcome", review.outcome().name())
+                .param("groundCode", ground == null ? null : ground.code().name())
+                .param("groundText", ground == null ? null : ground.text())
+                .param("comment", comment)
+                .query(Long.class)
+                .single();
+        if (review instanceof Review.Suspend suspend) {
+            int position = 0;
+            for (Defect defect : suspend.defects()) {
+                position++;
+                insert(id, position, defect);
+            }
+        }
+    }
+
+    /** The newest first. */
+    List<Review.Entry> all(UUID applicationId) {
+        Map<Long, List<Defect>> defects = db
+                .sql("""
+                        select d.review_id, d.code, d.what, d.requirement, d.how_to_fix
+                        from defects d join reviews r on r.id = d.review_id
+                        where r.application_id = :application order by d.review_id, d.position""")
+                .param("application", applicationId)
+                .query((row, index) -> new DefectRow(
+                        row.getLong("review_id"),
+                        new Defect(
+                                DefectCode.valueOf(row.getString("code")),
+                                row.getString("what"),
+                                row.getString("requirement"),
+                                row.getString("how_to_fix"))))
+                .list()
+                .stream()
+                .collect(groupingBy(DefectRow::reviewId, mapping(DefectRow::defect, toList())));
+        return db.sql("""
+                        select id, reviewed_at, reviewer, reviewer_name, outcome, ground_code, ground_text, comment
+                        from reviews where application_id = :application order by id desc""")
+                .param("application", applicationId)
+                .query((row, index) -> entry(row, defects))
+                .list();
+    }
+
+    Review.Entry latest(UUID applicationId) {
+        return all(applicationId).getFirst();
+    }
+
+    private void insert(long reviewId, int position, Defect defect) {
+        db.sql("""
+                        insert into defects (review_id, code, position, what, requirement, how_to_fix)
+                        values (:review, :code, :position, :what, :requirement, :howToFix)""")
+                .param("review", reviewId)
+                .param("code", defect.code().name())
+                .param("position", position)
+                .param("what", defect.what())
+                .param("requirement", defect.requirement())
+                .param("howToFix", defect.howToFix())
+                .update();
+    }
+
+    private static Review.Entry entry(ResultSet row, Map<Long, List<Defect>> defects) throws SQLException {
+        long id = row.getLong("id");
+        Review review = switch (Review.Outcome.valueOf(row.getString("outcome"))) {
+            case APPROVE -> new Review.Approve();
+            case SUSPEND -> new Review.Suspend(defects.getOrDefault(id, List.of()));
+            case REFUSE ->
+                new Review.Refuse(
+                        new Ground(GroundCode.valueOf(row.getString("ground_code")), row.getString("ground_text")));
+        };
+        return new Review.Entry(
+                id,
+                Rows.instant(row, "reviewed_at"),
+                new Staff(row.getString("reviewer"), row.getString("reviewer_name")),
+                review,
+                row.getString("comment"));
+    }
+}

@@ -6,4 +6,6 @@ package lab.grants.cases;
  */
 public interface ApplicationProcess {
     void submitted(NewApplication application);
+
+    void reviewed(Application application, Review.Outcome outcome);
 }

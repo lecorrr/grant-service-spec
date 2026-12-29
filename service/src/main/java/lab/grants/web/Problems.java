@@ -6,6 +6,7 @@ import lab.grants.api.model.FieldError;
 import lab.grants.api.model.Problem;
 import lab.grants.api.model.Problem.CodeEnum;
 import lab.grants.cases.CaseException;
+import lab.grants.cases.Wording;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.MethodParameter;
@@ -37,6 +38,11 @@ class Problems {
     ResponseEntity<Problem> turnedDown(CaseException e) {
         return switch (e) {
             case CaseException.NotFound notFound -> noSuchApplication();
+            case CaseException.WrongStatus wrong ->
+                answer(
+                        HttpStatus.CONFLICT,
+                        CodeEnum.WRONG_STATUS,
+                        "Зараз це неможливо. Стан заяви: %s.".formatted(Wording.title(wrong.status())));
             case CaseException.ActiveApplicationExists active ->
                 answer(
                         HttpStatus.CONFLICT,
@@ -49,6 +55,11 @@ class Problems {
                         CodeEnum.IDEMPOTENCY_KEY_REUSED,
                         "Цей ключ уже використано для іншої заяви. Для нової заяви потрібен новий ключ.");
         };
+    }
+
+    @ExceptionHandler
+    ResponseEntity<Problem> invalid(InvalidRequest e) {
+        return invalid(e.errors());
     }
 
     @ExceptionHandler

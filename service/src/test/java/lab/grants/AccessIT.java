@@ -12,6 +12,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -76,6 +77,17 @@ class AccessIT extends FullService {
                 client.send(client.request(operation.path())
                         .header("Authorization", "Bearer " + other)
                         .method(operation.method(), BodyPublishers.ofString("{}"))),
+                403,
+                "FORBIDDEN");
+    }
+
+    @Test
+    @DisplayName("AC-N04.2 The head cannot review")
+    void rolesOfTheAgencyDiffer() {
+        Filed inReview = inReview();
+
+        refused(
+                client.post(inReview.path() + "/reviews", client.staff("verbytskyi"), Samples.APPROVE),
                 403,
                 "FORBIDDEN");
     }

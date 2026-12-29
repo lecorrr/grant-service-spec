@@ -5,6 +5,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
+import lab.grants.cases.Review.Defect;
 import lab.grants.rules.ApplicationStatus;
 
 /** Every sentence the service writes to people, in one place. */
@@ -61,6 +62,17 @@ public final class Wording {
                 return "ЄДР відповів, зауважень немає.";
             }
             return "ЄДР відповів. " + findings.stream().map(Wording::finding).collect(Collectors.joining(" "));
+        }
+
+        static String reviewed(Review review) {
+            return switch (review) {
+                case Review.Approve approve -> "Висновок: погодити.";
+                case Review.Suspend suspend ->
+                    "Висновок: залишити без руху. "
+                            + suspend.defects().stream().map(Defect::what).collect(Collectors.joining(" "));
+                case Review.Refuse refuse ->
+                    "Висновок: відмовити. " + refuse.ground().text();
+            };
         }
     }
 

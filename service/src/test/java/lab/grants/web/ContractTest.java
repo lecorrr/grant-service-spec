@@ -5,9 +5,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
+import lab.grants.api.model.Defect;
 import lab.grants.api.model.EquipmentItem;
 import lab.grants.api.model.Finding;
 import lab.grants.api.model.NextStep;
+import lab.grants.api.model.RefusalGround;
+import lab.grants.api.model.ReviewOutcome;
+import lab.grants.cases.Review;
 import lab.grants.cases.Submission;
 import lab.grants.rules.ApplicationStatus;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -21,7 +25,10 @@ class ContractTest {
                 Arguments.of(lab.grants.api.model.ApplicationStatus.values(), ApplicationStatus.values()),
                 Arguments.of(EquipmentItem.KindEnum.values(), Submission.EquipmentKind.values()),
                 Arguments.of(Finding.CodeEnum.values(), lab.grants.cases.Finding.values()),
-                Arguments.of(NextStep.ActorEnum.values(), lab.grants.cases.NextStep.Actor.values()));
+                Arguments.of(NextStep.ActorEnum.values(), lab.grants.cases.NextStep.Actor.values()),
+                Arguments.of(ReviewOutcome.values(), Review.Outcome.values()),
+                Arguments.of(Defect.CodeEnum.values(), Review.DefectCode.values()),
+                Arguments.of(RefusalGround.CodeEnum.values(), Review.GroundCode.values()));
     }
 
     @ParameterizedTest

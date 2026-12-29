@@ -1,5 +1,7 @@
 package lab.grants.cases;
 
+import lab.grants.rules.ApplicationStatus;
+
 /** Why a request is turned down. The web layer gives every reason its code and its words. */
 public abstract sealed class CaseException extends RuntimeException {
     private static final long serialVersionUID = 1;
@@ -14,6 +16,20 @@ public abstract sealed class CaseException extends RuntimeException {
 
         NotFound() {
             super("no such application for this caller");
+        }
+    }
+
+    public static final class WrongStatus extends CaseException {
+        private static final long serialVersionUID = 1;
+        private final ApplicationStatus status;
+
+        WrongStatus(String number, ApplicationStatus status) {
+            super(number + " is " + status);
+            this.status = status;
+        }
+
+        public ApplicationStatus status() {
+            return status;
         }
     }
 

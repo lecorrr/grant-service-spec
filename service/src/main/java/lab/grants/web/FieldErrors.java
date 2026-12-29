@@ -32,6 +32,10 @@ final class FieldErrors {
         return new FieldError(field, CodeEnum.REQUIRED, "Заповніть це поле");
     }
 
+    static FieldError notAllowed(String field, String message) {
+        return new FieldError(field, CodeEnum.NOT_ALLOWED, message);
+    }
+
     private static FieldError of(org.springframework.validation.FieldError violation) {
         String field = violation.getField();
         ConstraintViolation<?> source = violation.unwrap(ConstraintViolation.class);

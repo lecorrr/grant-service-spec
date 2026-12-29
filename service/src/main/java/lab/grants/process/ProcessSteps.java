@@ -65,6 +65,11 @@ class ProcessSteps {
         return task -> steps.reachSpecialist(Vars.applicationId(task));
     }
 
+    @Bean
+    TaskListener caseReachedHead(CaseSteps steps) {
+        return task -> steps.reachHead(Vars.applicationId(task));
+    }
+
     private static DmnDecisionResult decisionResult(DelegateExecution execution) {
         return (DmnDecisionResult) execution.getVariable(DECISION_RESULT);
     }

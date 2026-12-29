@@ -1,6 +1,7 @@
 package lab.grants.access;
 
 import java.util.Objects;
+import lab.grants.cases.Staff;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.core.OAuth2AuthenticatedPrincipal;
@@ -16,6 +17,10 @@ public class Caller {
 
     public String associationCode() {
         return attribute(ASSOCIATION_CODE);
+    }
+
+    public Staff staff() {
+        return new Staff(principal().getName(), attribute(FULL_NAME));
     }
 
     public boolean is(Role role) {

@@ -170,6 +170,13 @@ abstract class FullService {
         return filed;
     }
 
+    /** Reviewed by the specialist and waiting for the head of the department. */
+    Filed awaitingDecision() {
+        Filed filed = inReview();
+        review(filed, Samples.APPROVE);
+        return filed;
+    }
+
     JsonNode card(Filed filed) {
         Client.Answer answer = client.get(filed.path(), filed.token());
         assertThat(answer.status()).as(answer.response().body()).isEqualTo(200);
@@ -188,6 +195,10 @@ abstract class FullService {
 
     void awaitStatus(Filed filed, String status) {
         await().pollInterval(Duration.ofMillis(50)).until(() -> status(filed), status::equals);
+    }
+
+    void review(Filed filed, Object review) {
+        accepted(client.post(filed.path() + "/reviews", client.staff("ilnytskyi"), review.toString()));
     }
 
     /** What the register was asked about this application and how it ended, in the order of asking. */

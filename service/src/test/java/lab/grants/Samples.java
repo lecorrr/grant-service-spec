@@ -3,12 +3,15 @@ package lab.grants;
 import java.time.LocalDate;
 import java.util.concurrent.atomic.AtomicInteger;
 import lab.registers.Subject;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /** Requests as the contract wants them, to be sent as they are or to be spoiled by a test. */
 final class Samples {
     static final String HEAD_LAST_NAME = "ГНАТЮК";
     static final String HEAD_FIRST_MIDDLE_NAME = "ЛЕСЯ ОСТАПІВНА";
+    static final String APPROVE = "{\"outcome\": \"APPROVE\"}";
 
     private static final AtomicInteger CODES = new AtomicInteger(10_000_000);
 
@@ -29,5 +32,24 @@ final class Samples {
                     {"kind": "INVERTER", "name": "Гібридний інвертор 12 кВт", "quantity": 1, "price": "185000.00"},
                     {"kind": "BATTERY", "name": "Акумулятор LiFePO4 5 кВт·год", "quantity": 3, "price": "100000.15"}],
                  "meeting": {"number": "3/2026", "heldOn": "%s"}}""".formatted(meeting));
+    }
+
+    static JsonNode suspend(String... defects) {
+        ObjectNode review = Client.JSON.createObjectNode().put("outcome", "SUSPEND");
+        ArrayNode list = review.putArray("defects");
+        for (String code : defects) {
+            list.addObject()
+                    .put("code", code)
+                    .put("what", "Що не так: " + code)
+                    .put("requirement", "Яку вимогу порушено: " + code)
+                    .put("howToFix", "Як виправити: " + code);
+        }
+        return review;
+    }
+
+    static JsonNode refuse(String ground) {
+        ObjectNode review = Client.JSON.createObjectNode().put("outcome", "REFUSE");
+        review.putObject("refusalGround").put("code", ground).put("text", "Чому відмовляємо: " + ground);
+        return review;
     }
 }

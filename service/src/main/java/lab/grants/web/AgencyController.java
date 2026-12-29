@@ -9,6 +9,7 @@ import lab.grants.access.Caller;
 import lab.grants.access.Role;
 import lab.grants.api.AgencyApi;
 import lab.grants.api.model.CaseFile;
+import lab.grants.api.model.ReviewRequest;
 import lab.grants.api.model.WorkItems;
 import lab.grants.cases.AgencyDesk;
 import lab.grants.cases.WorkItem;
@@ -51,5 +52,11 @@ class AgencyController implements AgencyApi {
     @Override
     public ResponseEntity<CaseFile> getCase(UUID applicationId) {
         return ResponseEntity.ok(Contract.caseFile(desk.open(applicationId)));
+    }
+
+    @Override
+    public ResponseEntity<Void> reviewApplication(UUID applicationId, ReviewRequest request) {
+        desk.review(caller.staff(), applicationId, ReviewRequests.read(request), request.getComment());
+        return ResponseEntity.noContent().build();
     }
 }

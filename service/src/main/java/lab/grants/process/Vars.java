@@ -18,6 +18,7 @@ import org.operaton.bpm.engine.variable.Variables;
  */
 final class Vars {
     static final String APPLICATION_ID = "applicationId";
+    static final String REVIEW_OUTCOME = "reviewOutcome";
     static final String FOUND = "found";
     static final String STATE = "state";
     static final String LEGAL_FORM_CODE = "legalFormCode";

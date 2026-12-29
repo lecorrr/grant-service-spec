@@ -17,6 +17,7 @@ import java.util.TreeMap;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import lab.grants.cases.Finding;
+import lab.grants.cases.Review;
 import lab.grants.cases.Submission;
 import lab.grants.rules.ApplicationStatus;
 import org.junit.jupiter.api.DisplayName;
@@ -72,7 +73,10 @@ class DatabaseRulesIT extends FullService {
         return Stream.of(
                 Arguments.of("applications_known_status", ApplicationStatus.values()),
                 Arguments.of("equipment_items_known_kind", Submission.EquipmentKind.values()),
-                Arguments.of("registry_findings_known_code", Finding.values()));
+                Arguments.of("registry_findings_known_code", Finding.values()),
+                Arguments.of("reviews_known_outcome", Review.Outcome.values()),
+                Arguments.of("reviews_known_ground", Review.GroundCode.values()),
+                Arguments.of("defects_known_code", Review.DefectCode.values()));
     }
 
     @ParameterizedTest(name = "{0}")
