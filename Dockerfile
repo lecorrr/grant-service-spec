@@ -24,7 +24,7 @@ FROM runtime AS registers
 COPY --from=build /build/registers/target/registers.jar /app/
 CMD ["registers.jar", "lab.registers.Registers"]
 
-# What checks the documents.
+# What checks the documents and plays the scenarios.
 FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS tools
 # In the root the packages are also found from a checkout that is mounted at /repo.
 WORKDIR /
@@ -32,6 +32,7 @@ COPY tools/package.json tools/package-lock.json tools/.npmrc /
 RUN npm ci && npm cache clean --force
 ENV PATH=/node_modules/.bin:$PATH
 COPY tools /repo/tools
+COPY postman /repo/postman
 WORKDIR /repo
 USER node
 

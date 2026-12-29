@@ -1,0 +1,841 @@
+{
+  "info": {
+    "_postman_id": "5d0f6a52-6d5b-4b7e-9a0b-0c5a2f1e7d10",
+    "name": "Кошти на резервне живлення для ОСББ",
+    "description": "Заяви проходять увесь шлях на стенді. Запускати всю колекцію по порядку: сценарії переводять годинник стенда вперед.\n\nНомери AC у назвах перевірок ведуть до критеріїв приймання в analysis/requirements.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// A request that says what it waits for is sent again until that has come, for half a minute.",
+          "const until = pm.variables.get('until');",
+          "const untilWritten = pm.variables.get('untilWritten');",
+          "if (until || untilWritten) {",
+          "    const { status, history = [] } = pm.response.json();",
+          "    const came = until ? status === until : history.some((event) => event.text.includes(untilWritten));",
+          "    const tries = pm.variables.get('tries') ?? 1;",
+          "    pm.variables.set('tries', tries + 1);",
+          "    if (!came && tries < 60) {",
+          "        pm.execution.setNextRequest(pm.info.requestName);",
+          "        setTimeout(() => {}, 500);",
+          "    } else {",
+          "        ['until', 'untilWritten', 'tries'].forEach((name) => pm.variables.unset(name));",
+          "        pm.test(until ? `Стан заяви: ${until}` : `В історії записано: ${untilWritten}`, () => pm.expect(came).to.be.true);",
+          "    }",
+          "}",
+          ""
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Підготовка",
+      "description": "Входи працівників агенції. Пароля немає: справжній вхід з'явиться у версії 0.4.",
+      "item": [
+        {
+          "name": "ЄДР працює",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Реєстр-імітатор на місці', () => pm.response.to.have.status(200));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{registers}}/stand/edr/up",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Увійти: спеціаліст",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Вхід виконано', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('specialist', pm.response.json().token);",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/stand/sign-in",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"staff\": \"ilnytskyi\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Увійти: керівник",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Вхід виконано', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('head', pm.response.json().token);",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/stand/sign-in",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"staff\": \"verbytskyi\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Увійти: в. о. керівника",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Вхід виконано', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('acting', pm.response.json().token);",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/stand/sign-in",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"staff\": \"kindrat\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "«Сокіл»: усе гаразд, кошти погоджено",
+      "description": "9 поверхів, 485 000,55 грн. Керівниця пише прізвище з одним апострофом, реєстр з іншим.",
+      "item": [
+        {
+          "name": "Увійти: голова «Сокола»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Вхід виконано', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('applicant', pm.response.json().token);",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/stand/sign-in",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"associationCode\": \"99000028\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Подати заяву «Сокола»",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('key', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const receipt = pm.response.json();",
+                  "const days = (Date.parse(receipt.decideBy) - Date.parse(receipt.registeredOn)) / 86400000;",
+                  "pm.test('AC-01.1 Є номер, дата реєстрації та день рішення', () => {",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.expect(receipt).to.include.all.keys('id', 'number', 'registeredOn', 'decideBy');",
+                  "});",
+                  "pm.test('AC-02.1 Номер має вигляд ДЗ-2026-000123', () => pm.expect(receipt.number).to.match(/^ДЗ-\\d{4}-\\d{6}$/));",
+                  "pm.test('AC-02.3 Рішення буде за 30 днів', () => pm.expect(days).to.equal(30));",
+                  "pm.collectionVariables.set('application', receipt.id);",
+                  "pm.collectionVariables.set('number', receipt.number);",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{key}}"
+              }
+            ],
+            "url": "{{service}}/api/v1/applications",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Дем'янчук\",\n    \"firstName\": \"Олена\",\n    \"middleName\": \"Петрівна\"\n  },\n  \"contact\": {\n    \"email\": \"osbb.sokil@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"building\": {\n    \"address\": \"м. Київ, вул. Прикладна, 12\",\n    \"floors\": 9,\n    \"apartments\": 144,\n    \"lifts\": 4\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"INVERTER\",\n      \"name\": \"Гібридний інвертор 12 кВт\",\n      \"quantity\": 1,\n      \"price\": \"185000.55\"\n    },\n    {\n      \"kind\": \"BATTERY\",\n      \"name\": \"Акумулятор LiFePO4 5 кВт·год\",\n      \"quantity\": 3,\n      \"price\": \"100000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"3/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Подати ще раз: відповідь загубилася",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AC-01.4 Це та сама заява', () => {",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.expect(pm.response.json().id).to.equal(pm.collectionVariables.get('application'));",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{key}}"
+              }
+            ],
+            "url": "{{service}}/api/v1/applications",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Дем'янчук\",\n    \"firstName\": \"Олена\",\n    \"middleName\": \"Петрівна\"\n  },\n  \"contact\": {\n    \"email\": \"osbb.sokil@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"building\": {\n    \"address\": \"м. Київ, вул. Прикладна, 12\",\n    \"floors\": 9,\n    \"apartments\": 144,\n    \"lifts\": 4\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"INVERTER\",\n      \"name\": \"Гібридний інвертор 12 кВт\",\n      \"quantity\": 1,\n      \"price\": \"185000.55\"\n    },\n    {\n      \"kind\": \"BATTERY\",\n      \"name\": \"Акумулятор LiFePO4 5 кВт·год\",\n      \"quantity\": 3,\n      \"price\": \"100000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"3/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Той самий ключ для іншої заяви",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AC-01.5 Відхилено', () => {",
+                  "    pm.response.to.have.status(422);",
+                  "    pm.expect(pm.response.json().code).to.equal('IDEMPOTENCY_KEY_REUSED');",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{key}}"
+              }
+            ],
+            "url": "{{service}}/api/v1/applications",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Дем'янчук\",\n    \"firstName\": \"Олена\",\n    \"middleName\": \"Петрівна\"\n  },\n  \"contact\": {\n    \"email\": \"osbb.sokil@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"building\": {\n    \"address\": \"м. Київ, вул. Прикладна, 12\",\n    \"floors\": 10,\n    \"apartments\": 144,\n    \"lifts\": 4\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"INVERTER\",\n      \"name\": \"Гібридний інвертор 12 кВт\",\n      \"quantity\": 1,\n      \"price\": \"185000.55\"\n    },\n    {\n      \"kind\": \"BATTERY\",\n      \"name\": \"Акумулятор LiFePO4 5 кВт·год\",\n      \"quantity\": 3,\n      \"price\": \"100000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"3/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Дочекатися перевірки «Сокола»",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('until', 'IN_REVIEW');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v1/applications/{{application}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Повторюється, доки заява не дійде до потрібного стану. Як саме, записано у скрипті колекції."
+          }
+        },
+        {
+          "name": "Стан заяви «Сокола»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const card = pm.response.json();",
+                  "pm.test('AC-14.1 Видно стан, хто діє далі та до якого дня', () => {",
+                  "    pm.expect(card.statusText).to.equal('На розгляді');",
+                  "    pm.expect(card.next.actor).to.equal('AGENCY');",
+                  "    pm.expect(card.next.by).to.equal(card.decideBy);",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v1/applications/{{application}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Черга спеціаліста",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const items = pm.response.json().items;",
+                  "const days = items.map((item) => item.decideBy);",
+                  "pm.test('AC-08.1 Заява в черзі, перші ті, чий строк ближчий', () => {",
+                  "    pm.expect(items.map((item) => item.number)).to.include(pm.collectionVariables.get('number'));",
+                  "    pm.expect(days).to.eql([...days].sort());",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v1/work-items",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{specialist}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Справа «Сокола»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// The sandbox has a \"data\" of its own.",
+                  "const { data: submitted, registry, findings, calculation } = pm.response.json();",
+                  "pm.test('AC-03.1 Назву, стан, форму й керівника взято з ЄДР', () => {",
+                  "    pm.expect(registry).to.include({ found: true, name: 'ОСББ «СОКІЛ»', state: 1, legalFormCode: '855' });",
+                  "    pm.expect(registry.heads).to.eql(['ДЕМ’ЯНЧУК ОЛЕНА ПЕТРІВНА']);",
+                  "});",
+                  "pm.test('AC-04.1 Різні апострофи різницею не є', () => pm.expect(submitted.head.lastName).to.equal(\"Дем'янчук\"));",
+                  "pm.test('AC-03.6 Усе збігається, зауважень немає', () => pm.expect(findings).to.eql([]));",
+                  "pm.test('AC-06.1 AC-06.2 AC-06.3 485 000,55 × 70 % = 339 500 грн, копійки відкинуто', () => {",
+                  "    pm.expect(calculation).to.eql({ price: '485000.55', sharePercent: 70, cap: '600000.00', amount: '339500.00' });",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v1/applications/{{application}}/case",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{specialist}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Висновок про «Сокіл»: погодити",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Висновок прийнято', () => pm.response.to.have.status(204));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/api/v1/applications/{{application}}/reviews",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{specialist}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"APPROVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Що бачить заявниця до рішення",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AC-11.1 Ні суми, ні висновку ще не видно', () => {",
+                  "    pm.expect(pm.response.json().status).to.equal('AWAITING_DECISION');",
+                  "    pm.expect(pm.response.text()).to.not.include('339500');",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v1/applications/{{application}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Спеціаліст пробує затвердити",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AC-N04.2 Це може лише керівник', () => pm.response.to.have.status(403));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/api/v1/applications/{{application}}/decisions",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{specialist}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"CONFIRM\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Затвердити рішення щодо «Сокола»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Рішення видано', () => pm.response.to.have.status(204));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/api/v1/applications/{{application}}/decisions",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{head}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"CONFIRM\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Рішення щодо «Сокола»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { status, decision, messages } = pm.response.json();",
+                  "pm.test('AC-13.1 Є номер, дата, сума та порядок оскарження', () => {",
+                  "    pm.expect(status).to.equal('APPROVED');",
+                  "    pm.expect(decision).to.include({ outcome: 'APPROVED', amount: '339500.00' });",
+                  "    pm.expect(decision.number).to.match(/^Р-\\d{4}-\\d{6}$/);",
+                  "    pm.expect(decision.howToAppeal).to.include('скаргу');",
+                  "});",
+                  "pm.test('AC-14.3 Заявниці про це написали', () => pm.expect(messages[0].text).to.include(decision.number));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v1/applications/{{application}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Керівник передумав",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AC-13.2 Виданого рішення не змінити', () => {",
+                  "    pm.response.to.have.status(409);",
+                  "    pm.expect(pm.response.json().code).to.equal('WRONG_STATUS');",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/api/v1/applications/{{application}}/decisions",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{head}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"RETURN\",\n  \"comment\": \"Перевірте кошторис ще раз.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Друга заява від «Сокола»",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('key', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AC-07.1 Одне ОСББ, одна виплата', () => {",
+                  "    pm.response.to.have.status(409);",
+                  "    pm.expect(pm.response.json().detail).to.include(pm.collectionVariables.get('number'));",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{key}}"
+              }
+            ],
+            "url": "{{service}}/api/v1/applications",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Дем'янчук\",\n    \"firstName\": \"Олена\",\n    \"middleName\": \"Петрівна\"\n  },\n  \"contact\": {\n    \"email\": \"osbb.sokil@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"building\": {\n    \"address\": \"м. Київ, вул. Прикладна, 12\",\n    \"floors\": 9,\n    \"apartments\": 144,\n    \"lifts\": 4\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"INVERTER\",\n      \"name\": \"Гібридний інвертор 12 кВт\",\n      \"quantity\": 1,\n      \"price\": \"185000.55\"\n    },\n    {\n      \"kind\": \"BATTERY\",\n      \"name\": \"Акумулятор LiFePO4 5 кВт·год\",\n      \"quantity\": 3,\n      \"price\": \"100000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"3/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -8,6 +8,7 @@
 !analysis/api/openapi.yaml
 !analysis/processes/*.bpmn
 !analysis/processes/*.dmn
+!postman
 !tools
 **/target
 **/node_modules

@@ -9,14 +9,25 @@ ME := --user "$$(id -u):$$(id -g)"
 IN_REPO := docker run --rm --network none $(ME) --volume "$$PWD:/repo"
 TOOLS := $(IN_REPO) grant-service-spec/tools
 
-.PHONY: help up down check documents java tables pictures tools
+.PHONY: help demo up down check documents java tables pictures tools
 
 help: ## this list
 	@awk -F ':.*## ' '/^[a-z]+:.*## / {printf "  %-12s%s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 # --- the stand
 
-up: ## starts the stand with what is in its database (needs only Docker)
+demo: ## plays all scenarios on an empty stand and leaves it running (needs only Docker)
+	scripts/secrets.sh
+	docker compose --profile by-hand build
+	docker compose down --volumes
+	docker compose up --detach --wait
+	mkdir -p reports
+	docker compose run --rm --no-TTY $(ME) story
+	@echo
+	@echo "Every application on the diagram: http://$$(docker compose port service 8420)/operaton/app/cockpit/default/"
+	@echo "The user is observer, the password is COCKPIT_PASSWORD in .env."
+
+up: ## starts the stand with what is in its database
 	scripts/secrets.sh
 	docker compose up --detach --build --wait
 
@@ -25,7 +36,7 @@ down: ## stops the stand and keeps its data
 
 # --- the checks
 
-check: documents java ## everything at once: documents and code (needs JDK 21 and Docker)
+check: documents java demo ## everything at once: documents, code, scenarios (needs JDK 21 and Docker)
 
 documents: tools ## looks whether the models, the pictures, the tables and the links are in order
 	$(TOOLS) tsc -p tools

@@ -1,6 +1,6 @@
 # The whole stand on one machine: the service, its database, and a simulator in the place of the state registers.
 #
-#   make up                         builds it and starts it
+#   make demo                       builds it, starts it empty and plays all scenarios on it
 #   docker compose down --volumes   stops it and deletes its data
 #
 # All ports are on 127.0.0.1 and have to stay there: on a stand anybody signs in as anybody.
@@ -90,6 +90,23 @@ services:
     healthcheck:
       <<: *healthcheck
       test: [CMD, wget, --quiet, --output-document=/dev/null, "http://127.0.0.1:8421/health"]
+
+  # Plays the scenarios. It runs only when it is asked for by name, as "make demo" does.
+  story:
+    <<: *hardened
+    image: grant-service-spec/tools
+    build: {context: ., target: tools}
+    profiles: [by-hand]
+    command: [node, tools/story.ts]
+    depends_on:
+      service: {condition: service_healthy}
+      registers: {condition: service_healthy}
+    environment:
+      SERVICE_URL: http://service:8420
+      REGISTERS_URL: http://registers:8421
+    volumes: ["./reports:/repo/reports"]
+    mem_limit: 512m
+    restart: "no"
 
 volumes:
   postgres:

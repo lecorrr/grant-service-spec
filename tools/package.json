@@ -9,10 +9,21 @@
     "bpmnlint-plugin-camunda-compat": "2.63.2",
     "camunda-bpmn-moddle": "8.0.2",
     "fast-xml-parser": "5.12.1",
+    "newman": "6.2.3",
     "playwright-core": "1.66.1"
   },
   "devDependencies": {
     "@types/node": "26.6.12",
     "typescript": "7.1.2"
+  },
+  "overrides": {
+    "flatted": "^3.4.2",
+    "handlebars": "^4.7.10",
+    "jose": "^4.15.5",
+    "lodash": "^4.17.24",
+    "node-forge": "^1.5.0",
+    "qs": "^6.16.1",
+    "semver": "^7.8.6",
+    "underscore": "^1.13.8"
   }
 }

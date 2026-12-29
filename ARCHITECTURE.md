@@ -127,7 +127,7 @@ Left out on purpose:
 
 - **Several services and a queue.** One owner, one transaction, one database: there is nothing to separate yet. The
   queue comes in 0.2, with something to exchange.
-- **A form for the applicants.** The contract and Cockpit show everything that 0.1 has to prove.
+- **A form for the applicants.** The contract, the collection and Cockpit show everything that 0.1 has to prove.
 - **Letters.** What the applicant is told can be read in the application. The mail comes in 0.2.
 
 ## Threat model
