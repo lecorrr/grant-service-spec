@@ -34,6 +34,7 @@ class BuildFilesTest {
         assertThat(find("\"version\": \"(.+)\"", "tools/package.json")).isEqualTo(version);
         assertThat(find("camunda:versionTag=\"([^\"]+)\"", "analysis/processes/to-be.bpmn"))
                 .isEqualTo(version);
+        assertThat(find("## (\\S+)", "CHANGELOG.md")).isEqualTo(version);
     }
 
     private static String find(String pattern, String file) {
