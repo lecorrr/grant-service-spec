@@ -19,6 +19,7 @@
     <description>A public service specified from interviews to a process model, and the service that runs the model</description>
 
     <modules>
+        <module>registers</module>
         <module>service</module>
     </modules>
 
@@ -35,6 +36,16 @@
         <coverage.branches>0.70</coverage.branches>
         <argLine/>
     </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>lab.grants</groupId>
+                <artifactId>registers</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <dependencies>
         <dependency>
