@@ -38,8 +38,8 @@ something breaks, and what each decision costs.
 stops, and Cockpit shows an incident. The others go on. Every start gives the stopped ones another attempt, because the
 version that starts may be the one without the mistake.
 
-`RestartIT` kills the service in the middle of a question and starts it again, in every build. `StoppedApplicationIT`
-takes a right away from it and gives it back.
+`make drill` kills the running service in the middle of a question and then stops its database. `RestartIT` and
+`StoppedApplicationIT` do the same kind of thing in every build.
 
 What is left:
 

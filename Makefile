@@ -9,7 +9,7 @@ ME := --user "$$(id -u):$$(id -g)"
 IN_REPO := docker run --rm --network none $(ME) --volume "$$PWD:/repo"
 TOOLS := $(IN_REPO) grant-service-spec/tools
 
-.PHONY: help demo up down check documents java trace tables pictures tools
+.PHONY: help demo up drill down check documents java trace tables pictures tools
 
 help: ## this list
 	@awk -F ':.*## ' '/^[a-z]+:.*## / {printf "  %-12s%s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -25,11 +25,14 @@ demo: ## plays all scenarios on an empty stand and leaves it running (needs only
 	docker compose run --rm --no-TTY $(ME) story
 	@echo
 	@echo "Every application on the diagram: http://$$(docker compose port service 8420)/operaton/app/cockpit/default/"
-	@echo "The user is observer, the password is COCKPIT_PASSWORD in .env."
+	@echo "The user is observer, the password is COCKPIT_PASSWORD in .env. Next: make drill"
 
 up: ## starts the stand with what is in its database
 	scripts/secrets.sh
 	docker compose up --detach --build --wait
+
+drill: ## kills the service in the middle of a question to ЄДР, then stops the database (a minute)
+	scripts/drill.sh
 
 down: ## stops the stand and keeps its data
 	docker compose down
