@@ -1,0 +1,94 @@
+@startuml domain
+!include style.iuml
+hide circle
+hide empty methods
+left to right direction
+
+class "ОСББ" as association {
+  код ЄДРПОУ
+}
+class "Заява" as application {
+  номер
+  дата реєстрації
+  день рішення
+  стан
+}
+class "Керівник" as chair {
+  прізвище, ім'я, по батькові
+}
+class "Контакт" as contact {
+  пошта
+  телефон
+}
+class "Будинок" as building {
+  адреса
+  поверхів, квартир, ліфтів
+}
+class "Обладнання" as equipment {
+  вид, назва
+  кількість, ціна
+}
+class "Протокол зборів" as meeting {
+  номер, дата
+}
+class "Перевірка в ЄДР" as check {
+  почато, закінчено
+  знайдено | не знайдено | немає відповіді
+  назва, стан, ОПФ, керівники
+  зауваження [0..4]
+}
+class "Запит до реєстру" as request {
+  ідентифікатор повідомлення
+  операція, коли, чим скінчився
+}
+class "Розрахунок" as calculation {
+  ціна, частка, межа
+  сума
+}
+class "Висновок" as review {
+  хто, коли
+  погодити | без руху | відмовити
+}
+class "Залишення без руху" as suspension {
+  з якого дня
+  виправити до
+}
+class "Недолік" as defect {
+  що не так
+  яку вимогу порушено
+  як виправити
+}
+class "Право бути вислуханим" as hearing {
+  підстава відмови
+  пояснити до
+  пояснення [0..1]
+}
+class "Рішення" as decision {
+  номер, дата, хто затвердив
+  сума або підстава відмови
+}
+class "Повідомлення" as message {
+  кому, коли, текст
+  зробити до [0..1]
+}
+class "Подія історії" as event {
+  хто, коли, що зробив
+}
+
+association "1" -- "*" application : подає
+chair "1" --* application
+contact "1" --* application
+building "1" --* application
+equipment "1..20" --* application
+meeting "1" --* application
+application "1" -- "1..*" event
+application "1" -- "*" message
+application "1" -- "*" check
+application "1" -- "*" review
+application "1" -- "0..1" decision
+check "1" -- "1..2" request
+check "1" -- "0..1" calculation
+review "1" -- "0..1" suspension
+review "1" -- "0..1" hearing
+suspension *-- "1..*" defect
+@enduml

@@ -1,0 +1,28 @@
+@startuml states
+!include style.iuml
+hide empty description
+
+state "Зареєстровано" as REGISTERED : чекає на відповідь ЄДР
+state "На розгляді" as IN_REVIEW : у спеціаліста
+state "Без руху" as SUSPENDED : чекає на заявника, строк не йде
+state "Запрошено пояснити" as HEARING : чекає на заявника
+state "На затвердженні" as AWAITING_DECISION : у керівника
+state "Кошти погоджено" as APPROVED
+state "Відмовлено" as REFUSED
+state "Закрито" as CLOSED
+
+[*] --> REGISTERED : заяву подано
+REGISTERED --> IN_REVIEW : ЄДР відповів
+IN_REVIEW --> SUSPENDED : є недоліки
+SUSPENDED --> REGISTERED : заяву виправлено
+SUSPENDED --> CLOSED : минуло 20 днів
+IN_REVIEW --> HEARING : є підстава відмовити,\nзаявника ще не вислухано
+HEARING --> IN_REVIEW : є пояснення\nабо минуло 10 днів
+IN_REVIEW --> AWAITING_DECISION : погодити або\nвідмовити після пояснень
+AWAITING_DECISION --> IN_REVIEW : керівник повернув
+AWAITING_DECISION --> APPROVED : затверджено
+AWAITING_DECISION --> REFUSED : затверджено
+APPROVED --> [*]
+REFUSED --> [*]
+CLOSED --> [*]
+@enduml

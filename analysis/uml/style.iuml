@@ -1,0 +1,23 @@
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam roundCorner 8
+skinparam ArrowColor #22242a
+skinparam ArrowThickness 1.2
+skinparam NoteBackgroundColor #FFF8E1
+skinparam NoteBorderColor #6B3C00
+skinparam ActorBorderColor #22242a
+skinparam ActorBackgroundColor white
+skinparam UsecaseBackgroundColor #E3F2FD
+skinparam UsecaseBorderColor #0D4372
+skinparam ClassBackgroundColor #F5F9FD
+skinparam ClassBorderColor #0D4372
+skinparam StateBackgroundColor #E3F2FD
+skinparam StateBorderColor #0D4372
+skinparam ComponentBackgroundColor #E3F2FD
+skinparam ComponentBorderColor #0D4372
+skinparam DatabaseBackgroundColor #F5F9FD
+skinparam ParticipantBackgroundColor #E3F2FD
+skinparam ParticipantBorderColor #0D4372
+hide footbox
