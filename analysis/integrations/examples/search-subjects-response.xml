@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soap11env:Envelope xmlns:soap11env="http://schemas.xmlsoap.org/soap/envelope/" xmlns:tns="http://nais.gov.ua/api/sevdeir/EDR" xmlns:xroad="http://x-road.eu/xsd/xroad.xsd" xmlns:id="http://x-road.eu/xsd/identifiers">
+  <soap11env:Header>
+    <xroad:userId>grant-service</xroad:userId>
+    <xroad:client id:objectType="SUBSYSTEM">
+      <id:xRoadInstance>SEVDEIR-TEST</id:xRoadInstance>
+      <id:memberClass>GOV</id:memberClass>
+      <id:memberCode>99000011</id:memberCode>
+      <id:subsystemCode>GRANTS</id:subsystemCode>
+    </xroad:client>
+    <xroad:service id:objectType="SERVICE">
+      <id:xRoadInstance>SEVDEIR-TEST</id:xRoadInstance>
+      <id:memberClass>GOV</id:memberClass>
+      <id:memberCode>00015622</id:memberCode>
+      <id:subsystemCode>2_MJU_EDR_prod</id:subsystemCode>
+      <id:serviceCode>SearchSubjects</id:serviceCode>
+    </xroad:service>
+    <xroad:protocolVersion>4.0</xroad:protocolVersion>
+    <xroad:id>4f1c7f0a-3c1e-4e0e-9a55-5f2f6f0f3a01</xroad:id>
+  </soap11env:Header>
+  <soap11env:Body>
+    <tns:SearchSubjectsResponse>
+      <tns:SubjectList>
+        <tns:SubjectInfo>
+          <tns:state>1</tns:state>
+          <tns:state_text>зареєстровано</tns:state_text>
+          <tns:name>ОСББ «СОКІЛ»</tns:name>
+          <tns:url>http://zqedr-api.nais.gov.ua/1.0/subjects/5000028</tns:url>
+          <tns:code>99000028</tns:code>
+          <tns:id>5000028</tns:id>
+        </tns:SubjectInfo>
+      </tns:SubjectList>
+    </tns:SearchSubjectsResponse>
+  </soap11env:Body>
+</soap11env:Envelope>

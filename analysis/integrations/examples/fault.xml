@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/" xmlns:xroad="http://x-road.eu/xsd/xroad.xsd">
+  <SOAP-ENV:Body>
+    <SOAP-ENV:Fault>
+      <faultcode>Server.ServerProxy.ServiceFailed.HttpError</faultcode>
+      <faultstring>Server responded with error 503: Service Unavailable</faultstring>
+      <faultactor/>
+      <detail>
+        <xroad:faultDetail>4f1c7f0a-3c1e-4e0e-9a55-5f2f6f0f3a03</xroad:faultDetail>
+      </detail>
+    </SOAP-ENV:Fault>
+  </SOAP-ENV:Body>
+</SOAP-ENV:Envelope>

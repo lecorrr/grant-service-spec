@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soap11env:Envelope xmlns:soap11env="http://schemas.xmlsoap.org/soap/envelope/" xmlns:tns="http://nais.gov.ua/api/sevdeir/EDR" xmlns:xroad="http://x-road.eu/xsd/xroad.xsd" xmlns:id="http://x-road.eu/xsd/identifiers">
+  <soap11env:Header>
+    <xroad:userId>grant-service</xroad:userId>
+    <xroad:client id:objectType="SUBSYSTEM">
+      <id:xRoadInstance>SEVDEIR-TEST</id:xRoadInstance>
+      <id:memberClass>GOV</id:memberClass>
+      <id:memberCode>99000011</id:memberCode>
+      <id:subsystemCode>GRANTS</id:subsystemCode>
+    </xroad:client>
+    <xroad:service id:objectType="SERVICE">
+      <id:xRoadInstance>SEVDEIR-TEST</id:xRoadInstance>
+      <id:memberClass>GOV</id:memberClass>
+      <id:memberCode>00015622</id:memberCode>
+      <id:subsystemCode>2_MJU_EDR_prod</id:subsystemCode>
+      <id:serviceCode>SubjectDetail</id:serviceCode>
+    </xroad:service>
+    <xroad:protocolVersion>4.0</xroad:protocolVersion>
+    <xroad:id>4f1c7f0a-3c1e-4e0e-9a55-5f2f6f0f3a02</xroad:id>
+  </soap11env:Header>
+  <soap11env:Body>
+    <tns:SubjectDetailResponse>
+      <tns:Subject>
+        <tns:state>1</tns:state>
+        <tns:heads>
+          <tns:head>
+            <tns:role>2</tns:role>
+            <tns:first_middle_name>АНДРІЙ ВАСИЛЬОВИЧ</tns:first_middle_name>
+            <tns:last_name>ПРИХОДЬКО-ПРИКЛАД</tns:last_name>
+            <tns:appointment_date>2023-05-22</tns:appointment_date>
+            <tns:role_text>підписант</tns:role_text>
+            <tns:restriction>ВІДПОВІДНО ДО СТАТУТУ</tns:restriction>
+          </tns:head>
+          <tns:head>
+            <tns:role>3</tns:role>
+            <tns:first_middle_name>ОЛЕНА ПЕТРІВНА</tns:first_middle_name>
+            <tns:last_name>ДЕМ’ЯНЧУК</tns:last_name>
+            <tns:appointment_date>2023-05-22</tns:appointment_date>
+            <tns:role_text>керівник</tns:role_text>
+            <tns:restriction/>
+          </tns:head>
+        </tns:heads>
+        <tns:state_text>зареєстровано</tns:state_text>
+        <tns:id>5000028</tns:id>
+        <tns:olf_name>ОБ'ЄДНАННЯ СПІВВЛАСНИКІВ БАГАТОКВАРТИРНОГО БУДИНКУ</tns:olf_name>
+        <tns:olf_code>855</tns:olf_code>
+        <tns:address>
+          <tns:address>м.Київ, ВУЛИЦЯ ПРИКЛАДНА буд. 12</tns:address>
+          <tns:country>УКРАЇНА</tns:country>
+          <tns:zip>01001</tns:zip>
+        </tns:address>
+        <tns:names>
+          <tns:short>ОСББ «СОКІЛ»</tns:short>
+          <tns:include_olf>true</tns:include_olf>
+          <tns:display>ОСББ «СОКІЛ»</tns:display>
+          <tns:name>ОБ'ЄДНАННЯ СПІВВЛАСНИКІВ БАГАТОКВАРТИРНОГО БУДИНКУ «СОКІЛ»</tns:name>
+        </tns:names>
+        <tns:code>99000028</tns:code>
+      </tns:Subject>
+    </tns:SubjectDetailResponse>
+  </soap11env:Body>
+</soap11env:Envelope>

@@ -1,0 +1,37 @@
+@startuml submit-and-check
+!include style.iuml
+autonumber
+actor "Голова правління" as applicant
+participant "Сервіс" as service
+database "База сервісу\n<size:10>справи і процеси" as db
+participant "Шлюз безпеки\nагенції" as gateway
+participant "ЄДР" as registry
+
+applicant -> service : POST /applications\n<size:10>Idempotency-Key
+service -> service : перевірити всі поля
+service -> db : заява, номер, строк, процес
+note right of db : одна транзакція: заяви\nбез процесу не буває
+service --> applicant : 201: номер, день рішення
+
+loop кожні 15 хвилин, доки ЄДР не відповість
+  service -> db : запис у журнал запитів
+  service -> gateway : SearchSubjects (код ОСББ)
+  gateway -> registry : підписане повідомлення
+  alt ЄДР відповів
+    registry --> gateway : id, стан, назва
+    gateway --> service : SubjectList
+    service -> gateway : SubjectDetail (id)
+    gateway -> registry
+    registry --> gateway : ОПФ, керівники
+    gateway --> service : Subject
+    service -> db : відповідь, зауваження, сума
+    service -> db : завдання спеціалістові
+  else ЄДР мовчить або помилка
+    gateway --> service : SOAP Fault чи тиша
+    service -> db : спробувати через 15 хвилин
+  end
+end
+
+applicant -> service : GET /applications/{id}
+service --> applicant : стан, хто діє далі, до якого дня
+@enduml

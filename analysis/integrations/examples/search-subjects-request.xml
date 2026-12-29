@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:edr="http://nais.gov.ua/api/sevdeir/EDR" xmlns:xro="http://x-road.eu/xsd/xroad.xsd" xmlns:iden="http://x-road.eu/xsd/identifiers">
+  <soapenv:Header>
+    <edr:AuthorizationToken>stand-token</edr:AuthorizationToken>
+    <xro:protocolVersion>4.0</xro:protocolVersion>
+    <xro:id>4f1c7f0a-3c1e-4e0e-9a55-5f2f6f0f3a01</xro:id>
+    <xro:userId>grant-service</xro:userId>
+    <xro:service iden:objectType="SERVICE">
+      <iden:xRoadInstance>SEVDEIR-TEST</iden:xRoadInstance>
+      <iden:memberClass>GOV</iden:memberClass>
+      <iden:memberCode>00015622</iden:memberCode>
+      <iden:subsystemCode>2_MJU_EDR_prod</iden:subsystemCode>
+      <iden:serviceCode>SearchSubjects</iden:serviceCode>
+    </xro:service>
+    <xro:client iden:objectType="SUBSYSTEM">
+      <iden:xRoadInstance>SEVDEIR-TEST</iden:xRoadInstance>
+      <iden:memberClass>GOV</iden:memberClass>
+      <iden:memberCode>99000011</iden:memberCode>
+      <iden:subsystemCode>GRANTS</iden:subsystemCode>
+    </xro:client>
+  </soapenv:Header>
+  <soapenv:Body>
+    <edr:SearchSubjects>
+      <edr:code>99000028</edr:code>
+    </edr:SearchSubjects>
+  </soapenv:Body>
+</soapenv:Envelope>
