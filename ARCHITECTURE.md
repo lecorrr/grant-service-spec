@@ -34,10 +34,19 @@ something breaks, and what each decision costs.
 | A timer of the process | It is a row in the database. What came due while the service was away happens after the start | | It is gone in the same transaction as its effect |
 | The migration to the database | The service does not start | It gives up after waiting five seconds for a lock | It can be repeated. A second run changes only the password for Cockpit |
 
-`RestartIT` kills the service in the middle of a question and starts it again, in every build.
+**A mistake of ours is something else than a silent register.** An application on which the program breaks three times
+stops, and Cockpit shows an incident. The others go on. Every start gives the stopped ones another attempt, because the
+version that starts may be the one without the mistake.
 
-What is left: the pause between two questions belongs to one process. A second instance would double the rate, so the
-limit has to move into the database before there is one.
+`RestartIT` kills the service in the middle of a question and starts it again, in every build. `StoppedApplicationIT`
+takes a right away from it and gives it back.
+
+What is left:
+
+- Nobody is told about an incident. It is in the log as an error, with the application's identifier, and Cockpit shows
+  it to whoever looks.
+- The pause between two questions belongs to one process. A second instance would double the rate, so the limit has to
+  move into the database before there is one.
 
 ## What it is made of
 

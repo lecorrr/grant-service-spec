@@ -103,7 +103,7 @@ class RegistryWorker {
                 .putValue(Vars.HEAD_MATCHES, headMatches);
     }
 
-    /** One application that breaks the worker must not stop the others. */
+    /** One application that breaks the worker must not stop the others. After the last attempt it waits for a new start. */
     private void giveBack(LockedExternalTask task, UUID applicationId, RuntimeException e) {
         int left = (task.getRetries() == null ? ATTEMPTS : task.getRetries()) - 1;
         LOG.error("The check of application {} failed, attempts left: {}", applicationId, left, e);
