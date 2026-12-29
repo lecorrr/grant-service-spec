@@ -1,0 +1,5 @@
+# Shell scripts need LF, or bash fails with "\r: command not found".
+*.sh text eol=lf
+mvnw text eol=lf
+# Drawn from other files, not worth reading in a diff.
+analysis/**/*.svg linguist-generated -diff
