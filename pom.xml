@@ -28,6 +28,7 @@
         <java.version>21</java.version>
         <operaton.version>2.2.3</operaton.version>
         <scala-library.version>2.13.18</scala-library.version>
+        <openapi-generator.version>7.28.0</openapi-generator.version>
         <errorprone.version>2.54.0</errorprone.version>
         <nullaway.version>0.14.4</nullaway.version>
         <spotless.version>3.12.0</spotless.version>
@@ -206,6 +207,12 @@
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
                 <version>${jacoco.version}</version>
+                <configuration>
+                    <excludes>
+                        <!-- Generated from openapi.yaml. -->
+                        <exclude>lab/grants/api/**</exclude>
+                    </excludes>
+                </configuration>
                 <executions>
                     <execution>
                         <id>agent</id>

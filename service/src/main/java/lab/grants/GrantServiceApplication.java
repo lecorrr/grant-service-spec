@@ -1,17 +1,25 @@
 package lab.grants;
 
+import java.time.InstantSource;
 import org.flywaydb.core.Flyway;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 import org.springframework.boot.flyway.autoconfigure.FlywayMigrationStrategy;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Profile;
 
 @SpringBootApplication
 @ConfigurationPropertiesScan
 public class GrantServiceApplication {
     public static void main(String[] args) {
         SpringApplication.run(GrantServiceApplication.class, args);
+    }
+
+    @Bean
+    @Profile("!stand")
+    InstantSource clock() {
+        return InstantSource.system();
     }
 
     /** The service may not change tables. It only makes sure that {@link Migration} has run. */

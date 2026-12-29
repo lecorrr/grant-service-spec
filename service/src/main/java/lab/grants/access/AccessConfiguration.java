@@ -1,0 +1,61 @@
+package lab.grants.access;
+
+import static org.springframework.http.HttpMethod.GET;
+import static org.springframework.http.HttpMethod.POST;
+
+import lab.grants.api.AgencyApi;
+import lab.grants.api.ApplicantApi;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.web.servlet.HandlerExceptionResolver;
+
+/**
+ * Whatever is not named here is closed. Whoever checks the tokens is a bean of the environment: the stand has its own,
+ * and a service without one does not start.
+ */
+@Configuration(proxyBeanMethods = false)
+class AccessConfiguration {
+    /** A token comes with every request and never by itself, so there is nothing to forge and no session to keep. */
+    @Bean
+    SecurityFilterChain api(
+            HttpSecurity http, @Qualifier("handlerExceptionResolver") HandlerExceptionResolver problems) {
+        AuthenticationEntryPoint unauthenticated =
+                (request, response, e) -> problems.resolveException(request, response, null, e);
+        AccessDeniedHandler forbidden = (request, response, e) -> problems.resolveException(request, response, null, e);
+        return http.authorizeHttpRequests(paths -> paths.requestMatchers(
+                                POST,
+                                ApplicantApi.PATH_SUBMIT_APPLICATION,
+                                ApplicantApi.PATH_CORRECT_APPLICATION,
+                                ApplicantApi.PATH_EXPLAIN)
+                        .hasRole(Role.APPLICANT.name())
+                        .requestMatchers(
+                                GET, ApplicantApi.PATH_LIST_OWN_APPLICATIONS, ApplicantApi.PATH_GET_APPLICATION)
+                        .hasRole(Role.APPLICANT.name())
+                        .requestMatchers(POST, AgencyApi.PATH_REVIEW_APPLICATION)
+                        .hasRole(Role.SPECIALIST.name())
+                        .requestMatchers(POST, AgencyApi.PATH_DECIDE)
+                        .hasRole(Role.HEAD.name())
+                        .requestMatchers(GET, AgencyApi.PATH_LIST_WORK_ITEMS, AgencyApi.PATH_GET_CASE)
+                        .hasAnyRole(Role.SPECIALIST.name(), Role.HEAD.name())
+                        .requestMatchers(GET, "/actuator/health", "/actuator/health/*")
+                        .permitAll()
+                        .anyRequest()
+                        .denyAll())
+                .oauth2ResourceServer(server -> server.opaqueToken(Customizer.withDefaults())
+                        .authenticationEntryPoint(unauthenticated)
+                        .accessDeniedHandler(forbidden))
+                .exceptionHandling(errors ->
+                        errors.authenticationEntryPoint(unauthenticated).accessDeniedHandler(forbidden))
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .csrf(AbstractHttpConfigurer::disable)
+                .build();
+    }
+}

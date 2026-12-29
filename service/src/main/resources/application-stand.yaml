@@ -1,0 +1,2 @@
+# After the clock was moved, the timers of the process should not take a minute to notice.
+operaton.bpm.job-execution: {wait-time-in-millis: 500, max-wait: 1000}

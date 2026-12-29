@@ -1,5 +1,7 @@
 package lab.grants;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.sql.Connection;
@@ -9,20 +11,27 @@ import java.sql.Statement;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import lab.grants.stand.StandClock;
 import lab.registers.Registers;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
 
 /**
- * The whole service with the register simulator and with a real PostgreSQL, which was prepared by the same script and the
- * same migration as anywhere else. All test classes share them.
+ * The whole service over HTTP, with a real PostgreSQL that was prepared by the same script and the same migration as the
+ * stand, and with the register simulator. All test classes share them. Time only goes forward here, so every test makes
+ * its own associations and counts from its own first day.
  */
-@SpringBootTest
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+@ActiveProfiles("stand")
 abstract class FullService {
     private static final String EDR_TOKEN = "token of the register";
     private static final String OWNER_PASSWORD = "owner's";
@@ -41,7 +50,15 @@ abstract class FullService {
     }
 
     @Autowired
+    StandClock clock;
+
+    @Autowired
     JdbcClient db;
+
+    @LocalServerPort
+    int port;
+
+    Client client;
 
     @DynamicPropertySource
     static void settings(DynamicPropertyRegistry settings) {
@@ -89,5 +106,16 @@ abstract class FullService {
 
     static String database(String name) {
         return POSTGRES.getHost() + ":" + POSTGRES.getMappedPort(5432) + "/" + name;
+    }
+
+    @BeforeEach
+    void connect() {
+        client = new Client(port);
+    }
+
+    static void refused(Client.Answer answer, int status, String code) {
+        assertThat(answer.status()).as(answer.response().body()).isEqualTo(status);
+        assertThat(answer.code()).isEqualTo(code);
+        assertThat(answer.response().headers().firstValue("Content-Type")).contains("application/problem+json");
     }
 }

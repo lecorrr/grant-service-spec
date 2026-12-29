@@ -9,7 +9,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import org.flywaydb.core.api.exception.FlywayValidateException;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.SpringApplication;
+import org.springframework.boot.builder.SpringApplicationBuilder;
 
 class MigrationIT {
     /** The stand runs it at every start. */
@@ -33,7 +33,9 @@ class MigrationIT {
                 .map(setting -> "--" + setting.getKey() + "=" + setting.getValue())
                 .toArray(String[]::new);
 
-        assertThatThrownBy(() -> SpringApplication.run(GrantServiceApplication.class, settings))
+        assertThatThrownBy(() -> new SpringApplicationBuilder(GrantServiceApplication.class)
+                        .profiles("stand")
+                        .run(settings))
                 .hasRootCauseInstanceOf(FlywayValidateException.class);
     }
 
