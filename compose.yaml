@@ -1,0 +1,101 @@
+# The whole stand on one machine: the service, its database, and a simulator in the place of the state registers.
+#
+#   make up                         builds it and starts it
+#   docker compose down --volumes   stops it and deletes its data
+#
+# All ports are on 127.0.0.1 and have to stay there: on a stand anybody signs in as anybody.
+name: grant-service-spec
+
+x-hardened: &hardened
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: local
+    options: {max-size: 10m, max-file: "3"}
+
+x-healthcheck: &healthcheck
+  interval: 10s
+  timeout: 4s
+  retries: 3
+  start_period: 90s
+  start_interval: 1s
+
+services:
+  postgres:
+    <<: *hardened
+    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    user: postgres
+    tmpfs: [/tmp, /run/postgresql]
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/secrets.sh first}
+      GRANTS_DB_OWNER_PASSWORD: ${GRANTS_DB_OWNER_PASSWORD:?run scripts/secrets.sh first}
+      GRANTS_DB_PASSWORD: ${GRANTS_DB_PASSWORD:?run scripts/secrets.sh first}
+    volumes:
+      - postgres:/var/lib/postgresql
+      - ./deploy/postgres/roles.sh:/docker-entrypoint-initdb.d/roles.sh:ro
+    mem_limit: 256m
+    healthcheck:
+      <<: *healthcheck
+      # With an address, because the server that only sets up the database listens on a socket.
+      test: [CMD, pg_isready, --host=127.0.0.1, --username=postgres, --dbname=grants]
+
+  # Makes and changes the tables as their owner, and ends.
+  migration:
+    <<: *hardened
+    # Built below.
+    image: grant-service-spec/service
+    pull_policy: never
+    command: [service.jar, lab.grants.Migration]
+    depends_on:
+      postgres: {condition: service_healthy}
+    environment:
+      GRANTS_DB: postgres:5432/grants
+      GRANTS_DB_OWNER_PASSWORD: ${GRANTS_DB_OWNER_PASSWORD:?run scripts/secrets.sh first}
+      COCKPIT_PASSWORD: ${COCKPIT_PASSWORD:?run scripts/secrets.sh first}
+    mem_limit: 512m
+    restart: "no"
+
+  service:
+    <<: *hardened
+    image: grant-service-spec/service
+    build: {context: ., target: service}
+    depends_on:
+      migration: {condition: service_completed_successfully}
+    environment:
+      SPRING_PROFILES_ACTIVE: stand
+      SERVER_ADDRESS: 0.0.0.0
+      GRANTS_DB: postgres:5432/grants
+      GRANTS_DB_PASSWORD: ${GRANTS_DB_PASSWORD:?run scripts/secrets.sh first}
+      EDR_URL: http://registers:8421/
+      EDR_TOKEN: ${EDR_TOKEN:?run scripts/secrets.sh first}
+    ports: ["127.0.0.1:${SERVICE_PORT:-8420}:8420"]
+    # A question to ЄДР may take ten seconds, and it is allowed to finish.
+    stop_grace_period: 40s
+    mem_limit: 768m
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, wget, --quiet, --output-document=/dev/null, "http://127.0.0.1:8420/actuator/health/readiness"]
+
+  registers:
+    <<: *hardened
+    image: grant-service-spec/registers
+    build: {context: ., target: registers}
+    environment:
+      EDR_TOKEN: ${EDR_TOKEN:?run scripts/secrets.sh first}
+    ports: ["127.0.0.1:${REGISTERS_PORT:-8421}:8421"]
+    mem_limit: 128m
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, wget, --quiet, --output-document=/dev/null, "http://127.0.0.1:8421/health"]
+
+volumes:
+  postgres:
+
+networks:
+  default:
+    # A range of its own. Docker has only about 30 to give away, and they run out on a machine with many projects.
+    ipam:
+      config: [{subnet: "${SUBNET:-198.18.92.0/28}"}]

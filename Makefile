@@ -9,10 +9,19 @@ ME := --user "$$(id -u):$$(id -g)"
 IN_REPO := docker run --rm --network none $(ME) --volume "$$PWD:/repo"
 TOOLS := $(IN_REPO) grant-service-spec/tools
 
-.PHONY: help check documents java tables pictures tools
+.PHONY: help up down check documents java tables pictures tools
 
 help: ## this list
 	@awk -F ':.*## ' '/^[a-z]+:.*## / {printf "  %-12s%s\n", $$1, $$2}' $(MAKEFILE_LIST)
+
+# --- the stand
+
+up: ## starts the stand with what is in its database (needs only Docker)
+	scripts/secrets.sh
+	docker compose up --detach --build --wait
+
+down: ## stops the stand and keeps its data
+	docker compose down
 
 # --- the checks
 

@@ -37,7 +37,7 @@
         <archunit.version>1.5.1</archunit.version>
         <pitest.version>1.31.1</pitest.version>
         <pitest-junit5.version>1.2.3</pitest-junit5.version>
-        <!-- For Testcontainers. -->
+        <!-- For Testcontainers; BuildFilesTest compares it with compose.yaml. -->
         <postgres.image>postgres:18-alpine</postgres.image>
         <coverage.lines>0.80</coverage.lines>
         <coverage.branches>0.70</coverage.branches>

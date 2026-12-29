@@ -1,4 +1,14 @@
-# Only what the images are built from. Results stay out of the build.
+# Only what the images are built from. Secrets and results stay out of the build.
 *
+!.mvn
+!mvnw
+!pom.xml
+!*/pom.xml
+!*/src
+!analysis/api/openapi.yaml
+!analysis/processes/*.bpmn
+!analysis/processes/*.dmn
 !tools
+**/target
 **/node_modules
+**/src/test
