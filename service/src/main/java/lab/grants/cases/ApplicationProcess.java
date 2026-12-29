@@ -11,5 +11,8 @@ public interface ApplicationProcess {
 
     void corrected(Application application, int floors, Money price);
 
-    void reviewed(Application application, Review.Outcome outcome);
+    void explained(Application application);
+
+    /** The process has to know whether the applicant was asked to explain this very ground. */
+    void reviewed(Application application, Review.Outcome outcome, boolean applicantHeard);
 }

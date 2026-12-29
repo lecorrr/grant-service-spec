@@ -6,6 +6,7 @@ import lab.grants.api.ApplicantApi;
 import lab.grants.api.model.ApplicationCard;
 import lab.grants.api.model.ApplicationData;
 import lab.grants.api.model.ApplicationList;
+import lab.grants.api.model.Explanation;
 import lab.grants.api.model.Receipt;
 import lab.grants.cases.ApplicantDesk;
 import lab.grants.cases.Application;
@@ -49,5 +50,11 @@ class ApplicantController implements ApplicantApi {
     public ResponseEntity<Receipt> correctApplication(UUID applicationId, ApplicationData applicationData) {
         return ResponseEntity.ok(Contract.receipt(
                 desk.correct(caller.associationCode(), applicationId, Contract.submission(applicationData))));
+    }
+
+    @Override
+    public ResponseEntity<Void> explain(UUID applicationId, Explanation explanation) {
+        desk.explain(caller.associationCode(), applicationId, explanation.getText());
+        return ResponseEntity.noContent().build();
     }
 }

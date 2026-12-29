@@ -14,6 +14,7 @@ import lab.grants.api.model.CaseFile;
 import lab.grants.api.model.Contact;
 import lab.grants.api.model.Defect;
 import lab.grants.api.model.EquipmentItem;
+import lab.grants.api.model.Explanation;
 import lab.grants.api.model.Finding;
 import lab.grants.api.model.HistoryEvent;
 import lab.grants.api.model.Meeting;
@@ -105,6 +106,9 @@ final class Contract {
         if (!view.defects().isEmpty()) {
             card.setDefects(defects(view.defects()));
         }
+        if (view.ground() != null) {
+            card.setRefusalGround(ground(view.ground()));
+        }
         return card;
     }
 
@@ -132,6 +136,9 @@ final class Contract {
             if (file.registry().calculation() != null) {
                 result.setCalculation(calculation(file.registry().calculation()));
             }
+        }
+        if (file.explanation() != null) {
+            result.setExplanation(new Explanation(file.explanation()));
         }
         return result;
     }

@@ -52,4 +52,8 @@ final class Samples {
         review.putObject("refusalGround").put("code", ground).put("text", "Чому відмовляємо: " + ground);
         return review;
     }
+
+    static JsonNode explanation(String text) {
+        return Client.JSON.createObjectNode().put("text", text);
+    }
 }

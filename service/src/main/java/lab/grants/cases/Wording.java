@@ -8,6 +8,7 @@ import java.util.Locale;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import lab.grants.cases.Review.Defect;
+import lab.grants.cases.Review.Ground;
 import lab.grants.rules.ApplicationStatus;
 
 /** Every sentence the service writes to people, in one place. */
@@ -69,6 +70,12 @@ public final class Wording {
                 %s""".formatted(number, list, day(correctBy), HOW_TO_APPEAL);
     }
 
+    static String invitation(String number, Ground ground, LocalDate explainBy, LocalDate decideBy) {
+        return """
+                За заявою %s агенція має намір відмовити. Підстава: %s
+                Якщо ви не згодні або хочете щось додати, надішліть пояснення до %s включно. Рішення буде не пізніше %s.""".formatted(number, ground.text(), day(explainBy), day(decideBy));
+    }
+
     static String closed(String number, LocalDate correctBy) {
         return "Заяву %s закрито, бо до %s недоліків не виправлено. Ви можете подати нову заяву. %s"
                 .formatted(number, day(correctBy), HOW_TO_APPEAL);
@@ -77,6 +84,8 @@ public final class Wording {
     /** What the history says. It is read by auditors, so it names no applicant by name. */
     static final class History {
         static final String NO_ANSWER = "ЄДР не відповів. Запит повторюємо кожні 15 хвилин.";
+        static final String EXPLAINED = "Надіслано пояснення.";
+        static final String NOT_EXPLAINED = "Строк для пояснень минув, заявник їх не надав.";
 
         private History() {}
 
@@ -111,6 +120,10 @@ public final class Wording {
         static String corrected(LocalDate suspendedOn, LocalDate correctedOn, LocalDate decideBy) {
             return "Заяву виправлено. Днів без руху: %d. Рішення не пізніше %s."
                     .formatted(ChronoUnit.DAYS.between(suspendedOn, correctedOn), day(decideBy));
+        }
+
+        static String invited(LocalDate explainBy, LocalDate decideBy) {
+            return "Заявника запрошено пояснити до %s. Рішення не пізніше %s.".formatted(day(explainBy), day(decideBy));
         }
 
         static String closed(LocalDate correctBy) {

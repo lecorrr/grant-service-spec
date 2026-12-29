@@ -7,22 +7,26 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lab.grants.cases.Review.Defect;
+import lab.grants.cases.Review.Ground;
+import lab.grants.cases.ReviewStore.Hearing;
 import lab.grants.cases.ReviewStore.Suspension;
 import lab.grants.rules.ApplicationStatus;
 import lab.grants.rules.Deadlines;
 import lab.grants.rules.Kyiv;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /** What an association may do with its own applications. Those of others do not exist for it. */
 @Service
 public class ApplicantDesk {
-    /** What the applicant sees. The defects are there while it is the applicant's turn. */
+    /** What the applicant sees. The defects and the ground are there while it is the applicant's turn. */
     public record View(
             Application application,
             Submission submission,
             NextStep next,
             List<Defect> defects,
+            @Nullable Ground ground,
             List<Message> messages) {}
 
     private final ApplicationStore applications;
@@ -87,6 +91,16 @@ public class ApplicantDesk {
         return corrected;
     }
 
+    @Transactional
+    public void explain(String associationCode, UUID id, String explanation) {
+        Application application = lockOwn(associationCode, id);
+        application.mustBe(ApplicationStatus.HEARING);
+        Instant now = clock.instant();
+        reviews.explain(reviews.latestHearing(id).orElseThrow().reviewId(), now, explanation);
+        log.add(id, now, Wording.APPLICANT, Wording.History.EXPLAINED);
+        process.explained(application);
+    }
+
     @Transactional(readOnly = true)
     public List<Application> list(String associationCode) {
         return applications.allOf(associationCode);
@@ -106,15 +120,31 @@ public class ApplicantDesk {
                         submission,
                         NextStep.of(application, correctBy),
                         defectsOf(reviews.latest(id)),
+                        null,
                         messages);
             }
-            case REGISTERED, IN_REVIEW, HEARING, AWAITING_DECISION, APPROVED, REFUSED, CLOSED ->
-                new View(application, submission, NextStep.of(application, null), List.of(), messages);
+            case HEARING -> {
+                LocalDate explainBy =
+                        reviews.latestHearing(id).map(Hearing::explainBy).orElseThrow();
+                yield new View(
+                        application,
+                        submission,
+                        NextStep.of(application, explainBy),
+                        List.of(),
+                        groundOf(reviews.latest(id)),
+                        messages);
+            }
+            case REGISTERED, IN_REVIEW, AWAITING_DECISION, APPROVED, REFUSED, CLOSED ->
+                new View(application, submission, NextStep.of(application, null), List.of(), null, messages);
         };
     }
 
     private static List<Defect> defectsOf(Review.Entry review) {
         return review.review() instanceof Review.Suspend suspend ? suspend.defects() : List.of();
+    }
+
+    private static @Nullable Ground groundOf(Review.Entry review) {
+        return review.review() instanceof Review.Refuse refuse ? refuse.ground() : null;
     }
 
     private Application lockOwn(String associationCode, UUID id) {

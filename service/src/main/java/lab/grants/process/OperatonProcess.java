@@ -42,11 +42,18 @@ class OperatonProcess implements ApplicationProcess {
     }
 
     @Override
-    public void reviewed(Application application, Review.Outcome outcome) {
+    public void explained(Application application) {
+        message("explanations-received", application).correlate();
+    }
+
+    @Override
+    public void reviewed(Application application, Review.Outcome outcome, boolean applicantHeard) {
         complete(
                 "review-application",
                 application,
-                Variables.createVariables().putValue(Vars.REVIEW_OUTCOME, outcome.name()));
+                Variables.createVariables()
+                        .putValue(Vars.REVIEW_OUTCOME, outcome.name())
+                        .putValue(Vars.APPLICANT_HEARD, applicantHeard));
     }
 
     private MessageCorrelationBuilder message(String name, Application application) {

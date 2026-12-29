@@ -21,10 +21,13 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** Reviews, and the time to correct that followed from them. */
+/** Reviews with what followed from them: time to correct, or a chance to explain. */
 @Repository
 class ReviewStore {
     record Suspension(LocalDate suspendedOn, LocalDate correctBy) {}
+
+    record Hearing(
+            long reviewId, LocalDate explainBy, @Nullable String explanation) {}
 
     private record DefectRow(long reviewId, Defect defect) {}
 
@@ -105,6 +108,42 @@ class ReviewStore {
                 .param("application", applicationId)
                 .query((row, index) -> new Suspension(Rows.day(row, "suspended_on"), Rows.day(row, "correct_by")))
                 .optional();
+    }
+
+    void invite(long reviewId, LocalDate explainBy) {
+        db.sql("insert into hearings (review_id, explain_by) values (:review, :by)")
+                .param("review", reviewId)
+                .param("by", explainBy)
+                .update();
+    }
+
+    Optional<Hearing> latestHearing(UUID applicationId) {
+        return db.sql("""
+                        select h.review_id, h.explain_by, h.explanation from hearings h join reviews r on r.id = h.review_id
+                        where r.application_id = :application order by h.review_id desc limit 1""")
+                .param("application", applicationId)
+                .query((row, index) -> new Hearing(
+                        row.getLong("review_id"), Rows.day(row, "explain_by"), row.getString("explanation")))
+                .optional();
+    }
+
+    boolean wasHeardAbout(UUID applicationId, GroundCode ground) {
+        return db.sql("""
+                        select exists (
+                            select from hearings h join reviews r on r.id = h.review_id
+                            where r.application_id = :application and r.ground_code = :ground)""")
+                .param("application", applicationId)
+                .param("ground", ground.name())
+                .query(Boolean.class)
+                .single();
+    }
+
+    void explain(long reviewId, Instant at, String explanation) {
+        db.sql("update hearings set explained_at = :at, explanation = :text where review_id = :review")
+                .param("at", Rows.at(at))
+                .param("text", explanation)
+                .param("review", reviewId)
+                .update();
     }
 
     private void insert(long reviewId, int position, Defect defect) {

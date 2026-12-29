@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import lab.grants.cases.Review.DefectCode;
+import lab.grants.cases.ReviewStore.Hearing;
 import lab.grants.rules.ApplicationStatus;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -20,6 +21,7 @@ public class AgencyDesk {
             Submission submission,
             @Nullable RegistryAnswer registry,
             List<Review.Entry> reviews,
+            @Nullable String explanation,
             List<HistoryEvent> history) {}
 
     /** A page of a queue, and where the next one starts if there is more. */
@@ -65,6 +67,7 @@ public class AgencyDesk {
                 applications.submission(id, applications.currentVersion(id)),
                 checks.lastAnswer(id).orElse(null),
                 reviews.all(id),
+                reviews.latestHearing(id).map(Hearing::explanation).orElse(null),
                 log.history(id));
     }
 
@@ -76,9 +79,11 @@ public class AgencyDesk {
             refuseRepeated(suspend, reviews.all(id));
         }
         Instant now = clock.instant();
+        boolean heard = review instanceof Review.Refuse refuse
+                && reviews.wasHeardAbout(id, refuse.ground().code());
         reviews.add(id, now, specialist, review, comment);
         log.add(id, now, specialist.name(), Wording.History.reviewed(review), comment);
-        process.reviewed(application, review.outcome());
+        process.reviewed(application, review.outcome(), heard);
     }
 
     /** The law stops the agency's clock only once for the same defect. */

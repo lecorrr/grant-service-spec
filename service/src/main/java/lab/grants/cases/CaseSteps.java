@@ -5,6 +5,7 @@ import java.time.InstantSource;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import lab.grants.cases.ReviewStore.Hearing;
 import lab.grants.cases.ReviewStore.Suspension;
 import lab.grants.rules.ApplicationStatus;
 import lab.grants.rules.Deadlines;
@@ -17,6 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(propagation = Propagation.MANDATORY)
 public class CaseSteps {
+    public record Invitation(LocalDate explainBy, LocalDate decideBy) {}
+
     private final ApplicationStore applications;
     private final NumberStore numbers;
     private final ReviewStore reviews;
@@ -60,7 +63,15 @@ public class CaseSteps {
     }
 
     public void reachSpecialist(UUID applicationId) {
-        applications.move(lock(applicationId), ApplicationStatus.IN_REVIEW);
+        Application application = lock(applicationId);
+        boolean silent = application.status() == ApplicationStatus.HEARING
+                && reviews.latestHearing(applicationId)
+                        .map(Hearing::explanation)
+                        .isEmpty();
+        if (silent) {
+            log.add(applicationId, clock.instant(), Wording.SYSTEM, Wording.History.NOT_EXPLAINED);
+        }
+        applications.move(application, ApplicationStatus.IN_REVIEW);
     }
 
     public void reachHead(UUID applicationId) {
@@ -93,6 +104,30 @@ public class CaseSteps {
         applications.move(application, ApplicationStatus.CLOSED);
         log.add(applicationId, now, Wording.SYSTEM, Wording.History.closed(correctBy));
         log.tell(applicationId, now, Wording.closed(application.number(), correctBy), null);
+    }
+
+    public Invitation inviteToExplain(UUID applicationId) {
+        Application application = lock(applicationId);
+        Review.Entry review = reviews.latest(applicationId);
+        if (!(review.review() instanceof Review.Refuse refuse)) {
+            throw new IllegalStateException(application.number() + " is not about to be refused");
+        }
+        Instant now = clock.instant();
+        LocalDate explainBy = Deadlines.explanation(Kyiv.dayOf(now));
+        LocalDate decideBy = application.decideBy();
+        if (reviews.latestHearing(applicationId).isEmpty()) {
+            decideBy = Deadlines.afterHearing(decideBy);
+            applications.decideBy(applicationId, decideBy);
+        }
+        reviews.invite(review.id(), explainBy);
+        applications.move(application, ApplicationStatus.HEARING);
+        log.add(applicationId, now, Wording.SYSTEM, Wording.History.invited(explainBy, decideBy));
+        log.tell(
+                applicationId,
+                now,
+                Wording.invitation(application.number(), refuse.ground(), explainBy, decideBy),
+                explainBy);
+        return new Invitation(explainBy, decideBy);
     }
 
     private Application lock(UUID applicationId) {

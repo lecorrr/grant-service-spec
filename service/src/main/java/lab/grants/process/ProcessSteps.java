@@ -82,6 +82,15 @@ class ProcessSteps {
         return execution -> steps.close(Vars.applicationId(execution));
     }
 
+    @Bean
+    JavaDelegate inviteExplanations(CaseSteps steps) {
+        return execution -> {
+            CaseSteps.Invitation invitation = steps.inviteToExplain(Vars.applicationId(execution));
+            execution.setVariables(Vars.deadlines(invitation.decideBy()));
+            execution.setVariable(Vars.EXPLANATION_ENDS_AT, Vars.date(Kyiv.endOf(invitation.explainBy())));
+        };
+    }
+
     private static DmnDecisionResult decisionResult(DelegateExecution execution) {
         return (DmnDecisionResult) execution.getVariable(DECISION_RESULT);
     }
