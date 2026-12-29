@@ -56,6 +56,13 @@ class ApplicationStore {
         return id;
     }
 
+    int currentVersion(UUID id) {
+        return db.sql("select max(version) from application_versions where application_id = :id")
+                .param("id", id)
+                .query(Integer.class)
+                .single();
+    }
+
     Application get(UUID id) {
         return find(id).orElseThrow();
     }
@@ -80,6 +87,14 @@ class ApplicationStore {
                 .param("code", associationCode)
                 .query(ApplicationStore::application)
                 .optional();
+    }
+
+    /** One association has a handful of them, so there are no pages. */
+    List<Application> allOf(String associationCode) {
+        return db.sql(APPLICATIONS + "where association_code = :code order by id desc")
+                .param("code", associationCode)
+                .query(ApplicationStore::application)
+                .list();
     }
 
     Submission submission(UUID id, int version) {

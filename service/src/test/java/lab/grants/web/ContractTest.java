@@ -6,6 +6,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 import lab.grants.api.model.EquipmentItem;
+import lab.grants.api.model.NextStep;
 import lab.grants.cases.Submission;
 import lab.grants.rules.ApplicationStatus;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -17,7 +18,8 @@ class ContractTest {
     static Stream<Arguments> words() {
         return Stream.of(
                 Arguments.of(lab.grants.api.model.ApplicationStatus.values(), ApplicationStatus.values()),
-                Arguments.of(EquipmentItem.KindEnum.values(), Submission.EquipmentKind.values()));
+                Arguments.of(EquipmentItem.KindEnum.values(), Submission.EquipmentKind.values()),
+                Arguments.of(NextStep.ActorEnum.values(), lab.grants.cases.NextStep.Actor.values()));
     }
 
     @ParameterizedTest

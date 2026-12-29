@@ -33,6 +33,8 @@ class SubmissionIT extends FullService {
         assertThat(answer.json().path("registeredOn").asString()).isEqualTo(today().toString());
         assertThat(answer.json().path("decideBy").asString())
                 .isEqualTo(today().plusDays(30).toString());
+        String location = answer.response().headers().firstValue("Location").orElseThrow();
+        assertThat(client.get(location, token).json().path("data")).isEqualTo(application);
     }
 
     @Test
@@ -47,6 +49,11 @@ class SubmissionIT extends FullService {
 
         assertThat(second.status()).isEqualTo(201);
         assertThat(second.json().path("id")).isEqualTo(first.json().path("id"));
+        assertThat(client.get("/api/v1/applications", token)
+                        .json()
+                        .path("items")
+                        .size())
+                .isEqualTo(1);
     }
 
     @Test
@@ -125,6 +132,11 @@ class SubmissionIT extends FullService {
                         .toList();
 
                 assertThat(List.of(answers.get(0).get(), answers.get(1).get())).containsExactlyInAnyOrder(201, 409);
+                assertThat(client.get("/api/v1/applications", token)
+                                .json()
+                                .path("items")
+                                .size())
+                        .isEqualTo(1);
             }
         }
     }

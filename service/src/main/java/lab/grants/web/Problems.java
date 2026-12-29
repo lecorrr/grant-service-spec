@@ -24,6 +24,7 @@ class Problems {
     @ExceptionHandler
     ResponseEntity<Problem> turnedDown(CaseException e) {
         return switch (e) {
+            case CaseException.NotFound notFound -> noSuchApplication();
             case CaseException.ActiveApplicationExists active ->
                 answer(
                         HttpStatus.CONFLICT,
@@ -61,6 +62,10 @@ class Problems {
                 HttpStatus.INTERNAL_SERVER_ERROR,
                 CodeEnum.INTERNAL_ERROR,
                 "Сталася помилка сервісу. Спробуйте ще раз трохи пізніше.");
+    }
+
+    private static ResponseEntity<Problem> noSuchApplication() {
+        return answer(HttpStatus.NOT_FOUND, CodeEnum.APPLICATION_NOT_FOUND, "Такої заяви немає.");
     }
 
     private static ResponseEntity<Problem> answer(HttpStatusCode status, CodeEnum code, String detail) {

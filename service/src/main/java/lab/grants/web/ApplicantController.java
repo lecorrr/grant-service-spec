@@ -1,8 +1,11 @@
 package lab.grants.web;
 
+import java.util.UUID;
 import lab.grants.access.Caller;
 import lab.grants.api.ApplicantApi;
+import lab.grants.api.model.ApplicationCard;
 import lab.grants.api.model.ApplicationData;
+import lab.grants.api.model.ApplicationList;
 import lab.grants.api.model.Receipt;
 import lab.grants.cases.ApplicantDesk;
 import lab.grants.cases.Application;
@@ -28,5 +31,17 @@ class ApplicantController implements ApplicantApi {
         return ResponseEntity.created(
                         UriComponentsBuilder.fromPath(PATH_GET_APPLICATION).build(application.id()))
                 .body(Contract.receipt(application));
+    }
+
+    @Override
+    public ResponseEntity<ApplicationList> listOwnApplications() {
+        return ResponseEntity.ok(new ApplicationList(desk.list(caller.associationCode()).stream()
+                .map(Contract::receipt)
+                .toList()));
+    }
+
+    @Override
+    public ResponseEntity<ApplicationCard> getApplication(UUID applicationId) {
+        return ResponseEntity.ok(Contract.card(desk.view(caller.associationCode(), applicationId)));
     }
 }

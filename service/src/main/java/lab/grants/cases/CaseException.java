@@ -8,6 +8,15 @@ public abstract sealed class CaseException extends RuntimeException {
         super(message);
     }
 
+    /** There is no such application, or it belongs to somebody else. The caller never learns which. */
+    public static final class NotFound extends CaseException {
+        private static final long serialVersionUID = 1;
+
+        NotFound() {
+            super("no such application for this caller");
+        }
+    }
+
     public static final class ActiveApplicationExists extends CaseException {
         private static final long serialVersionUID = 1;
         private final String number;

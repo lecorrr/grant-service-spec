@@ -16,11 +16,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class CaseSteps {
     private final ApplicationStore applications;
     private final NumberStore numbers;
+    private final CaseLog log;
     private final InstantSource clock;
 
-    CaseSteps(ApplicationStore applications, NumberStore numbers, InstantSource clock) {
+    CaseSteps(ApplicationStore applications, NumberStore numbers, CaseLog log, InstantSource clock) {
         this.applications = applications;
         this.numbers = numbers;
+        this.log = log;
         this.clock = clock;
     }
 
@@ -29,6 +31,9 @@ public class CaseSteps {
         LocalDate today = Kyiv.dayOf(now);
         String number = numbers.next(NumberStore.Kind.APPLICATION, today.getYear());
         UUID id = applications.insert(number, submitted, today, Deadlines.decision(today), now);
-        return applications.get(id);
+        Application registered = applications.get(id);
+        log.add(id, now, Wording.APPLICANT, Wording.History.registered(registered));
+        log.tell(id, now, Wording.registered(registered), null);
+        return registered;
     }
 }
