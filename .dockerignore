@@ -1,0 +1,4 @@
+# Only what the images are built from. Results stay out of the build.
+*
+!tools
+**/node_modules
