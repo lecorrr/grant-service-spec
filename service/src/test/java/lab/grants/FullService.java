@@ -14,8 +14,10 @@ import java.util.Map;
 import java.util.stream.Stream;
 import lab.grants.rules.Kyiv;
 import lab.grants.stand.StandClock;
+import lab.registers.Mode;
 import lab.registers.Registers;
 import lab.registers.Subject;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -83,7 +85,9 @@ abstract class FullService {
                 "grants.edr.answer-timeout",
                 "500ms",
                 "grants.edr.interval",
-                "1ms");
+                "1ms",
+                "grants.edr.poll",
+                "100ms");
     }
 
     static void migrate(String database, String... more) {
@@ -114,6 +118,10 @@ abstract class FullService {
 
     /** An application as its applicant knows it. */
     record Filed(String token, JsonNode receipt) {
+        String path() {
+            return "/api/v1/applications/" + text("id");
+        }
+
         String number() {
             return text("number");
         }
@@ -148,6 +156,24 @@ abstract class FullService {
         return new Filed(token, answer.json());
     }
 
+    JsonNode card(Filed filed) {
+        Client.Answer answer = client.get(filed.path(), filed.token());
+        assertThat(answer.status()).as(answer.response().body()).isEqualTo(200);
+        return answer.json();
+    }
+
+    /** What the register was asked about this application and how it ended, in the order of asking. */
+    List<String> questionsAbout(Filed filed) {
+        return db.sql("""
+                        select r.operation || ', ' || coalesce(r.failure,
+                            case when r.finished_at is null then 'not finished' else 'answered' end)
+                        from registry_requests r
+                        join registry_checks c on c.id = r.check_id
+                        join applications a on a.id = c.application_id
+                        where a.number = :number
+                        order by r.asked_at""").param("number", filed.number()).query(String.class).list();
+    }
+
     static void accepted(Client.Answer answer) {
         assertThat(answer.status()).as(answer.response().body()).isBetween(200, 204);
     }
@@ -160,5 +186,10 @@ abstract class FullService {
 
     static List<String> texts(JsonNode list, String field) {
         return list.valueStream().map(item -> item.path(field).asString()).toList();
+    }
+
+    @AfterEach
+    void repairTheRegister() {
+        REGISTERS.set(Mode.UP);
     }
 }

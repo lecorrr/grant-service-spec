@@ -8,6 +8,7 @@ import lab.grants.rules.ApplicationStatus;
 /** Every sentence the service writes to people, in one place. */
 public final class Wording {
     static final String APPLICANT = "заявник";
+    static final String SYSTEM = "система";
 
     private static final Locale UKRAINIAN = Locale.of("uk");
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMMM uuuu", UKRAINIAN);
@@ -35,6 +36,8 @@ public final class Wording {
 
     /** What the history says. It is read by auditors, so it names no applicant by name. */
     static final class History {
+        static final String NO_ANSWER = "ЄДР не відповів. Запит повторюємо кожні 15 хвилин.";
+
         private History() {}
 
         static String registered(Application application) {

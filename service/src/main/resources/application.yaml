@@ -56,5 +56,6 @@ grants.edr:
   token: ${EDR_TOKEN}
   answer-timeout: 10s
   interval: 1s
+  poll: 1s
   client: {instance: SEVDEIR-TEST, member-class: GOV, member-code: "99000011", subsystem-code: GRANTS}
   service: {instance: SEVDEIR-TEST, member-class: GOV, member-code: "00015622", subsystem-code: 2_MJU_EDR_prod}
