@@ -1,0 +1,458 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" id="as-is" targetNamespace="http://grant-service-spec/as-is">
+  <bpmn:collaboration id="collaboration">
+    <bpmn:participant id="association" name="ОСББ" processRef="applying-on-paper" />
+    <bpmn:participant id="agency" name="Агенція енергостійкості житла" processRef="paper-case" />
+    <bpmn:messageFlow id="package-flow" sourceRef="bring-package" targetRef="package-came" />
+    <bpmn:messageFlow id="defects-flow" sourceRef="write-defects-letter" targetRef="defects-letter-came" />
+    <bpmn:messageFlow id="missing-flow" sourceRef="bring-missing" targetRef="missing-came" />
+    <bpmn:messageFlow id="decision-flow" sourceRef="send-decision" targetRef="decision-letter-came" />
+  </bpmn:collaboration>
+  <bpmn:process id="applying-on-paper" name="Подати заяву на папері" isExecutable="false">
+    <bpmn:startEvent id="money-needed" name="Потрібні кошти">
+      <bpmn:outgoing>o1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="collect-papers" name="Зібрати папери, взяти витяг з ЄДР">
+      <bpmn:incoming>o1</bpmn:incoming>
+      <bpmn:outgoing>o2</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:sendTask id="bring-package" name="Надіслати або привезти">
+      <bpmn:incoming>o2</bpmn:incoming>
+      <bpmn:outgoing>o3</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="waiting-again">
+      <bpmn:incoming>o3</bpmn:incoming>
+      <bpmn:incoming>o6</bpmn:incoming>
+      <bpmn:outgoing>o9</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:eventBasedGateway id="which-letter">
+      <bpmn:incoming>o9</bpmn:incoming>
+      <bpmn:outgoing>o4</bpmn:outgoing>
+      <bpmn:outgoing>o7</bpmn:outgoing>
+    </bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="defects-letter-came" name="Лист про недоліки">
+      <bpmn:incoming>o4</bpmn:incoming>
+      <bpmn:outgoing>o5</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="defects-letter-event" messageRef="defects-letter" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sendTask id="bring-missing" name="Донести папери">
+      <bpmn:incoming>o5</bpmn:incoming>
+      <bpmn:outgoing>o6</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:intermediateCatchEvent id="decision-letter-came" name="Лист із рішенням">
+      <bpmn:incoming>o7</bpmn:incoming>
+      <bpmn:outgoing>o8</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="decision-letter-event" messageRef="decision-letter" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:endEvent id="answer-known" name="Відповідь відома">
+      <bpmn:incoming>o8</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="o1" sourceRef="money-needed" targetRef="collect-papers" />
+    <bpmn:sequenceFlow id="o2" sourceRef="collect-papers" targetRef="bring-package" />
+    <bpmn:sequenceFlow id="o3" sourceRef="bring-package" targetRef="waiting-again" />
+    <bpmn:sequenceFlow id="o9" sourceRef="waiting-again" targetRef="which-letter" />
+    <bpmn:sequenceFlow id="o4" sourceRef="which-letter" targetRef="defects-letter-came" />
+    <bpmn:sequenceFlow id="o5" sourceRef="defects-letter-came" targetRef="bring-missing" />
+    <bpmn:sequenceFlow id="o6" sourceRef="bring-missing" targetRef="waiting-again" />
+    <bpmn:sequenceFlow id="o7" sourceRef="which-letter" targetRef="decision-letter-came" />
+    <bpmn:sequenceFlow id="o8" sourceRef="decision-letter-came" targetRef="answer-known" />
+  </bpmn:process>
+  <bpmn:process id="paper-case" name="Розглянути паперову заяву" isExecutable="false">
+    <bpmn:laneSet id="paper-case-lanes">
+      <bpmn:lane id="records-office" name="Канцелярія">
+        <bpmn:flowNodeRef>package-came</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>write-in-journal</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>friday</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>carry-to-specialist</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>send-decision</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>decision-sent</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="specialist" name="Спеціаліст">
+        <bpmn:flowNodeRef>look-through</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>compare-extract</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>all-right</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>write-defects-letter</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>missing-came</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>calculate-in-excel</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>print-decision</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="head" name="Керівник">
+        <bpmn:flowNodeRef>sign</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="package-came" name="Пакет надійшов">
+      <bpmn:outgoing>a1</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="package-event" messageRef="package" />
+    </bpmn:startEvent>
+    <bpmn:task id="write-in-journal" name="Записати в журнал">
+      <bpmn:incoming>a1</bpmn:incoming>
+      <bpmn:outgoing>a2</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:intermediateCatchEvent id="friday" name="п'ятниця">
+      <bpmn:incoming>a2</bpmn:incoming>
+      <bpmn:outgoing>a3</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="friday-timer" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:task id="carry-to-specialist" name="Віднести спеціалістові">
+      <bpmn:incoming>a3</bpmn:incoming>
+      <bpmn:outgoing>a4</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="look-through" name="Переглянути папери">
+      <bpmn:incoming>a4</bpmn:incoming>
+      <bpmn:incoming>a9</bpmn:incoming>
+      <bpmn:outgoing>a5</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="compare-extract" name="Звірити витяг на сайті ЄДР">
+      <bpmn:incoming>a5</bpmn:incoming>
+      <bpmn:outgoing>a6</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="all-right" name="Усе гаразд?">
+      <bpmn:incoming>a6</bpmn:incoming>
+      <bpmn:outgoing>a7</bpmn:outgoing>
+      <bpmn:outgoing>a10</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="write-defects-letter" name="Написати лист про недоліки">
+      <bpmn:incoming>a7</bpmn:incoming>
+      <bpmn:outgoing>a8</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:intermediateCatchEvent id="missing-came" name="Папери донесли">
+      <bpmn:incoming>a8</bpmn:incoming>
+      <bpmn:outgoing>a9</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="missing-papers-event" messageRef="missing-papers" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:task id="calculate-in-excel" name="Порахувати суму в Excel">
+      <bpmn:incoming>a10</bpmn:incoming>
+      <bpmn:outgoing>a11</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="print-decision" name="Надрукувати рішення">
+      <bpmn:incoming>a11</bpmn:incoming>
+      <bpmn:outgoing>a12</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="sign" name="Підписати рішення">
+      <bpmn:incoming>a12</bpmn:incoming>
+      <bpmn:outgoing>a13</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:sendTask id="send-decision" name="Записати й надіслати лист">
+      <bpmn:incoming>a13</bpmn:incoming>
+      <bpmn:outgoing>a14</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="decision-sent" name="Рішення надіслано">
+      <bpmn:incoming>a14</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="a1" sourceRef="package-came" targetRef="write-in-journal" />
+    <bpmn:sequenceFlow id="a2" sourceRef="write-in-journal" targetRef="friday" />
+    <bpmn:sequenceFlow id="a3" sourceRef="friday" targetRef="carry-to-specialist" />
+    <bpmn:sequenceFlow id="a4" sourceRef="carry-to-specialist" targetRef="look-through" />
+    <bpmn:sequenceFlow id="a5" sourceRef="look-through" targetRef="compare-extract" />
+    <bpmn:sequenceFlow id="a6" sourceRef="compare-extract" targetRef="all-right" />
+    <bpmn:sequenceFlow id="a7" name="ні" sourceRef="all-right" targetRef="write-defects-letter" />
+    <bpmn:sequenceFlow id="a8" sourceRef="write-defects-letter" targetRef="missing-came" />
+    <bpmn:sequenceFlow id="a9" sourceRef="missing-came" targetRef="look-through" />
+    <bpmn:sequenceFlow id="a10" name="так" sourceRef="all-right" targetRef="calculate-in-excel" />
+    <bpmn:sequenceFlow id="a11" sourceRef="calculate-in-excel" targetRef="print-decision" />
+    <bpmn:sequenceFlow id="a12" sourceRef="print-decision" targetRef="sign" />
+    <bpmn:sequenceFlow id="a13" sourceRef="sign" targetRef="send-decision" />
+    <bpmn:sequenceFlow id="a14" sourceRef="send-decision" targetRef="decision-sent" />
+    <bpmn:textAnnotation id="note-journal">
+      <bpmn:text>назву вписують руками, без коду ЄДРПОУ: звідси подвійні виплати</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="note-journal-link" sourceRef="write-in-journal" targetRef="note-journal" />
+    <bpmn:textAnnotation id="note-friday">
+      <bpmn:text>до тижня чекання</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="note-friday-link" sourceRef="friday" targetRef="note-friday" />
+    <bpmn:textAnnotation id="note-extract">
+      <bpmn:text>97 повернень: витяг старий або голова вже інший</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="note-extract-link" sourceRef="compare-extract" targetRef="note-extract" />
+    <bpmn:textAnnotation id="note-missing">
+      <bpmn:text>строку немає, дехто мовчить місяцями</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="note-missing-link" sourceRef="missing-came" targetRef="note-missing" />
+    <bpmn:textAnnotation id="note-sign">
+      <bpmn:text>коли керівник заміщує спеціаліста, він підписує власний висновок</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="note-sign-link" sourceRef="sign" targetRef="note-sign" />
+  </bpmn:process>
+  <bpmn:message id="package" name="пакет паперів" />
+  <bpmn:message id="defects-letter" name="лист про недоліки" />
+  <bpmn:message id="missing-papers" name="папери, яких бракувало" />
+  <bpmn:message id="decision-letter" name="лист із рішенням" />
+  <bpmndi:BPMNDiagram id="diagram">
+    <bpmndi:BPMNPlane id="plane" bpmnElement="collaboration">
+      <bpmndi:BPMNShape id="association-shape" bpmnElement="association" isHorizontal="true">
+        <dc:Bounds x="160" y="80" width="1840" height="200" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="agency-shape" bpmnElement="agency" isHorizontal="true">
+        <dc:Bounds x="160" y="340" width="1840" height="580" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="records-office-shape" bpmnElement="records-office" isHorizontal="true">
+        <dc:Bounds x="190" y="340" width="1810" height="175" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="specialist-shape" bpmnElement="specialist" isHorizontal="true">
+        <dc:Bounds x="190" y="515" width="1810" height="265" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="head-shape" bpmnElement="head" isHorizontal="true">
+        <dc:Bounds x="190" y="780" width="1810" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="money-needed-shape" bpmnElement="money-needed">
+        <dc:Bounds x="232" y="162" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="205" y="205" width="90" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="collect-papers-shape" bpmnElement="collect-papers" color:background-color="#FFE0B2" color:border-color="#6B3C00">
+        <dc:Bounds x="330" y="140" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="bring-package-shape" bpmnElement="bring-package">
+        <dc:Bounds x="490" y="140" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="waiting-again-shape" bpmnElement="waiting-again" isMarkerVisible="true">
+        <dc:Bounds x="945" y="155" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="which-letter-shape" bpmnElement="which-letter">
+        <dc:Bounds x="1035" y="155" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="defects-letter-came-shape" bpmnElement="defects-letter-came">
+        <dc:Bounds x="1152" y="122" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1110" y="162" width="52" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="bring-missing-shape" bpmnElement="bring-missing" color:background-color="#FFE0B2" color:border-color="#6B3C00">
+        <dc:Bounds x="1250" y="100" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="decision-letter-came-shape" bpmnElement="decision-letter-came">
+        <dc:Bounds x="1802" y="202" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1770" y="185" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="answer-known-shape" bpmnElement="answer-known">
+        <dc:Bounds x="1922" y="202" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1890" y="242" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="o1-edge" bpmnElement="o1">
+        <di:waypoint x="268" y="180" />
+        <di:waypoint x="330" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="o2-edge" bpmnElement="o2">
+        <di:waypoint x="430" y="180" />
+        <di:waypoint x="490" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="o3-edge" bpmnElement="o3">
+        <di:waypoint x="590" y="180" />
+        <di:waypoint x="945" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="o9-edge" bpmnElement="o9">
+        <di:waypoint x="995" y="180" />
+        <di:waypoint x="1035" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="o4-edge" bpmnElement="o4">
+        <di:waypoint x="1060" y="155" />
+        <di:waypoint x="1060" y="140" />
+        <di:waypoint x="1152" y="140" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="o5-edge" bpmnElement="o5">
+        <di:waypoint x="1188" y="140" />
+        <di:waypoint x="1250" y="140" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="o6-edge" bpmnElement="o6">
+        <di:waypoint x="1350" y="140" />
+        <di:waypoint x="1380" y="140" />
+        <di:waypoint x="1380" y="95" />
+        <di:waypoint x="970" y="95" />
+        <di:waypoint x="970" y="155" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="o7-edge" bpmnElement="o7">
+        <di:waypoint x="1060" y="205" />
+        <di:waypoint x="1060" y="220" />
+        <di:waypoint x="1802" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="o8-edge" bpmnElement="o8">
+        <di:waypoint x="1838" y="220" />
+        <di:waypoint x="1922" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="package-came-shape" bpmnElement="package-came">
+        <dc:Bounds x="232" y="412" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="219" y="451" width="90" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="write-in-journal-shape" bpmnElement="write-in-journal" color:background-color="#FFE0B2" color:border-color="#6B3C00">
+        <dc:Bounds x="330" y="390" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="friday-shape" bpmnElement="friday" color:background-color="#FFE0B2" color:border-color="#6B3C00">
+        <dc:Bounds x="482" y="412" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="455" y="452" width="90" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="carry-to-specialist-shape" bpmnElement="carry-to-specialist">
+        <dc:Bounds x="570" y="390" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="look-through-shape" bpmnElement="look-through">
+        <dc:Bounds x="710" y="580" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="compare-extract-shape" bpmnElement="compare-extract" color:background-color="#FFE0B2" color:border-color="#6B3C00">
+        <dc:Bounds x="870" y="580" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="all-right-shape" bpmnElement="all-right" isMarkerVisible="true">
+        <dc:Bounds x="1025" y="595" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1005" y="577" width="90" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="write-defects-letter-shape" bpmnElement="write-defects-letter">
+        <dc:Bounds x="1120" y="675" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="missing-came-shape" bpmnElement="missing-came" color:background-color="#FFE0B2" color:border-color="#6B3C00">
+        <dc:Bounds x="1282" y="697" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1318" y="690" width="90" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="calculate-in-excel-shape" bpmnElement="calculate-in-excel">
+        <dc:Bounds x="1370" y="580" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="print-decision-shape" bpmnElement="print-decision">
+        <dc:Bounds x="1510" y="580" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="sign-shape" bpmnElement="sign" color:background-color="#FFE0B2" color:border-color="#6B3C00">
+        <dc:Bounds x="1640" y="810" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="send-decision-shape" bpmnElement="send-decision">
+        <dc:Bounds x="1770" y="390" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="decision-sent-shape" bpmnElement="decision-sent">
+        <dc:Bounds x="1922" y="412" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1890" y="452" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="note-journal-shape" bpmnElement="note-journal">
+        <dc:Bounds x="300" y="474" width="215" height="34" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="note-friday-shape" bpmnElement="note-friday">
+        <dc:Bounds x="545" y="478" width="120" height="26" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="note-extract-shape" bpmnElement="note-extract">
+        <dc:Bounds x="880" y="522" width="200" height="34" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="note-missing-shape" bpmnElement="note-missing">
+        <dc:Bounds x="1345" y="712" width="150" height="34" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="note-sign-shape" bpmnElement="note-sign">
+        <dc:Bounds x="1400" y="825" width="220" height="48" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="a1-edge" bpmnElement="a1">
+        <di:waypoint x="268" y="430" />
+        <di:waypoint x="330" y="430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="a2-edge" bpmnElement="a2">
+        <di:waypoint x="430" y="430" />
+        <di:waypoint x="482" y="430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="a3-edge" bpmnElement="a3">
+        <di:waypoint x="518" y="430" />
+        <di:waypoint x="570" y="430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="a4-edge" bpmnElement="a4">
+        <di:waypoint x="670" y="430" />
+        <di:waypoint x="760" y="430" />
+        <di:waypoint x="760" y="580" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="a5-edge" bpmnElement="a5">
+        <di:waypoint x="810" y="620" />
+        <di:waypoint x="870" y="620" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="a6-edge" bpmnElement="a6">
+        <di:waypoint x="970" y="620" />
+        <di:waypoint x="1025" y="620" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="a7-edge" bpmnElement="a7">
+        <di:waypoint x="1050" y="645" />
+        <di:waypoint x="1050" y="715" />
+        <di:waypoint x="1120" y="715" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1032" y="670" width="14" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="a8-edge" bpmnElement="a8">
+        <di:waypoint x="1220" y="715" />
+        <di:waypoint x="1282" y="715" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="a9-edge" bpmnElement="a9">
+        <di:waypoint x="1300" y="733" />
+        <di:waypoint x="1300" y="765" />
+        <di:waypoint x="760" y="765" />
+        <di:waypoint x="760" y="660" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="a10-edge" bpmnElement="a10">
+        <di:waypoint x="1075" y="620" />
+        <di:waypoint x="1370" y="620" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1082" y="602" width="20" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="a11-edge" bpmnElement="a11">
+        <di:waypoint x="1470" y="620" />
+        <di:waypoint x="1510" y="620" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="a12-edge" bpmnElement="a12">
+        <di:waypoint x="1610" y="620" />
+        <di:waypoint x="1690" y="620" />
+        <di:waypoint x="1690" y="810" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="a13-edge" bpmnElement="a13">
+        <di:waypoint x="1740" y="850" />
+        <di:waypoint x="1820" y="850" />
+        <di:waypoint x="1820" y="470" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="a14-edge" bpmnElement="a14">
+        <di:waypoint x="1870" y="430" />
+        <di:waypoint x="1922" y="430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="note-journal-link-edge" bpmnElement="note-journal-link">
+        <di:waypoint x="370" y="470" />
+        <di:waypoint x="370" y="474" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="note-friday-link-edge" bpmnElement="note-friday-link">
+        <di:waypoint x="512" y="443" />
+        <di:waypoint x="548" y="478" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="note-extract-link-edge" bpmnElement="note-extract-link">
+        <di:waypoint x="920" y="580" />
+        <di:waypoint x="920" y="556" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="note-missing-link-edge" bpmnElement="note-missing-link">
+        <di:waypoint x="1318" y="718" />
+        <di:waypoint x="1345" y="724" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="note-sign-link-edge" bpmnElement="note-sign-link">
+        <di:waypoint x="1640" y="850" />
+        <di:waypoint x="1620" y="850" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="package-flow-edge" bpmnElement="package-flow">
+        <di:waypoint x="540" y="220" />
+        <di:waypoint x="540" y="310" />
+        <di:waypoint x="250" y="310" />
+        <di:waypoint x="250" y="412" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="defects-flow-edge" bpmnElement="defects-flow">
+        <di:waypoint x="1170" y="675" />
+        <di:waypoint x="1170" y="158" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="missing-flow-edge" bpmnElement="missing-flow">
+        <di:waypoint x="1300" y="180" />
+        <di:waypoint x="1300" y="697" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="decision-flow-edge" bpmnElement="decision-flow">
+        <di:waypoint x="1820" y="390" />
+        <di:waypoint x="1820" y="238" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
