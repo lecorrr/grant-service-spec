@@ -48,9 +48,10 @@
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
         </dependency>
+        <!-- The process engine, and Cockpit, which shows every application on the diagram. -->
         <dependency>
             <groupId>org.operaton.bpm.springboot</groupId>
-            <artifactId>operaton-bpm-spring-boot-starter</artifactId>
+            <artifactId>operaton-bpm-spring-boot-starter-webapp</artifactId>
         </dependency>
 
         <dependency>

@@ -31,6 +31,8 @@ spring:
 operaton.bpm:
   process-engine-name: default
   history-level: full
+  # Everything in Cockpit needs a right, even to look.
+  authorization.enabled: true
   # Migration makes the tables.
   database.schema-update: false
   deployment-resource-pattern:
@@ -40,6 +42,7 @@ operaton.bpm:
   job-execution.enabled: true
   # Nothing listens to these events.
   eventing: {execution: false, history: false, task: false}
+  webapp.index-redirect-enabled: false
 
 server:
   # A container has to say 0.0.0.0 itself.

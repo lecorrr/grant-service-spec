@@ -11,3 +11,6 @@ operaton.bpm:
   database.schema-update: true
   auto-deployment-enabled: false
   job-execution.enabled: false
+  authorization.enabled: false
+
+grants.cockpit.password: ${COCKPIT_PASSWORD}

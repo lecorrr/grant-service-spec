@@ -41,6 +41,7 @@ import tools.jackson.databind.JsonNode;
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("stand")
 abstract class FullService {
+    static final String OBSERVER_PASSWORD = "Observer-password-1";
     private static final String EDR_TOKEN = "token of the register";
     private static final String OWNER_PASSWORD = "owner's";
     private static final String APP_PASSWORD = "app's";
@@ -54,7 +55,7 @@ abstract class FullService {
 
     static {
         POSTGRES.start();
-        migrate(database("grants"));
+        migrate(database("grants"), OBSERVER_PASSWORD);
     }
 
     @Autowired
@@ -92,8 +93,11 @@ abstract class FullService {
                 "100ms");
     }
 
-    static void migrate(String database, String... more) {
-        Stream<String> settings = Stream.of("--GRANTS_DB=" + database, "--GRANTS_DB_OWNER_PASSWORD=" + OWNER_PASSWORD);
+    static void migrate(String database, String observerPassword, String... more) {
+        Stream<String> settings = Stream.of(
+                "--GRANTS_DB=" + database,
+                "--GRANTS_DB_OWNER_PASSWORD=" + OWNER_PASSWORD,
+                "--COCKPIT_PASSWORD=" + observerPassword);
         Migration.main(Stream.concat(settings, Stream.of(more)).toArray(String[]::new));
     }
 

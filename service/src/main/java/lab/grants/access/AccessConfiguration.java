@@ -8,6 +8,8 @@ import lab.grants.api.ApplicantApi;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -15,6 +17,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
 /**
@@ -23,8 +26,48 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
  */
 @Configuration(proxyBeanMethods = false)
 class AccessConfiguration {
+    private static final String ENGINE = "/operaton/api/engine/engine/default";
+    private static final String QUESTIONS = "/{of:process-instance|variable-instance|task|external-task|job|group}";
+
+    /**
+     * Cockpit has its own sign-in and its own protection against forged requests. It asks some of its questions with
+     * POST. Whatever changes something stays closed: a task completed there would go round the rules of the desks.
+     */
+    @Bean
+    @Order(1)
+    SecurityFilterChain cockpit(HttpSecurity http) {
+        return http.securityMatcher("/operaton/**")
+                .authorizeHttpRequests(paths -> paths.requestMatchers(
+                                GET,
+                                "/operaton/app/cockpit/**",
+                                "/operaton/lib/**",
+                                "/operaton/assets/**",
+                                "/operaton/api/cockpit/**",
+                                "/operaton/api/engine/**",
+                                "/operaton/api/admin/auth/user/default")
+                        .permitAll()
+                        .requestMatchers(
+                                POST,
+                                "/operaton/api/admin/auth/user/default/login/cockpit",
+                                "/operaton/api/admin/auth/user/default/logout",
+                                "/operaton/api/cockpit/plugin/**",
+                                ENGINE + QUESTIONS,
+                                ENGINE + QUESTIONS + "/count",
+                                ENGINE + "/history" + QUESTIONS + "/count")
+                        .permitAll()
+                        .anyRequest()
+                        .denyAll())
+                // 401 would tell Cockpit that its own session is over.
+                .exceptionHandling(
+                        errors -> errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.FORBIDDEN)))
+                .csrf(AbstractHttpConfigurer::disable)
+                .headers(AbstractHttpConfigurer::disable)
+                .build();
+    }
+
     /** A token comes with every request and never by itself, so there is nothing to forge and no session to keep. */
     @Bean
+    @Order(2)
     SecurityFilterChain api(
             HttpSecurity http, @Qualifier("handlerExceptionResolver") HandlerExceptionResolver problems) {
         AuthenticationEntryPoint unauthenticated =
