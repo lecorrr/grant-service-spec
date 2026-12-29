@@ -109,6 +109,10 @@ class DatabaseRulesIT extends FullService {
     @ParameterizedTest(name = "AC-N02.1 AC-13.2 The service cannot {0}")
     @ValueSource(
             strings = {
+                "update history set what = 'інше'",
+                "delete from history",
+                "truncate history",
+                "update messages set text = 'інше'",
                 "update decisions set amount_kopecks = 100",
                 "delete from decisions",
                 "update reviews set comment = 'інше'",
@@ -116,6 +120,7 @@ class DatabaseRulesIT extends FullService {
                 "delete from registry_requests",
                 "delete from applications",
                 "alter table decisions drop constraint decisions_confirmed_by_somebody_else",
+                "drop table history",
                 "create table grants.extra (id integer)",
                 "create table public.extra (id integer)",
                 "delete from flyway_schema_history"

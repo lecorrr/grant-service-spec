@@ -184,3 +184,11 @@ update decisions set reviewer = 'kindrat' where review_id = -1
 
 -- decisions_confirmed_by_somebody_else
 update decisions set confirmed_by = 'ilnytskyi' where review_id = -1
+
+-- history_of_an_application
+insert into history (application_id, happened_at, actor, what)
+values ('00000000-0000-7000-8000-000000000009', '2099-03-02 10:00+02', 'система', 'Нічого.')
+
+-- messages_to_an_applicant
+insert into messages (application_id, sent_at, text)
+values ('00000000-0000-7000-8000-000000000009', '2099-03-02 10:00+02', 'Нікому.')
