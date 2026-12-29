@@ -2,7 +2,9 @@ package lab.grants.cases;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Locale;
+import java.util.stream.Collectors;
 import lab.grants.rules.ApplicationStatus;
 
 /** Every sentence the service writes to people, in one place. */
@@ -29,6 +31,15 @@ public final class Wording {
         };
     }
 
+    public static String finding(Finding finding) {
+        return switch (finding) {
+            case NOT_FOUND -> "Такого коду в ЄДР не знайдено.";
+            case NOT_ACTIVE -> "Об'єднання не діє: стан у ЄДР не «зареєстровано».";
+            case OTHER_LEGAL_FORM -> "За правовою формою в ЄДР це не ОСББ.";
+            case OTHER_HEAD -> "Керівник у заяві та в ЄДР різний.";
+        };
+    }
+
     static String registered(Application application) {
         return "Заяву %s зареєстровано. Рішення буде не пізніше %s."
                 .formatted(application.number(), day(application.decideBy()));
@@ -43,6 +54,13 @@ public final class Wording {
         static String registered(Application application) {
             return "Подано заяву. Номер %s, рішення не пізніше %s."
                     .formatted(application.number(), day(application.decideBy()));
+        }
+
+        static String answered(List<Finding> findings) {
+            if (findings.isEmpty()) {
+                return "ЄДР відповів, зауважень немає.";
+            }
+            return "ЄДР відповів. " + findings.stream().map(Wording::finding).collect(Collectors.joining(" "));
         }
     }
 

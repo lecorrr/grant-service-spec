@@ -1,15 +1,27 @@
 package lab.grants.process;
 
+import java.util.List;
 import lab.grants.cases.Application;
+import lab.grants.cases.Calculation;
 import lab.grants.cases.CaseSteps;
+import lab.grants.cases.Finding;
 import lab.grants.cases.NewApplication;
+import lab.grants.rules.Money;
+import org.operaton.bpm.dmn.engine.DmnDecisionResult;
+import org.operaton.bpm.dmn.engine.DmnDecisionResultEntries;
+import org.operaton.bpm.engine.delegate.DelegateExecution;
+import org.operaton.bpm.engine.delegate.ExecutionListener;
 import org.operaton.bpm.engine.delegate.JavaDelegate;
+import org.operaton.bpm.engine.delegate.TaskListener;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /** The process calls its steps by the names of these beans, for example ${registerApplication}. */
 @Configuration(proxyBeanMethods = false)
 class ProcessSteps {
+    /** Where the engine leaves the result of a decision table for the listeners of the same step. */
+    private static final String DECISION_RESULT = "decisionResult";
+
     @Bean
     JavaDelegate registerApplication(CaseSteps steps) {
         return execution -> {
@@ -21,5 +33,39 @@ class ProcessSteps {
                     submitted.submission().building().floors(),
                     submitted.submission().price()));
         };
+    }
+
+    @Bean
+    ExecutionListener rememberFindings(CaseSteps steps) {
+        return execution -> {
+            List<Finding> findings = decisionResult(execution).stream()
+                    .map(rule -> Finding.valueOf(rule.<String>getSingleEntry()))
+                    .toList();
+            steps.rememberFindings(Vars.applicationId(execution), findings);
+        };
+    }
+
+    @Bean
+    ExecutionListener rememberAmount(CaseSteps steps) {
+        return execution -> {
+            DmnDecisionResultEntries amount = decisionResult(execution).getSingleResult();
+            Money price = new Money((Long) execution.getVariable("priceKopecks"));
+            steps.rememberCalculation(
+                    Vars.applicationId(execution),
+                    new Calculation(
+                            price,
+                            amount.<Integer>getEntry("sharePercent"),
+                            Money.ofHryvnias(amount.<Long>getEntry("capUah")),
+                            Money.ofHryvnias(amount.<Long>getEntry("amountUah"))));
+        };
+    }
+
+    @Bean
+    TaskListener caseReachedSpecialist(CaseSteps steps) {
+        return task -> steps.reachSpecialist(Vars.applicationId(task));
+    }
+
+    private static DmnDecisionResult decisionResult(DelegateExecution execution) {
+        return (DmnDecisionResult) execution.getVariable(DECISION_RESULT);
     }
 }

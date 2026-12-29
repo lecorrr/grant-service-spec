@@ -3,10 +3,12 @@ package lab.grants.process;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Date;
+import java.util.UUID;
 import lab.grants.cases.Application;
 import lab.grants.rules.Deadlines;
 import lab.grants.rules.Kyiv;
 import lab.grants.rules.Money;
+import org.operaton.bpm.engine.delegate.VariableScope;
 import org.operaton.bpm.engine.variable.VariableMap;
 import org.operaton.bpm.engine.variable.Variables;
 
@@ -42,6 +44,10 @@ final class Vars {
         return Variables.createVariables()
                 .putValue(DECIDE_BY, date(Kyiv.endOf(decideBy)))
                 .putValue(REMIND_AT, date(Kyiv.startOf(Deadlines.reminder(decideBy))));
+    }
+
+    static UUID applicationId(VariableScope scope) {
+        return UUID.fromString((String) scope.getVariable(APPLICATION_ID));
     }
 
     /** The engine's timers understand java.util.Date and nothing newer. */

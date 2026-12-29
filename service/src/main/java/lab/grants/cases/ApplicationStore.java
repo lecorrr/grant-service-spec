@@ -74,6 +74,14 @@ class ApplicationStore {
                 .optional();
     }
 
+    /** Whoever changes an application locks it first, so what was read stays true until the end of the transaction. */
+    Optional<Application> lock(UUID id) {
+        return db.sql(APPLICATIONS + "where id = :id for update")
+                .param("id", id)
+                .query(ApplicationStore::application)
+                .optional();
+    }
+
     Optional<Application> bySubmissionKey(String associationCode, String submissionKey) {
         return db.sql(APPLICATIONS + "where association_code = :code and submission_key = :key")
                 .param("code", associationCode)
@@ -129,6 +137,17 @@ class ApplicationStore {
                         equipment,
                         new Meeting(row.getString("meeting_number"), Rows.day(row, "meeting_held_on"))))
                 .single();
+    }
+
+    void move(Application application, ApplicationStatus next) {
+        if (!application.status().canBecome(next)) {
+            throw new IllegalStateException(
+                    "%s is %s and cannot become %s".formatted(application.number(), application.status(), next));
+        }
+        db.sql("update applications set status = :status where id = :id")
+                .param("status", next.name())
+                .param("id", application.id())
+                .update();
     }
 
     private void insertVersion(UUID id, int version, Submission submission, Instant at) {

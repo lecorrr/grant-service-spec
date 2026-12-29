@@ -3,19 +3,27 @@ package lab.grants.web;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 import lab.grants.api.model.ApplicationCard;
 import lab.grants.api.model.ApplicationData;
 import lab.grants.api.model.ApplicationStatus;
 import lab.grants.api.model.Building;
+import lab.grants.api.model.Calculation;
+import lab.grants.api.model.CaseFile;
 import lab.grants.api.model.Contact;
 import lab.grants.api.model.EquipmentItem;
+import lab.grants.api.model.Finding;
+import lab.grants.api.model.HistoryEvent;
 import lab.grants.api.model.Meeting;
 import lab.grants.api.model.Message;
 import lab.grants.api.model.NextStep;
 import lab.grants.api.model.PersonName;
 import lab.grants.api.model.Receipt;
+import lab.grants.api.model.RegistryAnswer;
+import lab.grants.cases.AgencyDesk;
 import lab.grants.cases.ApplicantDesk;
 import lab.grants.cases.Application;
+import lab.grants.cases.RegistryReply;
 import lab.grants.cases.Submission;
 import lab.grants.cases.Wording;
 import lab.grants.rules.Money;
@@ -91,12 +99,66 @@ final class Contract {
         return card;
     }
 
+    static CaseFile caseFile(AgencyDesk.CaseFile file) {
+        Application application = file.application();
+        CaseFile result = new CaseFile(
+                application.id(),
+                application.number(),
+                application.associationCode(),
+                status(application),
+                application.registeredOn(),
+                application.decideBy(),
+                data(file.submission()),
+                List.of(),
+                List.of(),
+                file.history().stream()
+                        .map(event ->
+                                new HistoryEvent(at(event.at()), event.actor(), event.what()).comment(event.comment()))
+                        .toList());
+        if (file.registry() != null) {
+            result.setRegistry(registry(file.registry()));
+            result.setFindings(file.registry().findings().stream()
+                    .map(finding -> new Finding(Finding.CodeEnum.valueOf(finding.name()), Wording.finding(finding)))
+                    .toList());
+            if (file.registry().calculation() != null) {
+                result.setCalculation(calculation(file.registry().calculation()));
+            }
+        }
+        return result;
+    }
+
     private static ApplicationStatus status(Application application) {
         return ApplicationStatus.valueOf(application.status().name());
     }
 
     private static NextStep next(lab.grants.cases.NextStep next) {
         return new NextStep(NextStep.ActorEnum.valueOf(next.actor().name()), next.text()).by(next.by());
+    }
+
+    private static RegistryAnswer registry(lab.grants.cases.RegistryAnswer answer) {
+        OffsetDateTime answeredAt = at(answer.answeredAt());
+        return switch (answer.reply()) {
+            case RegistryReply.Found found ->
+                new RegistryAnswer(answeredAt, true)
+                        .name(found.name())
+                        .state(found.state())
+                        .stateText(found.stateText())
+                        .legalFormCode(found.legalFormCode())
+                        .legalFormName(found.legalFormName())
+                        .heads(found.heads().stream()
+                                .map(head -> head.lastName() + " " + head.firstMiddleName())
+                                .toList());
+            case RegistryReply.NotFound notFound -> new RegistryAnswer(answeredAt, false);
+            case RegistryReply.Unavailable unavailable -> throw new IllegalStateException("not an answer");
+        };
+    }
+
+    private static Calculation calculation(lab.grants.cases.Calculation calculation) {
+        return new Calculation(
+                calculation.price().toString(),
+                calculation.sharePercent(),
+                calculation.cap().toString(),
+                calculation.amount().toString());
     }
 
     private static OffsetDateTime at(Instant moment) {

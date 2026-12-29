@@ -1,6 +1,7 @@
 package lab.grants;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -8,6 +9,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -156,10 +158,31 @@ abstract class FullService {
         return new Filed(token, answer.json());
     }
 
+    /** Filed, checked in the register and waiting for a specialist. */
+    Filed inReview() {
+        Filed filed = file(Samples.association(), Samples.application(today()));
+        awaitStatus(filed, "IN_REVIEW");
+        return filed;
+    }
+
     JsonNode card(Filed filed) {
         Client.Answer answer = client.get(filed.path(), filed.token());
         assertThat(answer.status()).as(answer.response().body()).isEqualTo(200);
         return answer.json();
+    }
+
+    JsonNode caseFile(Filed filed) {
+        Client.Answer answer = client.get(filed.path() + "/case", client.staff("ilnytskyi"));
+        assertThat(answer.status()).as(answer.response().body()).isEqualTo(200);
+        return answer.json();
+    }
+
+    String status(Filed filed) {
+        return card(filed).path("status").asString();
+    }
+
+    void awaitStatus(Filed filed, String status) {
+        await().pollInterval(Duration.ofMillis(50)).until(() -> status(filed), status::equals);
     }
 
     /** What the register was asked about this application and how it ended, in the order of asking. */

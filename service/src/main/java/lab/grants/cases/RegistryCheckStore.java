@@ -1,17 +1,24 @@
 package lab.grants.cases;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import lab.grants.cases.RegistryReply.Found;
 import lab.grants.cases.RegistryReply.Head;
 import lab.grants.cases.RegistryReply.NotFound;
 import lab.grants.cases.RegistryReply.Unavailable;
+import lab.grants.rules.Money;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 @Repository
 class RegistryCheckStore {
+    private record Answered(UUID checkId, Instant at, RegistryReply reply) {}
+
     private final JdbcClient db;
 
     RegistryCheckStore(JdbcClient db) {
@@ -68,6 +75,50 @@ class RegistryCheckStore {
                 .orElse(true);
     }
 
+    UUID latest(UUID applicationId) {
+        return db.sql("select id from registry_checks where application_id = :id order by id desc limit 1")
+                .param("id", applicationId)
+                .query(UUID.class)
+                .single();
+    }
+
+    void addFindings(UUID checkId, List<Finding> findings) {
+        for (Finding finding : findings) {
+            db.sql("insert into registry_findings (check_id, code) values (:check, :code)")
+                    .param("check", checkId)
+                    .param("code", finding.name())
+                    .update();
+        }
+    }
+
+    void addCalculation(UUID checkId, Calculation calculation) {
+        db.sql("""
+                        insert into calculations (check_id, price_kopecks, share_percent, cap_kopecks, amount_kopecks)
+                        values (:check, :price, :share, :cap, :amount)""")
+                .param("check", checkId)
+                .param("price", calculation.price().kopecks())
+                .param("share", calculation.sharePercent())
+                .param("cap", calculation.cap().kopecks())
+                .param("amount", calculation.amount().kopecks())
+                .update();
+    }
+
+    Optional<RegistryAnswer> lastAnswer(UUID applicationId) {
+        return db.sql("""
+                        select id, finished_at, outcome, name, state, state_text, legal_form_code, legal_form_name
+                        from registry_checks
+                        where application_id = :id and outcome in ('FOUND', 'NOT_FOUND') order by id desc limit 1""")
+                .param("id", applicationId)
+                .query((row, index) -> new Answered(
+                        row.getObject("id", UUID.class), Rows.instant(row, "finished_at"), withoutHeads(row)))
+                .optional()
+                .map(answered -> new RegistryAnswer(
+                        answered.at(),
+                        withHeads(answered),
+                        findings(answered.checkId()),
+                        calculation(answered.checkId()).orElse(null)));
+    }
+
     private void finishEmpty(UUID checkId, Instant at, String outcome) {
         db.sql("update registry_checks set finished_at = :at, outcome = :outcome where id = :id")
                 .param("at", Rows.at(at))
@@ -101,5 +152,54 @@ class RegistryCheckStore {
                     .param("firstMiddleName", head.firstMiddleName())
                     .update();
         }
+    }
+
+    private static RegistryReply withoutHeads(ResultSet row) throws SQLException {
+        if (row.getString("outcome").equals("NOT_FOUND")) {
+            return new NotFound();
+        }
+        return new Found(
+                row.getString("name"),
+                row.getInt("state"),
+                row.getString("state_text"),
+                row.getString("legal_form_code"),
+                row.getString("legal_form_name"),
+                List.of());
+    }
+
+    private RegistryReply withHeads(Answered answered) {
+        if (!(answered.reply() instanceof Found found)) {
+            return answered.reply();
+        }
+        List<Head> heads = db.sql("""
+                        select last_name, first_middle_name from registry_heads where check_id = :id order by position""")
+                .param("id", answered.checkId())
+                .query((row, index) -> new Head(row.getString("last_name"), row.getString("first_middle_name")))
+                .list();
+        return new Found(
+                found.name(), found.state(), found.stateText(), found.legalFormCode(), found.legalFormName(), heads);
+    }
+
+    private List<Finding> findings(UUID checkId) {
+        return db
+                .sql("select code from registry_findings where check_id = :id")
+                .param("id", checkId)
+                .query((row, index) -> Finding.valueOf(row.getString("code")))
+                .stream()
+                .sorted()
+                .toList();
+    }
+
+    private Optional<Calculation> calculation(UUID checkId) {
+        return db.sql("""
+                        select price_kopecks, share_percent, cap_kopecks, amount_kopecks
+                        from calculations where check_id = :id""")
+                .param("id", checkId)
+                .query((row, index) -> new Calculation(
+                        new Money(row.getLong("price_kopecks")),
+                        row.getInt("share_percent"),
+                        new Money(row.getLong("cap_kopecks")),
+                        new Money(row.getLong("amount_kopecks"))))
+                .optional();
     }
 }

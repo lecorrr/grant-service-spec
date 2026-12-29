@@ -44,6 +44,17 @@ class CaseLog {
                 .update();
     }
 
+    List<HistoryEvent> history(UUID applicationId) {
+        return db.sql("select happened_at, actor, what, comment from history where application_id = :id order by id")
+                .param("id", applicationId)
+                .query((row, index) -> new HistoryEvent(
+                        Rows.instant(row, "happened_at"),
+                        row.getString("actor"),
+                        row.getString("what"),
+                        row.getString("comment")))
+                .list();
+    }
+
     List<Message> messages(UUID applicationId) {
         return db.sql("select sent_at, text, act_by from messages where application_id = :id order by id desc")
                 .param("id", applicationId)
