@@ -1,0 +1,46 @@
+# New releases wait a week before they are proposed: by then a poisoned one has usually been noticed.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}
+    # Operaton says which line of Spring Boot it is built with, so the two are changed together and by a person.
+    ignore:
+      - dependency-name: "org.springframework.boot:*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+    groups:
+      java:
+        patterns: ["*"]
+        update-types: [minor, patch]
+  - package-ecosystem: npm
+    directory: /tools
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}
+    # Its browser comes from an image, which BuildFilesTest wants to have the same version.
+    ignore:
+      - dependency-name: "playwright-core"
+    groups:
+      tools:
+        patterns: ["*"]
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}
+  # Of the images only newer builds of the same version. A new version is a change in several places: the tests use the
+  # database of the stand, and the pictures the browser of a library.
+  - package-ecosystem: docker
+    directory: /
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
