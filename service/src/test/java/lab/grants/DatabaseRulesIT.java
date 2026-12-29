@@ -108,6 +108,7 @@ class DatabaseRulesIT extends FullService {
     @ValueSource(
             strings = {
                 "update application_versions set phone = '+380000000000'",
+                "delete from registry_requests",
                 "delete from applications",
                 "create table grants.extra (id integer)",
                 "create table public.extra (id integer)",
@@ -130,7 +131,19 @@ class DatabaseRulesIT extends FullService {
 
         assertThat(columns)
                 .containsExactlyInAnyOrder(
-                        "numbers.last", "applications.status", "applications.decide_by", "applications.reminded_on");
+                        "numbers.last",
+                        "applications.status",
+                        "applications.decide_by",
+                        "applications.reminded_on",
+                        "registry_checks.finished_at",
+                        "registry_checks.outcome",
+                        "registry_checks.name",
+                        "registry_checks.state",
+                        "registry_checks.state_text",
+                        "registry_checks.legal_form_code",
+                        "registry_checks.legal_form_name",
+                        "registry_requests.finished_at",
+                        "registry_requests.failure");
     }
 
     /** "-- constraint", then the statement that breaks it; one per paragraph. */

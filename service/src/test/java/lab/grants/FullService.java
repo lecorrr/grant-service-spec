@@ -8,6 +8,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import lab.registers.Registers;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -64,8 +65,9 @@ abstract class FullService {
                 "1ms");
     }
 
-    static void migrate(String database) {
-        Migration.main(new String[] {"--GRANTS_DB=" + database, "--GRANTS_DB_OWNER_PASSWORD=" + OWNER_PASSWORD});
+    static void migrate(String database, String... more) {
+        Stream<String> settings = Stream.of("--GRANTS_DB=" + database, "--GRANTS_DB_OWNER_PASSWORD=" + OWNER_PASSWORD);
+        Migration.main(Stream.concat(settings, Stream.of(more)).toArray(String[]::new));
     }
 
     /** For whatever the service itself has no right to do. */

@@ -12,3 +12,17 @@ values ('00000000-0000-7000-8000-000000000001', 1, '2099-03-02 10:00+02', 'Гн�
 
 insert into equipment_items (application_id, version, position, kind, name, quantity, price_kopecks)
 values ('00000000-0000-7000-8000-000000000001', 1, 1, 'INVERTER', 'Гібридний інвертор 12 кВт', 1, 18500000);
+
+insert into registry_checks (id, application_id, version, started_at)
+values ('00000000-0000-7000-8000-00000000000a', '00000000-0000-7000-8000-000000000001', 1, '2099-03-02 10:00+02');
+
+insert into registry_requests (id, check_id, operation, asked_at) values ('00000000-0000-4000-8000-00000000000b',
+    '00000000-0000-7000-8000-00000000000a', 'SearchSubjects', '2099-03-02 10:00+02');
+
+insert into registry_heads (check_id, position, last_name, first_middle_name)
+values ('00000000-0000-7000-8000-00000000000a', 1, 'ГНАТЮК', 'ЛЕСЯ ОСТАПІВНА');
+
+insert into registry_findings (check_id, code) values ('00000000-0000-7000-8000-00000000000a', 'OTHER_HEAD');
+
+insert into calculations (check_id, price_kopecks, share_percent, cap_kopecks, amount_kopecks)
+values ('00000000-0000-7000-8000-00000000000a', 18500000, 70, 60000000, 12950000);

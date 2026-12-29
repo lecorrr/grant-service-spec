@@ -1,12 +1,15 @@
 package lab.grants;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import org.flywaydb.core.api.exception.FlywayValidateException;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.SpringApplication;
 
 class MigrationIT {
     /** The stand runs it at every start. */
@@ -18,7 +21,20 @@ class MigrationIT {
         FullService.migrate(database);
 
         assertThat(read(database, "select count(*) from grants.flyway_schema_history where version is not null"))
-                .isEqualTo("1");
+                .isEqualTo("2");
+    }
+
+    /** Somebody started a new release and forgot its migration. */
+    @Test
+    void serviceDoesNotStartOnADatabaseOfAnEarlierVersion() throws SQLException {
+        String database = FullService.emptyDatabase("of_an_earlier_version");
+        FullService.migrate(database, "--spring.flyway.target=1");
+        String[] settings = FullService.serviceSettings(database).entrySet().stream()
+                .map(setting -> "--" + setting.getKey() + "=" + setting.getValue())
+                .toArray(String[]::new);
+
+        assertThatThrownBy(() -> SpringApplication.run(GrantServiceApplication.class, settings))
+                .hasRootCauseInstanceOf(FlywayValidateException.class);
     }
 
     private static String read(String database, String query) throws SQLException {

@@ -56,3 +56,56 @@ values ('00000000-0000-7000-8000-000000000001', 1, 2, 'WINDMILL', 'Вітряк'
 -- equipment_items_cost_something
 insert into equipment_items (application_id, version, position, kind, name, quantity, price_kopecks)
 values ('00000000-0000-7000-8000-000000000001', 1, 2, 'INVERTER', 'Інвертор', 1, 0)
+
+-- registry_checks_of_a_version
+insert into registry_checks (application_id, version, started_at)
+values ('00000000-0000-7000-8000-000000000001', 2, '2099-03-02 10:00+02')
+
+-- registry_checks_known_outcome
+update registry_checks set finished_at = started_at, outcome = 'LOST' where started_at > '2099-01-01'
+
+-- registry_checks_end_with_an_outcome
+update registry_checks set finished_at = started_at where started_at > '2099-01-01'
+
+-- registry_checks_details_of_what_was_found
+update registry_checks set finished_at = started_at, outcome = 'FOUND', name = 'ОСББ' where started_at > '2099-01-01'
+
+-- registry_requests_of_a_check
+insert into registry_requests (id, check_id, operation, asked_at) values ('00000000-0000-4000-8000-00000000000c',
+    '00000000-0000-7000-8000-00000000000d', 'SearchSubjects', '2099-03-02 10:00+02')
+
+-- registry_requests_known_operation
+update registry_requests set operation = 'DeleteSubject' where asked_at > '2099-01-01'
+
+-- registry_requests_fail_at_a_time
+update registry_requests set failure = 'no answer in time' where asked_at > '2099-01-01'
+
+-- registry_heads_of_a_check
+insert into registry_heads (check_id, position, last_name, first_middle_name)
+values ('00000000-0000-7000-8000-00000000000d', 1, 'ГНАТЮК', 'ЛЕСЯ ОСТАПІВНА')
+
+-- registry_findings_once_per_check
+insert into registry_findings (check_id, code) values ('00000000-0000-7000-8000-00000000000a', 'OTHER_HEAD')
+
+-- registry_findings_of_a_check
+insert into registry_findings (check_id, code) values ('00000000-0000-7000-8000-00000000000d', 'OTHER_HEAD')
+
+-- registry_findings_known_code
+insert into registry_findings (check_id, code) values ('00000000-0000-7000-8000-00000000000a', 'BAD_NAME')
+
+-- calculations_one_per_check
+insert into calculations (check_id, price_kopecks, share_percent, cap_kopecks, amount_kopecks)
+values ('00000000-0000-7000-8000-00000000000a', 100, 70, 100, 100)
+
+-- calculations_of_a_check
+insert into calculations (check_id, price_kopecks, share_percent, cap_kopecks, amount_kopecks)
+values ('00000000-0000-7000-8000-00000000000d', 100, 70, 100, 100)
+
+-- calculations_share_of_a_whole
+update calculations set share_percent = 101 where check_id = '00000000-0000-7000-8000-00000000000a'
+
+-- calculations_never_above_cap_or_price
+update calculations set amount_kopecks = price_kopecks + 100 where check_id = '00000000-0000-7000-8000-00000000000a'
+
+-- calculations_in_whole_hryvnias
+update calculations set amount_kopecks = 12950050 where check_id = '00000000-0000-7000-8000-00000000000a'
