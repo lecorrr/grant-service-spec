@@ -836,6 +836,1688 @@
           }
         }
       ]
+    },
+    {
+      "name": "«Затишок-7»: керівник інший, дані виправлено",
+      "description": "У заяві колишній голова. Її залишають без руху, виправляють за 6 днів, і день рішення відсувається на 6 днів.",
+      "item": [
+        {
+          "name": "Увійти: голова «Затишку-7»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Вхід виконано', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('applicant', pm.response.json().token);",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/stand/sign-in",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"associationCode\": \"99000034\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Подати заяву «Затишку-7»",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('key', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Заяву зареєстровано', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('application', pm.response.json().id);",
+                  "pm.collectionVariables.set('number', pm.response.json().number);",
+                  "pm.collectionVariables.set('decideBy', pm.response.json().decideBy);",
+                  "pm.collectionVariables.set('registeredOn', pm.response.json().registeredOn);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{key}}"
+              }
+            ],
+            "url": "{{service}}/api/v1/applications",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Кравець\",\n    \"firstName\": \"Степан\",\n    \"middleName\": \"Ількович\"\n  },\n  \"contact\": {\n    \"email\": \"zatyshok7@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"building\": {\n    \"address\": \"м. Рівне, вул. Прикладна, 7\",\n    \"floors\": 5,\n    \"apartments\": 60,\n    \"lifts\": 0\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"GENERATOR\",\n      \"name\": \"Дизельний генератор 40 кВт\",\n      \"quantity\": 1,\n      \"price\": \"640000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"5/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Дочекатися перевірки «Затишку-7»",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('until', 'IN_REVIEW');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v1/applications/{{application}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Повторюється, доки заява не дійде до потрібного стану. Як саме, записано у скрипті колекції."
+          }
+        },
+        {
+          "name": "Справа «Затишку-7»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { findings, registry } = pm.response.json();",
+                  "pm.test('AC-03.5 AC-04.2 Керівник у реєстрі інший', () => {",
+                  "    pm.expect(findings.map((finding) => finding.code)).to.eql(['OTHER_HEAD']);",
+                  "    pm.expect(registry.heads).to.eql(['ГНАТЮК ЛЕСЯ ОСТАПІВНА']);",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v1/applications/{{application}}/case",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{specialist}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Недоліки без жодного недоліку",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AC-08.3 Такий висновок не приймають', () => {",
+                  "    pm.response.to.have.status(422);",
+                  "    pm.expect(pm.response.json().errors.map((error) => error.field)).to.eql(['defects']);",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/api/v1/applications/{{application}}/reviews",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{specialist}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"SUSPEND\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Залишити «Затишок-7» без руху",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Висновок прийнято', () => pm.response.to.have.status(204));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/api/v1/applications/{{application}}/reviews",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{specialist}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"SUSPEND\",\n  \"defects\": [\n    {\n      \"code\": \"HEAD\",\n      \"what\": \"У заяві вказано Кравця, а керівницею в ЄДР записано Гнатюк.\",\n      \"requirement\": \"Заяву подає керівник ОСББ, записаний у ЄДР (пункт 4 порядку програми).\",\n      \"howToFix\": \"Вкажіть чинну керівницю або оновіть відомості в ЄДР.\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Що заявниці треба виправити",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { status, defects, next, messages } = pm.response.json();",
+                  "pm.test('AC-09.1 Видно, що не так, яку вимогу порушено, як і до якого дня виправити', () => {",
+                  "    pm.expect(status).to.equal('SUSPENDED');",
+                  "    pm.expect(defects[0]).to.include.all.keys('what', 'requirement', 'howToFix');",
+                  "    pm.expect(next.actor).to.equal('APPLICANT');",
+                  "    pm.expect(next.by).to.match(/^\\d{4}-\\d{2}-\\d{2}$/);",
+                  "    pm.expect(messages[0].text).to.include('скаргу');",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v1/applications/{{application}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Минуло 6 днів",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Годинник стенда переведено', () => pm.response.to.have.status(200));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/stand/clock",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"days\": 6\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Є лише на стенді: чекати двадцять днів по-справжньому ніхто не буде."
+          }
+        },
+        {
+          "name": "Виправити заяву «Затишку-7»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const receipt = pm.response.json();",
+                  "const moved = (Date.parse(receipt.decideBy) - Date.parse(pm.collectionVariables.get('decideBy'))) / 86400000;",
+                  "pm.test('AC-09.2 Дата реєстрації лишилася першою', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(receipt.registeredOn).to.equal(pm.collectionVariables.get('registeredOn'));",
+                  "});",
+                  "pm.test('AC-09.3 День рішення відсунувся рівно на 6 днів', () => pm.expect(moved).to.equal(6));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/api/v1/applications/{{application}}/corrections",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Гнатюк\",\n    \"firstName\": \"Леся\",\n    \"middleName\": \"Остапівна\"\n  },\n  \"contact\": {\n    \"email\": \"zatyshok7@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"building\": {\n    \"address\": \"м. Рівне, вул. Прикладна, 7\",\n    \"floors\": 5,\n    \"apartments\": 60,\n    \"lifts\": 0\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"GENERATOR\",\n      \"name\": \"Дизельний генератор 40 кВт\",\n      \"quantity\": 1,\n      \"price\": \"640000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"5/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Дочекатися нової перевірки «Затишку-7»",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('until', 'IN_REVIEW');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v1/applications/{{application}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Повторюється, доки заява не дійде до потрібного стану. Як саме, записано у скрипті колекції."
+          }
+        },
+        {
+          "name": "Той самий недолік удруге",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AC-09.5 Вдруге через те саме без руху не залишають', () => {",
+                  "    pm.response.to.have.status(422);",
+                  "    pm.expect(pm.response.json().errors[0]).to.include({ field: 'defects[0].code', code: 'NOT_ALLOWED' });",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/api/v1/applications/{{application}}/reviews",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{specialist}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"SUSPEND\",\n  \"defects\": [\n    {\n      \"code\": \"HEAD\",\n      \"what\": \"У заяві вказано Кравця, а керівницею в ЄДР записано Гнатюк.\",\n      \"requirement\": \"Заяву подає керівник ОСББ, записаний у ЄДР (пункт 4 порядку програми).\",\n      \"howToFix\": \"Вкажіть чинну керівницю або оновіть відомості в ЄДР.\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Висновок про «Затишок-7» робить в. о. керівника",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Висновок прийнято', () => pm.response.to.have.status(204));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/api/v1/applications/{{application}}/reviews",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{acting}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"APPROVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "В. о. керівника затверджує власний висновок",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AC-11.2 Власного висновку не затвердити', () => {",
+                  "    pm.response.to.have.status(403);",
+                  "    pm.expect(pm.response.json().code).to.equal('REVIEWER_CANNOT_CONFIRM');",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/api/v1/applications/{{application}}/decisions",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{acting}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"CONFIRM\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Керівник повертає «Затишок-7»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Заяву повернуто', () => pm.response.to.have.status(204));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/api/v1/applications/{{application}}/decisions",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{head}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"RETURN\",\n  \"comment\": \"Допишіть у висновку, хто підтвердив зміну керівника.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Історія справи «Затишку-7»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { status, findings, history } = pm.response.json();",
+                  "const times = history.map((event) => event.at);",
+                  "pm.test('AC-11.3 Заява знову в спеціаліста, із зауваженням керівника', () => {",
+                  "    pm.expect(status).to.equal('IN_REVIEW');",
+                  "    pm.expect(history.at(-1)).to.include({ actor: 'Роман Вербицький' });",
+                  "    pm.expect(history.at(-1).comment).to.include('хто підтвердив');",
+                  "});",
+                  "pm.test('AC-15.1 Кожну дію записано по порядку: хто, коли, що', () => {",
+                  "    pm.expect(history.map((event) => event.actor)).to.eql(['заявник', 'система', 'Тарас Ільницький', 'система',",
+                  "        'заявник', 'система', 'Марта Кіндрат', 'Роман Вербицький']);",
+                  "    pm.expect(times).to.eql([...times].sort());",
+                  "});",
+                  "pm.test('AC-03.6 Після виправлення зауважень немає', () => pm.expect(findings).to.eql([]));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v1/applications/{{application}}/case",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{specialist}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Новий висновок про «Затишок-7»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Висновок прийнято', () => pm.response.to.have.status(204));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/api/v1/applications/{{application}}/reviews",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{specialist}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"APPROVE\",\n  \"comment\": \"Зміну керівника підтверджує ЄДР.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Затвердити рішення щодо «Затишку-7»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Рішення видано', () => pm.response.to.have.status(204));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/api/v1/applications/{{application}}/decisions",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{head}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"CONFIRM\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Рішення щодо «Затишку-7»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { decision } = pm.response.json();",
+                  "pm.test('AC-06.1 5 поверхів: 50 % від 640 000 більше за межу, тож 250 000 грн', () => {",
+                  "    pm.expect(decision.amount).to.equal('250000.00');",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v1/applications/{{application}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "«Каштан»: об'єднання припиняється, відмова",
+      "description": "Перед відмовою заявницю запрошують пояснити. Лише потім рішення йде до керівника.",
+      "item": [
+        {
+          "name": "Увійти: голова «Каштана»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Вхід виконано', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('applicant', pm.response.json().token);",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/stand/sign-in",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"associationCode\": \"99000057\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Подати заяву «Каштана»",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('key', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Заяву зареєстровано', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('application', pm.response.json().id);",
+                  "pm.collectionVariables.set('number', pm.response.json().number);",
+                  "pm.collectionVariables.set('decideBy', pm.response.json().decideBy);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{key}}"
+              }
+            ],
+            "url": "{{service}}/api/v1/applications",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Остапчук\",\n    \"firstName\": \"Віра\",\n    \"middleName\": \"Іванівна\"\n  },\n  \"contact\": {\n    \"email\": \"kashtan@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"building\": {\n    \"address\": \"м. Луцьк, вул. Прикладна, 3\",\n    \"floors\": 9,\n    \"apartments\": 72,\n    \"lifts\": 2\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"BATTERY\",\n      \"name\": \"Акумулятор LiFePO4 10 кВт·год\",\n      \"quantity\": 2,\n      \"price\": \"150000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"2/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Дочекатися перевірки «Каштана»",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('until', 'IN_REVIEW');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v1/applications/{{application}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Повторюється, доки заява не дійде до потрібного стану. Як саме, записано у скрипті колекції."
+          }
+        },
+        {
+          "name": "Справа «Каштана»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { findings, registry } = pm.response.json();",
+                  "pm.test('AC-03.3 Об\\'єднання не діє', () => {",
+                  "    pm.expect(findings.map((finding) => finding.code)).to.eql(['NOT_ACTIVE']);",
+                  "    pm.expect(registry.stateText).to.equal('в стані припинення');",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v1/applications/{{application}}/case",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{specialist}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Відмова без підстави",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AC-08.3 Такий висновок не приймають', () => {",
+                  "    pm.response.to.have.status(422);",
+                  "    pm.expect(pm.response.json().errors.map((error) => error.field)).to.eql(['refusalGround']);",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/api/v1/applications/{{application}}/reviews",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{specialist}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"REFUSE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Намір відмовити «Каштану»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Висновок прийнято', () => pm.response.to.have.status(204));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/api/v1/applications/{{application}}/reviews",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{specialist}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"REFUSE\",\n  \"refusalGround\": {\n    \"code\": \"NOT_ACTIVE\",\n    \"text\": \"За даними ЄДР об'єднання перебуває в стані припинення (пункт 9 порядку програми).\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Запрошення пояснити",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { status, refusalGround, next, decideBy } = pm.response.json();",
+                  "const moved = (Date.parse(decideBy) - Date.parse(pm.collectionVariables.get('decideBy'))) / 86400000;",
+                  "pm.test('AC-10.1 Заявниця бачить підставу і строк для пояснень', () => {",
+                  "    pm.expect(status).to.equal('HEARING');",
+                  "    pm.expect(refusalGround.code).to.equal('NOT_ACTIVE');",
+                  "    pm.expect(next).to.include.all.keys('actor', 'text', 'by');",
+                  "});",
+                  "pm.test('AC-10.4 Строк рішення подовжено на 15 днів', () => pm.expect(moved).to.equal(15));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v1/applications/{{application}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Керівник хоче відмовити одразу",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AC-10.1 До керівника відмова ще не дійшла', () => pm.response.to.have.status(409));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/api/v1/applications/{{application}}/decisions",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{head}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"CONFIRM\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Пояснення «Каштана»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Пояснення прийнято', () => pm.response.to.have.status(204));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/api/v1/applications/{{application}}/explanations",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Ми справді припиняємося: будинок передають новому ОСББ.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Спеціаліст читає пояснення",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { status, explanation } = pm.response.json();",
+                  "pm.test('AC-10.2 Заява знову в спеціаліста, пояснення у справі', () => {",
+                  "    pm.expect(status).to.equal('IN_REVIEW');",
+                  "    pm.expect(explanation.text).to.include('новому ОСББ');",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v1/applications/{{application}}/case",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{specialist}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Висновок про «Каштан»: відмовити",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Висновок прийнято', () => pm.response.to.have.status(204));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/api/v1/applications/{{application}}/reviews",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{specialist}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"REFUSE\",\n  \"refusalGround\": {\n    \"code\": \"NOT_ACTIVE\",\n    \"text\": \"За даними ЄДР об'єднання перебуває в стані припинення (пункт 9 порядку програми).\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Затвердити відмову «Каштану»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Рішення видано', () => pm.response.to.have.status(204));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/api/v1/applications/{{application}}/decisions",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{head}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"CONFIRM\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Рішення щодо «Каштана»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { status, decision } = pm.response.json();",
+                  "pm.test('AC-13.1 У відмові є підстава і порядок оскарження, суми немає', () => {",
+                  "    pm.expect(status).to.equal('REFUSED');",
+                  "    pm.expect(decision.refusalGround.code).to.equal('NOT_ACTIVE');",
+                  "    pm.expect(decision.howToAppeal).to.include('суду');",
+                  "    pm.expect(decision).to.not.have.property('amount');",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v1/applications/{{application}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "«Набережна, 12»: заявник мовчить",
+      "description": "Недоліків не виправили за 20 днів. Заяву закрито, але можна подати нову.",
+      "item": [
+        {
+          "name": "Увійти: голова «Набережної, 12»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Вхід виконано', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('applicant', pm.response.json().token);",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/stand/sign-in",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"associationCode\": \"99000063\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Подати заяву «Набережної, 12»",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('key', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Заяву зареєстровано', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('application', pm.response.json().id);",
+                  "pm.collectionVariables.set('number', pm.response.json().number);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{key}}"
+              }
+            ],
+            "url": "{{service}}/api/v1/applications",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Савицький\",\n    \"firstName\": \"Юрій\",\n    \"middleName\": \"Богданович\"\n  },\n  \"contact\": {\n    \"email\": \"naberezhna12@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"building\": {\n    \"address\": \"м. Черкаси, вул. Набережна, 12\",\n    \"floors\": 10,\n    \"apartments\": 80,\n    \"lifts\": 2\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"INVERTER\",\n      \"name\": \"Гібридний інвертор 10 кВт\",\n      \"quantity\": 1,\n      \"price\": \"160000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"б/н\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Дочекатися перевірки «Набережної, 12»",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('until', 'IN_REVIEW');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v1/applications/{{application}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Повторюється, доки заява не дійде до потрібного стану. Як саме, записано у скрипті колекції."
+          }
+        },
+        {
+          "name": "Виправляти поки що нічого",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AC-09.6 Виправити можна лише заяву без руху', () => {",
+                  "    pm.response.to.have.status(409);",
+                  "    pm.expect(pm.response.json().code).to.equal('WRONG_STATUS');",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/api/v1/applications/{{application}}/corrections",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Савицький\",\n    \"firstName\": \"Юрій\",\n    \"middleName\": \"Богданович\"\n  },\n  \"contact\": {\n    \"email\": \"naberezhna12@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"building\": {\n    \"address\": \"м. Черкаси, вул. Набережна, 12\",\n    \"floors\": 10,\n    \"apartments\": 80,\n    \"lifts\": 2\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"INVERTER\",\n      \"name\": \"Гібридний інвертор 10 кВт\",\n      \"quantity\": 1,\n      \"price\": \"160000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"б/н\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Залишити «Набережну, 12» без руху",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Висновок прийнято', () => pm.response.to.have.status(204));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/api/v1/applications/{{application}}/reviews",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{specialist}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"SUSPEND\",\n  \"defects\": [\n    {\n      \"code\": \"MEETING\",\n      \"what\": \"Протокол загальних зборів без номера.\",\n      \"requirement\": \"До заяви вносять номер і дату протоколу (пункт 5 порядку програми).\",\n      \"howToFix\": \"Вкажіть номер, під яким протокол записано в журналі об'єднання.\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Минув 21 день",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Годинник стенда переведено', () => pm.response.to.have.status(200));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/stand/clock",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"days\": 21\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Є лише на стенді: чекати двадцять днів по-справжньому ніхто не буде."
+          }
+        },
+        {
+          "name": "Дочекатися закриття «Набережної, 12»",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('until', 'CLOSED');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v1/applications/{{application}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Повторюється, доки заява не дійде до потрібного стану. Як саме, записано у скрипті колекції."
+          }
+        },
+        {
+          "name": "Чому заяву закрито",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { next, messages } = pm.response.json();",
+                  "pm.test('AC-09.4 Через 20 днів без відповіді заяву закрито, заявникові про це написали', () => {",
+                  "    pm.expect(next.actor).to.equal('NOBODY');",
+                  "    pm.expect(messages[0].text).to.include('закрито');",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v1/applications/{{application}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Нова заява «Набережної, 12»",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('key', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AC-07.2 Після закриття можна подати нову', () => pm.response.to.have.status(201));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{key}}"
+              }
+            ],
+            "url": "{{service}}/api/v1/applications",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Савицький\",\n    \"firstName\": \"Юрій\",\n    \"middleName\": \"Богданович\"\n  },\n  \"contact\": {\n    \"email\": \"naberezhna12@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"building\": {\n    \"address\": \"м. Черкаси, вул. Набережна, 12\",\n    \"floors\": 10,\n    \"apartments\": 80,\n    \"lifts\": 2\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"INVERTER\",\n      \"name\": \"Гібридний інвертор 10 кВт\",\n      \"quantity\": 1,\n      \"price\": \"160000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"4/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
     }
   ]
 }
