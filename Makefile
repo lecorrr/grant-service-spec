@@ -3,19 +3,20 @@ SHELL := /bin/bash
 .SHELLFLAGS := -euo pipefail -c
 .DEFAULT_GOAL := help
 
+MVN := ./mvnw --batch-mode --no-transfer-progress
 ME := --user "$$(id -u):$$(id -g)"
 # A tool sees this repository and has no network that it could send anything to.
 IN_REPO := docker run --rm --network none $(ME) --volume "$$PWD:/repo"
 TOOLS := $(IN_REPO) grant-service-spec/tools
 
-.PHONY: help check documents tables pictures tools
+.PHONY: help check documents java tables pictures tools
 
 help: ## this list
 	@awk -F ':.*## ' '/^[a-z]+:.*## / {printf "  %-12s%s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 # --- the checks
 
-check: documents ## everything at once (needs Docker)
+check: documents java ## everything at once: documents and code (needs JDK 21 and Docker)
 
 documents: tools ## looks whether the models, the pictures, the tables and the links are in order
 	$(TOOLS) tsc -p tools
@@ -23,6 +24,9 @@ documents: tools ## looks whether the models, the pictures, the tables and the l
 	$(TOOLS) node tools/draw.ts --check
 	$(TOOLS) node tools/tables.ts --check
 	$(TOOLS) node tools/links.ts
+
+java: ## builds the service and runs its tests, with a real database in Docker
+	$(MVN) verify
 
 # --- what the tools write into the documents
 
