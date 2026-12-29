@@ -98,7 +98,7 @@ class AccessIT extends FullService {
                 .isEqualTo(400);
         assertThat(client.send(client.request("/stand/clock").POST(BodyPublishers.ofString("{\"days\": -1}")))
                         .status())
-                .isEqualTo(400);
+                .isEqualTo(422);
         assertThat(client.send(client.request("/stand/clock").GET()).status()).isEqualTo(401);
     }
 }

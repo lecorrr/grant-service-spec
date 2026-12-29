@@ -1,7 +1,10 @@
 package lab.grants;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
+import java.net.http.HttpRequest;
+import java.net.http.HttpRequest.BodyPublishers;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -15,6 +18,8 @@ import java.util.stream.IntStream;
 import lab.grants.rules.Kyiv;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -35,6 +40,109 @@ class SubmissionIT extends FullService {
                 .isEqualTo(today().plusDays(30).toString());
         String location = answer.response().headers().firstValue("Location").orElseThrow();
         assertThat(client.get(location, token).json().path("data")).isEqualTo(application);
+    }
+
+    @Test
+    @DisplayName("AC-01.2 All mistakes are told at once: where, what and how to correct them")
+    void mistakesAreToldAtOnce() {
+        ObjectNode application = Samples.application(today().plusDays(1));
+        application.withObject("/head").put("lastName", "   ");
+        application.withObject("/contact").put("phone", "0671234567").put("email", "head");
+        application.withObject("/building").put("floors", 0).put("lifts", 101);
+        application.withObject("/meeting").put("number", "3".repeat(51));
+        application.withArray("/equipment").addObject().put("kind", "BATTERY").put("quantity", 1);
+
+        Client.Answer answer = client.submit(client.association("99000028"), application);
+
+        refused(answer, 422, "VALIDATION_FAILED");
+        assertThat(answer.json().path("errors").valueStream())
+                .extracting(
+                        error -> error.path("field").asString(),
+                        error -> error.path("code").asString(),
+                        error -> error.path("message").asString())
+                .containsExactlyInAnyOrder(
+                        tuple("head.lastName", "REQUIRED", "Заповніть це поле"),
+                        tuple("contact.phone", "FORMAT", "Вкажіть телефон у вигляді +380671234567"),
+                        tuple("contact.email", "FORMAT", "Вкажіть адресу пошти, наприклад osbb@example.com"),
+                        tuple("building.floors", "RANGE", "Найменше можливе значення: 1"),
+                        tuple("building.lifts", "RANGE", "Найбільше можливе значення: 100"),
+                        tuple("meeting.number", "LENGTH", "Довжина: від 1 до 50 знаків"),
+                        tuple("meeting.heldOn", "RANGE", "Цей день ще не настав"),
+                        tuple("equipment[2].name", "REQUIRED", "Заповніть це поле"),
+                        tuple("equipment[2].price", "REQUIRED", "Заповніть це поле"));
+    }
+
+    @Test
+    void emptyListAndPriceOfNothingAreMistakes() {
+        ObjectNode withoutEquipment = Samples.application(today());
+        withoutEquipment.putArray("equipment");
+        ObjectNode free = Samples.application(today());
+        ((ObjectNode) free.at("/equipment/0")).put("price", "0.00");
+        String token = client.association(Samples.association().code());
+
+        assertThat(texts(client.submit(token, withoutEquipment).json().path("errors"), "code"))
+                .containsExactly("REQUIRED");
+        assertThat(texts(client.submit(token, free).json().path("errors"), "message"))
+                .containsExactly("Вкажіть ціну більшу за нуль, у гривнях з копійками, наприклад 185000.00");
+    }
+
+    @ParameterizedTest(name = "AC-01.3 {0}")
+    @CsvSource(
+            delimiter = '|',
+            quoteCharacter = '`',
+            value = {
+                "cut off            | \"meeting\":           |                              | Тіло запиту неможливо прочитати.",
+                "words for a number | \"floors\":9          | \"floors\":\"дев'ять\"       | Неправильне або невідоме поле: building.floors",
+                "text for a number  | \"floors\":9          | \"floors\":\"9\"             | Неправильне або невідоме поле: building.floors",
+                "half a floor       | \"floors\":9          | \"floors\":9.5               | Неправильне або невідоме поле: building.floors",
+                "number for a text  | \"3/2026\"            | 3                            | Неправильне або невідоме поле: meeting.number",
+                "unknown kind       | \"BATTERY\"           | \"WINDMILL\"                 | Неправильне або невідоме поле: equipment[1].kind",
+                "unknown field      | \"lifts\":4           | \"lifts\":4,\"cellars\":1    | Неправильне або невідоме поле: building.cellars",
+                "field twice        | \"lifts\":4           | \"lifts\":4,\"lifts\":5      | Тіло запиту неможливо прочитати.",
+                "nothing in a list  | \"equipment\":[       | \"equipment\":[null,         | Неправильне або невідоме поле: equipment[0]",
+            })
+    void unreadableRequestLeavesNothingBehind(String name, String part, String replacement, String detail) {
+        String good = Samples.application(today()).toString();
+        String bad = good.replace(part, replacement == null ? "" : replacement);
+        assertThat(bad).isNotEqualTo(good);
+        String token = client.association(Samples.association().code());
+
+        Client.Answer answer = client.send(client.request("/api/v1/applications")
+                .header("Authorization", "Bearer " + token)
+                .header("Idempotency-Key", UUID.randomUUID().toString())
+                .POST(BodyPublishers.ofString(bad)));
+
+        refused(answer, 400, "MALFORMED_REQUEST");
+        assertThat(answer.json().path("detail").asString()).isEqualTo(detail);
+        assertThat(client.get("/api/v1/applications", token)
+                        .json()
+                        .path("items")
+                        .size())
+                .isZero();
+    }
+
+    @Test
+    @DisplayName("AC-01.3 Without a proper key nothing is accepted, and neither is a request that never ends")
+    void keyIsRequiredAndSizeIsLimited() {
+        String token = client.association(Samples.association().code());
+        String application = Samples.application(today()).toString();
+        HttpRequest.Builder withoutKey = client.request("/api/v1/applications")
+                .header("Authorization", "Bearer " + token)
+                .POST(BodyPublishers.ofString(application));
+
+        Client.Answer missing = client.send(withoutKey);
+        refused(missing, 400, "MALFORMED_REQUEST");
+        assertThat(missing.json().path("detail").asString()).isEqualTo("Бракує заголовка: Idempotency-Key");
+        Client.Answer tooShort = client.submit(token, "short", Samples.application(today()));
+        refused(tooShort, 400, "MALFORMED_REQUEST");
+        assertThat(tooShort.json().path("detail").asString()).isEqualTo("Неправильне значення: Idempotency-Key");
+        refused(
+                client.post(
+                        "/api/v1/applications/" + UUID.randomUUID() + "/explanations",
+                        token,
+                        "{\"text\": \"" + "а".repeat(300_000) + "\"}"),
+                400,
+                "MALFORMED_REQUEST");
     }
 
     @Test

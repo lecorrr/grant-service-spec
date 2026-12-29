@@ -1,20 +1,32 @@
 package lab.grants.web;
 
+import java.util.List;
+import java.util.stream.Collectors;
+import lab.grants.api.model.FieldError;
 import lab.grants.api.model.Problem;
 import lab.grants.api.model.Problem.CodeEnum;
 import lab.grants.cases.CaseException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.ErrorResponse;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DatabindException;
 
 /** Every error leaves the service from here, as RFC 9457 and with a code of the contract. */
 @RestControllerAdvice
@@ -37,6 +49,48 @@ class Problems {
                         CodeEnum.IDEMPOTENCY_KEY_REUSED,
                         "Цей ключ уже використано для іншої заяви. Для нової заяви потрібен новий ключ.");
         };
+    }
+
+    @ExceptionHandler
+    ResponseEntity<Problem> invalid(MethodArgumentNotValidException e) {
+        return invalid(FieldErrors.of(e.getAllErrors()));
+    }
+
+    /** Comes where the contract also limits a header or a parameter. Only a program can get those wrong. */
+    @ExceptionHandler
+    ResponseEntity<Problem> invalid(HandlerMethodValidationException e) {
+        String parameters = e.getValueResults().stream()
+                .map(result -> name(result.getMethodParameter()))
+                .collect(Collectors.joining(", "));
+        if (!parameters.isEmpty()) {
+            return malformed("Неправильне значення: " + parameters);
+        }
+        return invalid(FieldErrors.of(e.getAllErrors()));
+    }
+
+    private static String name(MethodParameter parameter) {
+        RequestHeader header = parameter.getParameterAnnotation(RequestHeader.class);
+        return header == null ? String.valueOf(parameter.getParameterName()) : header.value();
+    }
+
+    @ExceptionHandler
+    ResponseEntity<Problem> missing(MissingRequestHeaderException e) {
+        return malformed("Бракує заголовка: " + e.getHeaderName());
+    }
+
+    @ExceptionHandler
+    ResponseEntity<Problem> unreadable(HttpMessageNotReadableException e) {
+        String place = e.getCause() instanceof DatabindException mapping ? path(mapping) : "";
+        return malformed(
+                place.isEmpty() ? "Тіло запиту неможливо прочитати." : "Неправильне або невідоме поле: " + place);
+    }
+
+    /** An address with something else than an identifier leads to no application either. */
+    @ExceptionHandler
+    ResponseEntity<Problem> wrongType(MethodArgumentTypeMismatchException e) {
+        return e.getName().equals("applicationId")
+                ? noSuchApplication()
+                : malformed("Неправильне значення: " + e.getName());
     }
 
     @ExceptionHandler
@@ -68,6 +122,18 @@ class Problems {
         return answer(HttpStatus.NOT_FOUND, CodeEnum.APPLICATION_NOT_FOUND, "Такої заяви немає.");
     }
 
+    private static ResponseEntity<Problem> malformed(String detail) {
+        return answer(HttpStatus.BAD_REQUEST, CodeEnum.MALFORMED_REQUEST, detail);
+    }
+
+    private static ResponseEntity<Problem> invalid(List<FieldError> errors) {
+        Problem problem = problem(
+                HttpStatus.UNPROCESSABLE_CONTENT,
+                CodeEnum.VALIDATION_FAILED,
+                "Полів з помилками: %d.".formatted(errors.size()));
+        return builder(HttpStatus.UNPROCESSABLE_CONTENT).body(problem.errors(errors));
+    }
+
     private static ResponseEntity<Problem> answer(HttpStatusCode status, CodeEnum code, String detail) {
         return builder(status).body(problem(status, code, detail));
     }
@@ -79,5 +145,18 @@ class Problems {
     private static Problem problem(HttpStatusCode status, CodeEnum code, String detail) {
         String title = HttpStatus.valueOf(status.value()).getReasonPhrase();
         return new Problem("about:blank", title, status.value(), code, detail);
+    }
+
+    /** The path as the contract writes it: equipment[0].price. */
+    private static String path(DatabindException e) {
+        StringBuilder path = new StringBuilder();
+        for (JacksonException.Reference step : e.getPath()) {
+            if (step.getPropertyName() == null) {
+                path.append('[').append(step.getIndex()).append(']');
+            } else {
+                path.append(path.isEmpty() ? "" : ".").append(step.getPropertyName());
+            }
+        }
+        return path.toString();
     }
 }

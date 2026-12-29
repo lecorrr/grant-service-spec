@@ -17,9 +17,16 @@ spring:
     schemas: grants
   jackson:
     default-property-inclusion: non_null
+    # A client that sends what the contract does not know gets an error instead of a surprise.
+    deserialization:
+      fail-on-unknown-properties: true
+      accept-float-as-int: false
     mapper:
+      allow-coercion-of-scalars: false
       # The order of the contract is easier to read.
       sort-properties-alphabetically: false
+    read.strict-duplicate-detection: true
+    factory.constraints.read.max-document-length: 262144
 
 operaton.bpm:
   process-engine-name: default
