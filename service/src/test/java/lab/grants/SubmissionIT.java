@@ -225,6 +225,21 @@ class SubmissionIT extends FullService {
     }
 
     @Test
+    @DisplayName("AC-07.2 After a closed application the association may file a new one")
+    void newApplicationAfterClosing() {
+        Filed first = inReview();
+        review(first, Samples.suspend("CONTACT"));
+        forwardTo(today().plusDays(21));
+        awaitStatus(first, "CLOSED");
+
+        assertThat(client.submit(first.token(), Samples.application(today())).status())
+                .isEqualTo(201);
+        assertThat(texts(
+                        client.get("/api/v1/applications", first.token()).json().path("items"), "status"))
+                .containsExactly("REGISTERED", "CLOSED");
+    }
+
+    @Test
     @DisplayName("AC-07.3 Of two applications at the same moment one remains")
     void oneOfTwoAtTheSameMoment() throws Exception {
         try (ExecutorService threads = Executors.newFixedThreadPool(2)) {

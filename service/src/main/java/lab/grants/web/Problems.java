@@ -54,6 +54,8 @@ class Problems {
                         HttpStatus.UNPROCESSABLE_CONTENT,
                         CodeEnum.IDEMPOTENCY_KEY_REUSED,
                         "Цей ключ уже використано для іншої заяви. Для нової заяви потрібен новий ключ.");
+            // The controller knows the places of the defects and tells them itself.
+            case CaseException.RepeatedDefects repeated -> throw new IllegalStateException(repeated);
         };
     }
 

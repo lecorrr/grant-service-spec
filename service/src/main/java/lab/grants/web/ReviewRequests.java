@@ -5,6 +5,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.IntStream;
 import lab.grants.api.model.Defect;
 import lab.grants.api.model.FieldError;
 import lab.grants.api.model.ReviewOutcome;
@@ -27,6 +28,16 @@ final class ReviewRequests {
                         defects(request).stream().map(Contract::defect).toList());
             case REFUSE -> new Review.Refuse(Contract.ground(Objects.requireNonNull(request.getRefusalGround())));
         };
+    }
+
+    /** Names the places of the defects that the applicant was told about before. */
+    static InvalidRequest repeated(ReviewRequest request, Set<Review.DefectCode> toldBefore) {
+        List<Defect> defects = defects(request);
+        return new InvalidRequest(IntStream.range(0, defects.size())
+                .filter(i -> toldBefore.contains(Contract.defect(defects.get(i)).code()))
+                .mapToObj(i -> FieldErrors.notAllowed(
+                        codeOf(i), "Через цей недолік заяву вже залишали без руху, вдруге не можна"))
+                .toList());
     }
 
     private static List<FieldError> errors(ReviewRequest request) {

@@ -5,6 +5,7 @@ import java.time.InstantSource;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import lab.grants.cases.ReviewStore.Suspension;
 import lab.grants.rules.ApplicationStatus;
 import lab.grants.rules.Deadlines;
 import lab.grants.rules.Kyiv;
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class CaseSteps {
     private final ApplicationStore applications;
     private final NumberStore numbers;
+    private final ReviewStore reviews;
     private final RegistryCheckStore checks;
     private final CaseLog log;
     private final InstantSource clock;
@@ -25,11 +27,13 @@ public class CaseSteps {
     CaseSteps(
             ApplicationStore applications,
             NumberStore numbers,
+            ReviewStore reviews,
             RegistryCheckStore checks,
             CaseLog log,
             InstantSource clock) {
         this.applications = applications;
         this.numbers = numbers;
+        this.reviews = reviews;
         this.checks = checks;
         this.log = log;
         this.clock = clock;
@@ -61,6 +65,34 @@ public class CaseSteps {
 
     public void reachHead(UUID applicationId) {
         applications.move(lock(applicationId), ApplicationStatus.AWAITING_DECISION);
+    }
+
+    /** Returns the last day to correct the application. */
+    public LocalDate suspend(UUID applicationId) {
+        Application application = lock(applicationId);
+        Review.Entry review = reviews.latest(applicationId);
+        if (!(review.review() instanceof Review.Suspend suspend)) {
+            throw new IllegalStateException(application.number() + " has no defects to tell");
+        }
+        Instant now = clock.instant();
+        LocalDate today = Kyiv.dayOf(now);
+        LocalDate correctBy = Deadlines.correction(today);
+        reviews.suspend(review.id(), today, correctBy);
+        applications.move(application, ApplicationStatus.SUSPENDED);
+        log.add(applicationId, now, Wording.SYSTEM, Wording.History.suspended(correctBy));
+        log.tell(applicationId, now, Wording.defects(application.number(), suspend.defects(), correctBy), correctBy);
+        return correctBy;
+    }
+
+    public void close(UUID applicationId) {
+        Application application = lock(applicationId);
+        LocalDate correctBy = reviews.latestSuspension(applicationId)
+                .map(Suspension::correctBy)
+                .orElseThrow();
+        Instant now = clock.instant();
+        applications.move(application, ApplicationStatus.CLOSED);
+        log.add(applicationId, now, Wording.SYSTEM, Wording.History.closed(correctBy));
+        log.tell(applicationId, now, Wording.closed(application.number(), correctBy), null);
     }
 
     private Application lock(UUID applicationId) {

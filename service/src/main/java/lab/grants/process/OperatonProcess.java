@@ -4,8 +4,10 @@ import lab.grants.cases.Application;
 import lab.grants.cases.ApplicationProcess;
 import lab.grants.cases.NewApplication;
 import lab.grants.cases.Review;
+import lab.grants.rules.Money;
 import org.operaton.bpm.engine.RuntimeService;
 import org.operaton.bpm.engine.TaskService;
+import org.operaton.bpm.engine.runtime.MessageCorrelationBuilder;
 import org.operaton.bpm.engine.task.Task;
 import org.operaton.bpm.engine.variable.VariableMap;
 import org.operaton.bpm.engine.variable.Variables;
@@ -33,11 +35,22 @@ class OperatonProcess implements ApplicationProcess {
     }
 
     @Override
+    public void corrected(Application application, int floors, Money price) {
+        message("application-corrected", application)
+                .setVariables(Vars.of(application, floors, price))
+                .correlate();
+    }
+
+    @Override
     public void reviewed(Application application, Review.Outcome outcome) {
         complete(
                 "review-application",
                 application,
                 Variables.createVariables().putValue(Vars.REVIEW_OUTCOME, outcome.name()));
+    }
+
+    private MessageCorrelationBuilder message(String name, Application application) {
+        return runtime.createMessageCorrelation(name).processInstanceBusinessKey(application.number());
     }
 
     private void complete(String step, Application application, VariableMap variables) {

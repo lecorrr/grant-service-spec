@@ -44,4 +44,10 @@ class ApplicantController implements ApplicantApi {
     public ResponseEntity<ApplicationCard> getApplication(UUID applicationId) {
         return ResponseEntity.ok(Contract.card(desk.view(caller.associationCode(), applicationId)));
     }
+
+    @Override
+    public ResponseEntity<Receipt> correctApplication(UUID applicationId, ApplicationData applicationData) {
+        return ResponseEntity.ok(Contract.receipt(
+                desk.correct(caller.associationCode(), applicationId, Contract.submission(applicationData))));
+    }
 }

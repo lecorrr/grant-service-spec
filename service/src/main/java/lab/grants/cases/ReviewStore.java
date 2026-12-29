@@ -7,8 +7,11 @@ import static java.util.stream.Collectors.toList;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import lab.grants.cases.Review.Defect;
 import lab.grants.cases.Review.DefectCode;
@@ -18,8 +21,11 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
+/** Reviews, and the time to correct that followed from them. */
 @Repository
 class ReviewStore {
+    record Suspension(LocalDate suspendedOn, LocalDate correctBy) {}
+
     private record DefectRow(long reviewId, Defect defect) {}
 
     private final JdbcClient db;
@@ -84,6 +90,23 @@ class ReviewStore {
         return all(applicationId).getFirst();
     }
 
+    void suspend(long reviewId, LocalDate on, LocalDate correctBy) {
+        db.sql("insert into suspensions (review_id, suspended_on, correct_by) values (:review, :on, :by)")
+                .param("review", reviewId)
+                .param("on", on)
+                .param("by", correctBy)
+                .update();
+    }
+
+    Optional<Suspension> latestSuspension(UUID applicationId) {
+        return db.sql("""
+                        select s.suspended_on, s.correct_by from suspensions s join reviews r on r.id = s.review_id
+                        where r.application_id = :application order by s.review_id desc limit 1""")
+                .param("application", applicationId)
+                .query((row, index) -> new Suspension(Rows.day(row, "suspended_on"), Rows.day(row, "correct_by")))
+                .optional();
+    }
+
     private void insert(long reviewId, int position, Defect defect) {
         db.sql("""
                         insert into defects (review_id, code, position, what, requirement, how_to_fix)
@@ -112,5 +135,14 @@ class ReviewStore {
                 new Staff(row.getString("reviewer"), row.getString("reviewer_name")),
                 review,
                 row.getString("comment"));
+    }
+
+    static Set<DefectCode> toldBefore(List<Review.Entry> reviews) {
+        return Review.codesOf(reviews.stream()
+                .map(Review.Entry::review)
+                .filter(Review.Suspend.class::isInstance)
+                .map(Review.Suspend.class::cast)
+                .flatMap(suspend -> suspend.defects().stream())
+                .toList());
     }
 }

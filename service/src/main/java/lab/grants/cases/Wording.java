@@ -2,9 +2,11 @@ package lab.grants.cases;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import lab.grants.cases.Review.Defect;
 import lab.grants.rules.ApplicationStatus;
 
@@ -12,6 +14,10 @@ import lab.grants.rules.ApplicationStatus;
 public final class Wording {
     static final String APPLICANT = "заявник";
     static final String SYSTEM = "система";
+
+    /** Without it the term for a complaint never begins (the law on administrative procedure, article 80). */
+    public static final String HOW_TO_APPEAL = "Якщо ви не згодні, можете протягом 30 календарних днів подати скаргу до"
+            + " комісії агенції з розгляду скарг або протягом шести місяців звернутися до адміністративного суду.";
 
     private static final Locale UKRAINIAN = Locale.of("uk");
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMMM uuuu", UKRAINIAN);
@@ -46,6 +52,28 @@ public final class Wording {
                 .formatted(application.number(), day(application.decideBy()));
     }
 
+    static String defects(String number, List<Defect> defects, LocalDate correctBy) {
+        String list = IntStream.range(0, defects.size())
+                .mapToObj(i -> "%d. %s Вимога: %s Як виправити: %s"
+                        .formatted(
+                                i + 1,
+                                defects.get(i).what(),
+                                defects.get(i).requirement(),
+                                defects.get(i).howToFix()))
+                .collect(Collectors.joining("\n"));
+        return """
+                Заяву %s залишено без руху, бо в ній є недоліки.
+                %s
+                Виправити заяву можна до %s включно, і доти строк рішення не йде. Якщо її не виправити, заяву буде \
+                закрито, але ви зможете подати нову.
+                %s""".formatted(number, list, day(correctBy), HOW_TO_APPEAL);
+    }
+
+    static String closed(String number, LocalDate correctBy) {
+        return "Заяву %s закрито, бо до %s недоліків не виправлено. Ви можете подати нову заяву. %s"
+                .formatted(number, day(correctBy), HOW_TO_APPEAL);
+    }
+
     /** What the history says. It is read by auditors, so it names no applicant by name. */
     static final class History {
         static final String NO_ANSWER = "ЄДР не відповів. Запит повторюємо кожні 15 хвилин.";
@@ -73,6 +101,20 @@ public final class Wording {
                 case Review.Refuse refuse ->
                     "Висновок: відмовити. " + refuse.ground().text();
             };
+        }
+
+        static String suspended(LocalDate correctBy) {
+            return "Заявника повідомлено про недоліки. Виправити можна до %s, строк рішення зупинено."
+                    .formatted(day(correctBy));
+        }
+
+        static String corrected(LocalDate suspendedOn, LocalDate correctedOn, LocalDate decideBy) {
+            return "Заяву виправлено. Днів без руху: %d. Рішення не пізніше %s."
+                    .formatted(ChronoUnit.DAYS.between(suspendedOn, correctedOn), day(decideBy));
+        }
+
+        static String closed(LocalDate correctBy) {
+            return "Заяву закрито: недоліків не виправлено до %s.".formatted(day(correctBy));
         }
     }
 

@@ -57,6 +57,10 @@ class ApplicationStore {
         return id;
     }
 
+    void addVersion(UUID id, Submission submission, Instant at) {
+        insertVersion(id, currentVersion(id) + 1, submission, at);
+    }
+
     int currentVersion(UUID id) {
         return db.sql("select max(version) from application_versions where application_id = :id")
                 .param("id", id)
@@ -148,6 +152,13 @@ class ApplicationStore {
         db.sql("update applications set status = :status where id = :id")
                 .param("status", next.name())
                 .param("id", application.id())
+                .update();
+    }
+
+    void decideBy(UUID id, LocalDate day) {
+        db.sql("update applications set decide_by = :day where id = :id")
+                .param("day", day)
+                .param("id", id)
                 .update();
     }
 

@@ -1,5 +1,6 @@
 package lab.grants.cases;
 
+import java.util.Set;
 import lab.grants.rules.ApplicationStatus;
 
 /** Why a request is turned down. The web layer gives every reason its code and its words. */
@@ -53,6 +54,21 @@ public abstract sealed class CaseException extends RuntimeException {
 
         SubmissionKeyReused(String number) {
             super("the key belongs to " + number);
+        }
+    }
+
+    /** The applicant was sent back for these once already. */
+    public static final class RepeatedDefects extends CaseException {
+        private static final long serialVersionUID = 1;
+        private final transient Set<Review.DefectCode> codes;
+
+        RepeatedDefects(Set<Review.DefectCode> codes) {
+            super("told before: " + codes);
+            this.codes = Set.copyOf(codes);
+        }
+
+        public Set<Review.DefectCode> codes() {
+            return codes;
         }
     }
 }

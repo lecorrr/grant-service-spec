@@ -1,24 +1,47 @@
 package lab.grants.cases;
 
+import java.time.Instant;
+import java.time.InstantSource;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import lab.grants.cases.Review.Defect;
+import lab.grants.cases.ReviewStore.Suspension;
+import lab.grants.rules.ApplicationStatus;
+import lab.grants.rules.Deadlines;
+import lab.grants.rules.Kyiv;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /** What an association may do with its own applications. Those of others do not exist for it. */
 @Service
 public class ApplicantDesk {
-    public record View(Application application, Submission submission, NextStep next, List<Message> messages) {}
+    /** What the applicant sees. The defects are there while it is the applicant's turn. */
+    public record View(
+            Application application,
+            Submission submission,
+            NextStep next,
+            List<Defect> defects,
+            List<Message> messages) {}
 
     private final ApplicationStore applications;
+    private final ReviewStore reviews;
     private final CaseLog log;
     private final ApplicationProcess process;
+    private final InstantSource clock;
 
-    ApplicantDesk(ApplicationStore applications, CaseLog log, ApplicationProcess process) {
+    ApplicantDesk(
+            ApplicationStore applications,
+            ReviewStore reviews,
+            CaseLog log,
+            ApplicationProcess process,
+            InstantSource clock) {
         this.applications = applications;
+        this.reviews = reviews;
         this.log = log;
         this.process = process;
+        this.clock = clock;
     }
 
     /** The first request with a key registers an application, every repetition returns the same one. */
@@ -46,6 +69,24 @@ public class ApplicantDesk {
         return earlier;
     }
 
+    @Transactional
+    public Application correct(String associationCode, UUID id, Submission submission) {
+        Application application = lockOwn(associationCode, id);
+        application.mustBe(ApplicationStatus.SUSPENDED);
+        Instant now = clock.instant();
+        LocalDate today = Kyiv.dayOf(now);
+        LocalDate suspendedOn =
+                reviews.latestSuspension(id).map(Suspension::suspendedOn).orElseThrow();
+        LocalDate decideBy = Deadlines.afterPause(application.decideBy(), suspendedOn, today);
+        applications.addVersion(id, submission, now);
+        applications.decideBy(id, decideBy);
+        applications.move(application, ApplicationStatus.REGISTERED);
+        log.add(id, now, Wording.APPLICANT, Wording.History.corrected(suspendedOn, today, decideBy));
+        Application corrected = applications.get(id);
+        process.corrected(corrected, submission.building().floors(), submission.price());
+        return corrected;
+    }
+
     @Transactional(readOnly = true)
     public List<Application> list(String associationCode) {
         return applications.allOf(associationCode);
@@ -56,7 +97,28 @@ public class ApplicantDesk {
         Application application = own(associationCode, applications.find(id));
         Submission submission = applications.submission(id, applications.currentVersion(id));
         List<Message> messages = log.messages(id);
-        return new View(application, submission, NextStep.of(application), messages);
+        return switch (application.status()) {
+            case SUSPENDED -> {
+                LocalDate correctBy =
+                        reviews.latestSuspension(id).map(Suspension::correctBy).orElseThrow();
+                yield new View(
+                        application,
+                        submission,
+                        NextStep.of(application, correctBy),
+                        defectsOf(reviews.latest(id)),
+                        messages);
+            }
+            case REGISTERED, IN_REVIEW, HEARING, AWAITING_DECISION, APPROVED, REFUSED, CLOSED ->
+                new View(application, submission, NextStep.of(application, null), List.of(), messages);
+        };
+    }
+
+    private static List<Defect> defectsOf(Review.Entry review) {
+        return review.review() instanceof Review.Suspend suspend ? suspend.defects() : List.of();
+    }
+
+    private Application lockOwn(String associationCode, UUID id) {
+        return own(associationCode, applications.lock(id));
     }
 
     private static Application own(String associationCode, Optional<Application> found) {

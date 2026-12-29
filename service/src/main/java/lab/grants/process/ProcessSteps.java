@@ -6,6 +6,7 @@ import lab.grants.cases.Calculation;
 import lab.grants.cases.CaseSteps;
 import lab.grants.cases.Finding;
 import lab.grants.cases.NewApplication;
+import lab.grants.rules.Kyiv;
 import lab.grants.rules.Money;
 import org.operaton.bpm.dmn.engine.DmnDecisionResult;
 import org.operaton.bpm.dmn.engine.DmnDecisionResultEntries;
@@ -68,6 +69,17 @@ class ProcessSteps {
     @Bean
     TaskListener caseReachedHead(CaseSteps steps) {
         return task -> steps.reachHead(Vars.applicationId(task));
+    }
+
+    @Bean
+    JavaDelegate notifyDefects(CaseSteps steps) {
+        return execution -> execution.setVariable(
+                Vars.CORRECTION_ENDS_AT, Vars.date(Kyiv.endOf(steps.suspend(Vars.applicationId(execution)))));
+    }
+
+    @Bean
+    JavaDelegate closeApplication(CaseSteps steps) {
+        return execution -> steps.close(Vars.applicationId(execution));
     }
 
     private static DmnDecisionResult decisionResult(DelegateExecution execution) {

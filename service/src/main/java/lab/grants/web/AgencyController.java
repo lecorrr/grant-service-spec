@@ -12,6 +12,7 @@ import lab.grants.api.model.CaseFile;
 import lab.grants.api.model.ReviewRequest;
 import lab.grants.api.model.WorkItems;
 import lab.grants.cases.AgencyDesk;
+import lab.grants.cases.CaseException;
 import lab.grants.cases.WorkItem;
 import lab.grants.rules.ApplicationStatus;
 import lab.grants.rules.Kyiv;
@@ -56,7 +57,11 @@ class AgencyController implements AgencyApi {
 
     @Override
     public ResponseEntity<Void> reviewApplication(UUID applicationId, ReviewRequest request) {
-        desk.review(caller.staff(), applicationId, ReviewRequests.read(request), request.getComment());
+        try {
+            desk.review(caller.staff(), applicationId, ReviewRequests.read(request), request.getComment());
+        } catch (CaseException.RepeatedDefects e) {
+            throw ReviewRequests.repeated(request, e.codes());
+        }
         return ResponseEntity.noContent().build();
     }
 }

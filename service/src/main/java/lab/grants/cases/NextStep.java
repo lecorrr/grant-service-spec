@@ -12,14 +12,15 @@ public record NextStep(Actor actor, String text, @Nullable LocalDate by) {
         NOBODY
     }
 
-    static NextStep of(Application application) {
+    /** The day is the last one for the applicant, where it is the applicant's turn. */
+    static NextStep of(Application application, @Nullable LocalDate respondBy) {
         LocalDate decideBy = application.decideBy();
         return switch (application.status()) {
             case REGISTERED ->
                 new NextStep(Actor.REGISTRY, "Чекаємо на відповідь ЄДР. Від вас нічого не потрібно.", decideBy);
             case IN_REVIEW -> new NextStep(Actor.AGENCY, "Заяву розглядає спеціаліст.", decideBy);
-            case SUSPENDED -> new NextStep(Actor.APPLICANT, "Виправте недоліки й надішліть заяву ще раз.", null);
-            case HEARING -> new NextStep(Actor.APPLICANT, "Поясніть, чому не згодні з підставою відмови.", null);
+            case SUSPENDED -> new NextStep(Actor.APPLICANT, "Виправте недоліки й надішліть заяву ще раз.", respondBy);
+            case HEARING -> new NextStep(Actor.APPLICANT, "Поясніть, чому не згодні з підставою відмови.", respondBy);
             case AWAITING_DECISION -> new NextStep(Actor.AGENCY, "Рішення затверджує керівник відділу.", decideBy);
             case APPROVED -> new NextStep(Actor.NOBODY, "Справу завершено.", null);
             case REFUSED, CLOSED -> new NextStep(Actor.NOBODY, "Справу завершено. Ви можете подати нову заяву.", null);

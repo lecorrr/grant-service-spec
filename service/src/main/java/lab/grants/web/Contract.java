@@ -102,6 +102,9 @@ final class Contract {
                 view.messages().stream()
                         .map(message -> new Message(at(message.sentAt()), message.text()).actBy(message.actBy()))
                         .toList());
+        if (!view.defects().isEmpty()) {
+            card.setDefects(defects(view.defects()));
+        }
         return card;
     }
 

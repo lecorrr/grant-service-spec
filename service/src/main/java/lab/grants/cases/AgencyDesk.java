@@ -5,6 +5,7 @@ import java.time.InstantSource;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import lab.grants.cases.Review.DefectCode;
 import lab.grants.rules.ApplicationStatus;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -71,9 +72,21 @@ public class AgencyDesk {
     public void review(Staff specialist, UUID id, Review review, @Nullable String comment) {
         Application application = applications.lock(id).orElseThrow(CaseException.NotFound::new);
         application.mustBe(ApplicationStatus.IN_REVIEW);
+        if (review instanceof Review.Suspend suspend) {
+            refuseRepeated(suspend, reviews.all(id));
+        }
         Instant now = clock.instant();
         reviews.add(id, now, specialist, review, comment);
         log.add(id, now, specialist.name(), Wording.History.reviewed(review), comment);
         process.reviewed(application, review.outcome());
+    }
+
+    /** The law stops the agency's clock only once for the same defect. */
+    private static void refuseRepeated(Review.Suspend suspend, List<Review.Entry> earlier) {
+        Set<DefectCode> repeated = Review.codesOf(suspend.defects());
+        repeated.retainAll(ReviewStore.toldBefore(earlier));
+        if (!repeated.isEmpty()) {
+            throw new CaseException.RepeatedDefects(repeated);
+        }
     }
 }
