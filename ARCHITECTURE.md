@@ -20,6 +20,7 @@ something breaks, and what each decision costs.
 | Applications | 412 in ten months on paper. The last day of a call may bring 2,000 in one hour (NFR-05) |
 | Questions to ЄДР | Two for an application, one after the other, at most one a second. After that hour the last application waits about seven minutes for its turn |
 | An answer from ЄДР | Has ten seconds. Later it counts as silence, and the question is asked again every 15 minutes, for as long as it takes |
+| A service that died in the middle of a question | Asks it again about half a minute after its start |
 | Connections to the database | Ten. A request waits five seconds for a free one |
 | A request | 256 KB at most |
 
@@ -32,6 +33,8 @@ something breaks, and what each decision costs.
 | The service to ЄДР | The application is registered all the same. Its process waits 15 minutes and asks again | After ten seconds it counts as down. The other applications wait behind it, because there is one question at a time | Every question has an identifier, and an answer to another one is no answer. A question is written down before it is asked. One that was cut off is asked again when the lock of its task runs out |
 | A timer of the process | It is a row in the database. What came due while the service was away happens after the start | | It is gone in the same transaction as its effect |
 | The migration to the database | The service does not start | It gives up after waiting five seconds for a lock | It can be repeated. A second run changes only the password for Cockpit |
+
+`RestartIT` kills the service in the middle of a question and starts it again, in every build.
 
 What is left: the pause between two questions belongs to one process. A second instance would double the rate, so the
 limit has to move into the database before there is one.
