@@ -21,7 +21,7 @@ class MigrationIT {
         FullService.migrate(database);
 
         assertThat(read(database, "select count(*) from grants.flyway_schema_history where version is not null"))
-                .isEqualTo("2");
+                .isEqualTo("3");
     }
 
     /** Somebody started a new release and forgot its migration. */

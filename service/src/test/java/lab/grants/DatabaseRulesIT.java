@@ -57,6 +57,8 @@ class DatabaseRulesIT extends FullService {
                         where connamespace = 'grants'::regnamespace and contype in ('c', 'f', 'p', 'u', 'x')
                             and conrelid <> 'flyway_schema_history'::regclass
                             and conname not like '%\\_identity'
+                            -- Follows from the primary key. Decisions refer to it.
+                            and conname <> 'reviews_with_their_reviewer'
                         union
                         select i.relname from pg_index x join pg_class i on i.oid = x.indexrelid
                         where i.relnamespace = 'grants'::regnamespace and x.indisunique and x.indpred is not null""").query(String.class).list();
@@ -104,12 +106,16 @@ class DatabaseRulesIT extends FullService {
         assertThat(broken).isEmpty();
     }
 
-    @ParameterizedTest(name = "AC-N02.1 The service cannot {0}")
+    @ParameterizedTest(name = "AC-N02.1 AC-13.2 The service cannot {0}")
     @ValueSource(
             strings = {
+                "update decisions set amount_kopecks = 100",
+                "delete from decisions",
+                "update reviews set comment = 'інше'",
                 "update application_versions set phone = '+380000000000'",
                 "delete from registry_requests",
                 "delete from applications",
+                "alter table decisions drop constraint decisions_confirmed_by_somebody_else",
                 "create table grants.extra (id integer)",
                 "create table public.extra (id integer)",
                 "delete from flyway_schema_history"
@@ -143,7 +149,9 @@ class DatabaseRulesIT extends FullService {
                         "registry_checks.legal_form_code",
                         "registry_checks.legal_form_name",
                         "registry_requests.finished_at",
-                        "registry_requests.failure");
+                        "registry_requests.failure",
+                        "hearings.explained_at",
+                        "hearings.explanation");
     }
 
     /** "-- constraint", then the statement that breaks it; one per paragraph. */

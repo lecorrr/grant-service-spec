@@ -26,3 +26,17 @@ insert into registry_findings (check_id, code) values ('00000000-0000-7000-8000-
 
 insert into calculations (check_id, price_kopecks, share_percent, cap_kopecks, amount_kopecks)
 values ('00000000-0000-7000-8000-00000000000a', 18500000, 70, 60000000, 12950000);
+
+insert into reviews (id, application_id, reviewed_at, reviewer, reviewer_name, outcome) overriding system value
+values (-1, '00000000-0000-7000-8000-000000000001', '2099-03-05 10:00+02', 'ilnytskyi', 'Тарас Ільницький', 'APPROVE');
+
+insert into defects (review_id, code, position, what, requirement, how_to_fix)
+values (-1, 'HEAD', 1, 'Керівник інший.', 'Заяву подає керівник.', 'Оновіть дані в ЄДР.');
+
+insert into suspensions (review_id, suspended_on, correct_by) values (-1, '2099-03-05', '2099-03-25');
+
+insert into hearings (review_id, explain_by) values (-1, '2099-03-15');
+
+insert into decisions (application_id, number, decided_on, outcome, amount_kopecks, review_id, reviewer, confirmed_by, confirmed_by_name)
+values ('00000000-0000-7000-8000-000000000001', 'Р-2099-000001', '2099-03-06', 'APPROVED', 12950000, -1, 'ilnytskyi',
+    'verbytskyi', 'Роман Вербицький');

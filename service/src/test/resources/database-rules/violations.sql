@@ -109,3 +109,78 @@ update calculations set amount_kopecks = price_kopecks + 100 where check_id = '0
 
 -- calculations_in_whole_hryvnias
 update calculations set amount_kopecks = 12950050 where check_id = '00000000-0000-7000-8000-00000000000a'
+
+-- reviews_of_an_application
+insert into reviews (application_id, reviewed_at, reviewer, reviewer_name, outcome)
+values ('00000000-0000-7000-8000-000000000009', '2099-03-05 10:00+02', 'ilnytskyi', 'Тарас Ільницький', 'APPROVE')
+
+-- reviews_known_outcome
+update reviews set outcome = 'MAYBE' where id = -1
+
+-- reviews_known_ground
+update reviews set outcome = 'REFUSE', ground_code = 'BAD_WEATHER', ground_text = 'Злива.' where id = -1
+
+-- reviews_ground_of_a_refusal
+update reviews set outcome = 'REFUSE', ground_text = 'Просто так.' where id = -1
+
+-- defects_once_per_review
+insert into defects (review_id, code, position, what, requirement, how_to_fix)
+values (-1, 'HEAD', 2, 'Ще раз.', 'Та сама.', 'Так само.')
+
+-- defects_of_a_review
+insert into defects (review_id, code, position, what, requirement, how_to_fix)
+values (-2, 'HEAD', 1, 'Нічия.', 'Жодна.', 'Ніяк.')
+
+-- defects_known_code
+update defects set code = 'WEATHER' where review_id = -1
+
+-- suspensions_one_per_review
+insert into suspensions (review_id, suspended_on, correct_by) values (-1, '2099-03-06', '2099-03-26')
+
+-- suspensions_of_a_review
+insert into suspensions (review_id, suspended_on, correct_by) values (-2, '2099-03-06', '2099-03-26')
+
+-- suspensions_leave_time
+update suspensions set correct_by = suspended_on where review_id = -1
+
+-- hearings_one_per_review
+insert into hearings (review_id, explain_by) values (-1, '2099-03-16')
+
+-- hearings_of_a_review
+insert into hearings (review_id, explain_by) values (-2, '2099-03-16')
+
+-- hearings_explained_at_a_time
+update hearings set explanation = 'Ось чому.' where review_id = -1
+
+-- decisions_one_per_application
+insert into decisions (application_id, number, decided_on, outcome, review_id, reviewer, confirmed_by, confirmed_by_name)
+values ('00000000-0000-7000-8000-000000000001', 'Р-2099-000002', '2099-03-07', 'REFUSED', -1, 'ilnytskyi', 'verbytskyi',
+    'Роман Вербицький')
+
+-- decisions_of_an_application
+insert into decisions (application_id, number, decided_on, outcome, review_id, reviewer, confirmed_by, confirmed_by_name)
+values ('00000000-0000-7000-8000-000000000009', 'Р-2099-000002', '2099-03-07', 'REFUSED', -1, 'ilnytskyi', 'verbytskyi',
+    'Роман Вербицький')
+
+-- decisions_unique_number
+insert into decisions (application_id, number, decided_on, outcome, review_id, reviewer, confirmed_by, confirmed_by_name)
+values ('00000000-0000-7000-8000-000000000002', 'Р-2099-000001', '2099-03-07', 'REFUSED', -1, 'ilnytskyi', 'verbytskyi',
+    'Роман Вербицький')
+
+-- decisions_number_of_the_records
+update decisions set number = '1' where review_id = -1
+
+-- decisions_known_outcome
+update decisions set outcome = 'POSTPONED', amount_kopecks = null where review_id = -1
+
+-- decisions_amount_of_an_approval
+update decisions set amount_kopecks = null where review_id = -1
+
+-- decisions_amount_not_below_zero
+update decisions set amount_kopecks = -100 where review_id = -1
+
+-- decisions_of_a_review
+update decisions set reviewer = 'kindrat' where review_id = -1
+
+-- decisions_confirmed_by_somebody_else
+update decisions set confirmed_by = 'ilnytskyi' where review_id = -1
