@@ -103,6 +103,11 @@ class ProcessSteps {
         return execution -> steps.announceDecision(Vars.applicationId(execution));
     }
 
+    @Bean
+    JavaDelegate remindResponsible(CaseSteps steps) {
+        return execution -> steps.remind(Vars.applicationId(execution));
+    }
+
     private static DmnDecisionResult decisionResult(DelegateExecution execution) {
         return (DmnDecisionResult) execution.getVariable(DECISION_RESULT);
     }

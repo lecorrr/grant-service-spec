@@ -153,6 +153,10 @@ public final class Wording {
                 case Decision.Refused refused -> "Затверджено рішення %s: відмовити.".formatted(refused.number());
             };
         }
+
+        static String reminded(LocalDate decideBy) {
+            return "Нагадування про строк: рішення не пізніше %s.".formatted(day(decideBy));
+        }
     }
 
     static String day(LocalDate day) {

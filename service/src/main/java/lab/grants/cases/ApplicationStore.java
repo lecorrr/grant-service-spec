@@ -144,12 +144,13 @@ class ApplicationStore {
                 .single();
     }
 
+    /** Whoever has the application next was not reminded yet. */
     void move(Application application, ApplicationStatus next) {
         if (!application.status().canBecome(next)) {
             throw new IllegalStateException(
                     "%s is %s and cannot become %s".formatted(application.number(), application.status(), next));
         }
-        db.sql("update applications set status = :status where id = :id")
+        db.sql("update applications set status = :status, reminded_on = null where id = :id")
                 .param("status", next.name())
                 .param("id", application.id())
                 .update();
@@ -157,6 +158,13 @@ class ApplicationStore {
 
     void decideBy(UUID id, LocalDate day) {
         db.sql("update applications set decide_by = :day where id = :id")
+                .param("day", day)
+                .param("id", id)
+                .update();
+    }
+
+    void remindedOn(UUID id, LocalDate day) {
+        db.sql("update applications set reminded_on = :day where id = :id")
                 .param("day", day)
                 .param("id", id)
                 .update();

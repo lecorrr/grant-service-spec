@@ -165,6 +165,13 @@ public class CaseSteps {
         log.add(applicationId, now, Wording.SYSTEM, Wording.History.TOLD_THE_DECISION);
     }
 
+    public void remind(UUID applicationId) {
+        Application application = lock(applicationId);
+        Instant now = clock.instant();
+        applications.remindedOn(applicationId, Kyiv.dayOf(now));
+        log.add(applicationId, now, Wording.SYSTEM, Wording.History.reminded(application.decideBy()));
+    }
+
     private Calculation calculationOf(UUID applicationId) {
         return checks.lastAnswer(applicationId)
                 .flatMap(answer -> Optional.ofNullable(answer.calculation()))
