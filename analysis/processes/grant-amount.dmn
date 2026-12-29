@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:di="http://www.omg.org/spec/DMN/20180521/DI/" xmlns:camunda="http://camunda.org/schema/1.0/dmn" id="grant-amount-model" name="Сума" namespace="http://grant-service-spec/grant-amount">
+  <decision id="grant-limits" name="Частка і межа" camunda:historyTimeToLive="P1825D">
+    <description>FR-06, RULE-04.</description>
+    <decisionTable id="grant-limits-table" hitPolicy="UNIQUE">
+      <input id="input-floors" label="Поверхів у будинку">
+        <inputExpression id="expression-floors" typeRef="integer" expressionLanguage="feel">
+          <text>floors</text>
+        </inputExpression>
+      </input>
+      <output id="output-share" label="Частка ціни, %" name="sharePercent" typeRef="integer" />
+      <output id="output-cap" label="Межа, грн" name="capUah" typeRef="integer" />
+      <rule id="rule-low">
+        <description>ліфтів зазвичай немає</description>
+        <inputEntry id="low-1"><text>&lt;= 5</text></inputEntry>
+        <outputEntry id="low-2" expressionLanguage="feel"><text>50</text></outputEntry>
+        <outputEntry id="low-3" expressionLanguage="feel"><text>250000</text></outputEntry>
+      </rule>
+      <rule id="rule-middle">
+        <description>ліфт і насоси</description>
+        <inputEntry id="middle-1"><text>[6..10]</text></inputEntry>
+        <outputEntry id="middle-2" expressionLanguage="feel"><text>70</text></outputEntry>
+        <outputEntry id="middle-3" expressionLanguage="feel"><text>600000</text></outputEntry>
+      </rule>
+      <rule id="rule-high">
+        <description>кілька ліфтів, насоси підвищення тиску</description>
+        <inputEntry id="high-1"><text>&gt; 10</text></inputEntry>
+        <outputEntry id="high-2" expressionLanguage="feel"><text>70</text></outputEntry>
+        <outputEntry id="high-3" expressionLanguage="feel"><text>900000</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <decision id="grant-amount" name="Сума" camunda:historyTimeToLive="P1825D">
+    <description>FR-06, RULE-04. Округлено вниз до гривні. Частка і межа йдуть у відповідь, щоб суму можна було пояснити.</description>
+    <informationRequirement id="amount-needs-limits">
+      <requiredDecision href="#grant-limits" />
+    </informationRequirement>
+    <decisionTable id="grant-amount-table" hitPolicy="UNIQUE">
+      <input id="input-within-cap" label="Частка ціни не більша за межу">
+        <inputExpression id="expression-within-cap" typeRef="boolean" expressionLanguage="feel">
+          <text>priceKopecks * sharePercent / 10000 &lt;= capUah</text>
+        </inputExpression>
+      </input>
+      <output id="output-amount" label="Сума, грн" name="amountUah" typeRef="long" />
+      <output id="output-amount-share" label="Частка ціни, %" name="sharePercent" typeRef="integer" />
+      <output id="output-amount-cap" label="Межа, грн" name="capUah" typeRef="long" />
+      <rule id="rule-within-cap">
+        <description>платимо частку ціни</description>
+        <inputEntry id="within-cap-1"><text>true</text></inputEntry>
+        <outputEntry id="within-cap-2" expressionLanguage="feel"><text>floor(priceKopecks * sharePercent / 10000)</text></outputEntry>
+        <outputEntry id="within-cap-3" expressionLanguage="feel"><text>sharePercent</text></outputEntry>
+        <outputEntry id="within-cap-4" expressionLanguage="feel"><text>capUah</text></outputEntry>
+      </rule>
+      <rule id="rule-above-cap">
+        <description>платимо межу</description>
+        <inputEntry id="above-cap-1"><text>false</text></inputEntry>
+        <outputEntry id="above-cap-2" expressionLanguage="feel"><text>capUah</text></outputEntry>
+        <outputEntry id="above-cap-3" expressionLanguage="feel"><text>sharePercent</text></outputEntry>
+        <outputEntry id="above-cap-4" expressionLanguage="feel"><text>capUah</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram id="diagram">
+      <dmndi:DMNShape id="grant-amount-shape" dmnElementRef="grant-amount">
+        <dc:Bounds height="80" width="180" x="160" y="100" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="grant-limits-shape" dmnElementRef="grant-limits">
+        <dc:Bounds height="80" width="180" x="160" y="280" />
+      </dmndi:DMNShape>
+      <dmndi:DMNEdge id="amount-needs-limits-edge" dmnElementRef="amount-needs-limits">
+        <di:waypoint x="250" y="280" />
+        <di:waypoint x="250" y="180" />
+      </dmndi:DMNEdge>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>

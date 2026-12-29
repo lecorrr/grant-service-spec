@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:camunda="http://camunda.org/schema/1.0/dmn" id="registry-findings-model" name="Зауваження за даними ЄДР" namespace="http://grant-service-spec/registry-findings">
+  <decision id="registry-findings" name="Зауваження за даними ЄДР" camunda:historyTimeToLive="P1825D">
+    <description>FR-03, RULE-01. Зауважень може бути кілька або жодного.</description>
+    <decisionTable id="registry-findings-table" hitPolicy="COLLECT">
+      <input id="input-found" label="Знайдено">
+        <inputExpression id="expression-found" typeRef="boolean" expressionLanguage="feel">
+          <text>found</text>
+        </inputExpression>
+      </input>
+      <input id="input-state" label="Стан">
+        <inputExpression id="expression-state" typeRef="integer" expressionLanguage="feel">
+          <text>state</text>
+        </inputExpression>
+      </input>
+      <input id="input-form" label="ОПФ">
+        <inputExpression id="expression-form" typeRef="string" expressionLanguage="feel">
+          <text>legalFormCode</text>
+        </inputExpression>
+      </input>
+      <input id="input-head" label="Керівник збігається">
+        <inputExpression id="expression-head" typeRef="boolean" expressionLanguage="feel">
+          <text>headMatches</text>
+        </inputExpression>
+      </input>
+      <output id="output-finding" label="Зауваження" name="finding" typeRef="string" />
+      <rule id="rule-not-found">
+        <description>не знайдено</description>
+        <inputEntry id="not-found-1"><text>false</text></inputEntry>
+        <inputEntry id="not-found-2"><text></text></inputEntry>
+        <inputEntry id="not-found-3"><text></text></inputEntry>
+        <inputEntry id="not-found-4"><text></text></inputEntry>
+        <outputEntry id="not-found-5" expressionLanguage="feel"><text>"NOT_FOUND"</text></outputEntry>
+      </rule>
+      <rule id="rule-not-active">
+        <description>не діє</description>
+        <inputEntry id="not-active-1"><text>true</text></inputEntry>
+        <inputEntry id="not-active-2"><text>not(1)</text></inputEntry>
+        <inputEntry id="not-active-3"><text></text></inputEntry>
+        <inputEntry id="not-active-4"><text></text></inputEntry>
+        <outputEntry id="not-active-5" expressionLanguage="feel"><text>"NOT_ACTIVE"</text></outputEntry>
+      </rule>
+      <rule id="rule-other-form">
+        <description>інша правова форма</description>
+        <inputEntry id="other-form-1"><text>true</text></inputEntry>
+        <inputEntry id="other-form-2"><text></text></inputEntry>
+        <inputEntry id="other-form-3"><text>not("855")</text></inputEntry>
+        <inputEntry id="other-form-4"><text></text></inputEntry>
+        <outputEntry id="other-form-5" expressionLanguage="feel"><text>"OTHER_LEGAL_FORM"</text></outputEntry>
+      </rule>
+      <rule id="rule-other-head">
+        <description>керівник інший</description>
+        <inputEntry id="other-head-1"><text>true</text></inputEntry>
+        <inputEntry id="other-head-2"><text></text></inputEntry>
+        <inputEntry id="other-head-3"><text></text></inputEntry>
+        <inputEntry id="other-head-4"><text>false</text></inputEntry>
+        <outputEntry id="other-head-5" expressionLanguage="feel"><text>"OTHER_HEAD"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram id="diagram">
+      <dmndi:DMNShape id="registry-findings-shape" dmnElementRef="registry-findings">
+        <dc:Bounds height="80" width="180" x="160" y="100" />
+      </dmndi:DMNShape>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>
