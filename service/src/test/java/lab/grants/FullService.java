@@ -1,0 +1,91 @@
+package lab.grants;
+
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.List;
+import java.util.Map;
+import lab.registers.Registers;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.testcontainers.utility.MountableFile;
+
+/**
+ * The whole service with the register simulator and with a real PostgreSQL, which was prepared by the same script and the
+ * same migration as anywhere else. All test classes share them.
+ */
+@SpringBootTest
+abstract class FullService {
+    private static final String EDR_TOKEN = "token of the register";
+    private static final String OWNER_PASSWORD = "owner's";
+    private static final String APP_PASSWORD = "app's";
+
+    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(System.getProperty("postgres.image"))
+            .withEnv(Map.of("GRANTS_DB_OWNER_PASSWORD", OWNER_PASSWORD, "GRANTS_DB_PASSWORD", APP_PASSWORD))
+            .withCopyFileToContainer(
+                    MountableFile.forHostPath("../deploy/postgres/roles.sh"), "/docker-entrypoint-initdb.d/roles.sh");
+    static final Registers REGISTERS =
+            new Registers(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), EDR_TOKEN, List.of());
+
+    static {
+        POSTGRES.start();
+        migrate(database("grants"));
+    }
+
+    @Autowired
+    JdbcClient db;
+
+    @DynamicPropertySource
+    static void settings(DynamicPropertyRegistry settings) {
+        serviceSettings(database("grants")).forEach((name, value) -> settings.add(name, () -> value));
+    }
+
+    /** Short waits: the register answers at once, and the tests that silence it should not wait for long. */
+    static Map<String, String> serviceSettings(String database) {
+        return Map.of(
+                "GRANTS_DB",
+                database,
+                "GRANTS_DB_PASSWORD",
+                APP_PASSWORD,
+                "EDR_URL",
+                REGISTERS.address().toString(),
+                "EDR_TOKEN",
+                EDR_TOKEN,
+                "grants.edr.answer-timeout",
+                "500ms",
+                "grants.edr.interval",
+                "1ms");
+    }
+
+    static void migrate(String database) {
+        Migration.main(new String[] {"--GRANTS_DB=" + database, "--GRANTS_DB_OWNER_PASSWORD=" + OWNER_PASSWORD});
+    }
+
+    /** For whatever the service itself has no right to do. */
+    static Connection superuser(String database) throws SQLException {
+        return DriverManager.getConnection(
+                "jdbc:postgresql://" + database + "?currentSchema=public,grants",
+                POSTGRES.getUsername(),
+                POSTGRES.getPassword());
+    }
+
+    /** Beside the database that all tests share, for a test that needs one to itself. */
+    static String emptyDatabase(String name) throws SQLException {
+        try (Connection superuser = superuser(database("postgres"));
+                Statement statement = superuser.createStatement()) {
+            statement.execute("create database " + name + " owner grants_owner");
+        }
+        return database(name);
+    }
+
+    static String database(String name) {
+        return POSTGRES.getHost() + ":" + POSTGRES.getMappedPort(5432) + "/" + name;
+    }
+}

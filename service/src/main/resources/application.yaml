@@ -1,0 +1,34 @@
+spring:
+  application.name: grant-service
+  datasource:
+    # The engine's tables are in public, the service's own in grants.
+    url: jdbc:postgresql://${GRANTS_DB:localhost:5432/grants}?currentSchema=public,grants
+    username: grants_app
+    password: ${GRANTS_DB_PASSWORD}
+    hikari:
+      # Milliseconds. Waiting longer for a connection helps nobody.
+      connection-timeout: 5000
+      data-source-properties:
+        # A constraint's error quotes the whole row, names and phones included, and errors go into the log.
+        logServerErrorDetail: false
+        # Seconds. A database that freezes would otherwise hold a request, or the thread of a timer, for ever.
+        socketTimeout: 30
+  flyway:
+    schemas: grants
+
+operaton.bpm:
+  process-engine-name: default
+  history-level: full
+  # Migration makes the tables.
+  database.schema-update: false
+  job-execution.enabled: true
+  # Nothing listens to these events.
+  eventing: {execution: false, history: false, task: false}
+
+grants.edr:
+  url: ${EDR_URL}
+  token: ${EDR_TOKEN}
+  answer-timeout: 10s
+  interval: 1s
+  client: {instance: SEVDEIR-TEST, member-class: GOV, member-code: "99000011", subsystem-code: GRANTS}
+  service: {instance: SEVDEIR-TEST, member-class: GOV, member-code: "00015622", subsystem-code: 2_MJU_EDR_prod}

@@ -1,0 +1,14 @@
+-- One of everything, for the statements in violations.sql to spoil. Never committed.
+insert into numbers (kind, year, last) values ('APPLICATION', 2099, 2);
+
+insert into applications (id, number, association_code, submission_key, status, registered_on, decide_by) values
+    ('00000000-0000-7000-8000-000000000001', 'ДЗ-2099-000001', '00000001', 'key of the first', 'IN_REVIEW', '2099-03-02', '2099-04-01'),
+    ('00000000-0000-7000-8000-000000000002', 'ДЗ-2099-000002', '00000002', 'key of the second', 'IN_REVIEW', '2099-03-02', '2099-04-01');
+
+insert into application_versions (application_id, version, submitted_at, head_last_name, head_first_name, email, phone,
+    address, floors, apartments, lifts, meeting_number, meeting_held_on)
+values ('00000000-0000-7000-8000-000000000001', 1, '2099-03-02 10:00+02', 'Гнатюк', 'Леся', 'head@osbb.example.com',
+    '+380671234567', 'м. Київ, вул. Прикладна, 12', 9, 144, 4, '3/2099', '2099-02-18');
+
+insert into equipment_items (application_id, version, position, kind, name, quantity, price_kopecks)
+values ('00000000-0000-7000-8000-000000000001', 1, 1, 'INVERTER', 'Гібридний інвертор 12 кВт', 1, 18500000);

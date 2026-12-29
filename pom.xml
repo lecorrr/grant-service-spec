@@ -4,6 +4,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
+    <!-- 4.1 and not 4.2: Operaton 2.2 is built and tested with it. -->
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
@@ -25,6 +26,8 @@
 
     <properties>
         <java.version>21</java.version>
+        <operaton.version>2.2.3</operaton.version>
+        <scala-library.version>2.13.18</scala-library.version>
         <errorprone.version>2.54.0</errorprone.version>
         <nullaway.version>0.14.4</nullaway.version>
         <spotless.version>3.12.0</spotless.version>
@@ -32,6 +35,8 @@
         <jacoco.version>0.8.16</jacoco.version>
         <pitest.version>1.31.1</pitest.version>
         <pitest-junit5.version>1.2.3</pitest-junit5.version>
+        <!-- For Testcontainers. -->
+        <postgres.image>postgres:18-alpine</postgres.image>
         <coverage.lines>0.80</coverage.lines>
         <coverage.branches>0.70</coverage.branches>
         <argLine/>
@@ -39,6 +44,19 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- FEEL's libraries ask for three versions of it; the newest runs them all. -->
+            <dependency>
+                <groupId>org.scala-lang</groupId>
+                <artifactId>scala-library</artifactId>
+                <version>${scala-library.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.operaton.bpm</groupId>
+                <artifactId>operaton-bom</artifactId>
+                <version>${operaton.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
             <dependency>
                 <groupId>lab.grants</groupId>
                 <artifactId>registers</artifactId>
@@ -165,6 +183,7 @@
                     </execution>
                 </executions>
             </plugin>
+            <!-- *Test in the test phase, *IT in verify. -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
@@ -172,7 +191,17 @@
                     <argLine>@{argLine} -XX:+EnableDynamicAgentLoading -Xshare:off</argLine>
                 </configuration>
             </plugin>
-            <!-- The report is target/site/jacoco/index.html. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <configuration>
+                    <argLine>@{argLine} -XX:+EnableDynamicAgentLoading -Xshare:off</argLine>
+                    <systemPropertyVariables>
+                        <postgres.image>${postgres.image}</postgres.image>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+            <!-- Unit and integration tests write into one file. The report is target/site/jacoco/index.html. -->
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
