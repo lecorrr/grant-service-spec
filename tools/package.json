@@ -10,7 +10,8 @@
     "camunda-bpmn-moddle": "8.0.2",
     "fast-xml-parser": "5.12.1",
     "newman": "6.2.3",
-    "playwright-core": "1.66.1"
+    "playwright-core": "1.66.1",
+    "yaml": "2.9.1"
   },
   "devDependencies": {
     "@types/node": "26.6.12",

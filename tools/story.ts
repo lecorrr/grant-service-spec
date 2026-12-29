@@ -1,4 +1,4 @@
-// Plays the Postman collection against the stand, tells what happened, and leaves the results in reports/story.json.
+// Plays the Postman collection against the stand, tells what happened, and leaves the results for tools/trace.ts.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 

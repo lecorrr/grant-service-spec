@@ -1,6 +1,6 @@
 # Architecture
 
-[The analysis](analysis) says what the service does and why. This page says how it is built, what happens when
+[The analysis](analysis/README.md) says what the service does and why. This page says how it is built, what happens when
 something breaks, and what each decision costs.
 
 ## What must never happen

@@ -9,7 +9,7 @@ ME := --user "$$(id -u):$$(id -g)"
 IN_REPO := docker run --rm --network none $(ME) --volume "$$PWD:/repo"
 TOOLS := $(IN_REPO) grant-service-spec/tools
 
-.PHONY: help demo up down check documents java tables pictures tools
+.PHONY: help demo up down check documents java trace tables pictures tools
 
 help: ## this list
 	@awk -F ':.*## ' '/^[a-z]+:.*## / {printf "  %-12s%s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -36,7 +36,8 @@ down: ## stops the stand and keeps its data
 
 # --- the checks
 
-check: documents java demo ## everything at once: documents, code, scenarios (needs JDK 21 and Docker)
+check: documents java demo ## what the pipeline runs: documents, code, scenarios, traceability (needs JDK 21 and Docker)
+	$(TOOLS) node tools/trace.ts --check
 
 documents: tools ## looks whether the models, the pictures, the tables and the links are in order
 	$(TOOLS) tsc -p tools
@@ -45,10 +46,14 @@ documents: tools ## looks whether the models, the pictures, the tables and the l
 	$(TOOLS) node tools/tables.ts --check
 	$(TOOLS) node tools/links.ts
 
+# From scratch, because trace.ts reads the reports, and a test that is gone must not go on proving anything.
 java: ## builds the service and runs its tests, with a real database in Docker
-	$(MVN) verify
+	$(MVN) clean verify
 
 # --- what the tools write into the documents
+
+trace: tools ## writes analysis/traceability.md from the last run of the tests and the scenarios
+	$(TOOLS) node tools/trace.ts
 
 tables: tools ## prints the decision tables of the engine into rules.md
 	$(TOOLS) node tools/tables.ts
