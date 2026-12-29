@@ -1,0 +1,41 @@
+@startuml components
+!include style.iuml
+skinparam componentStyle rectangle
+
+actor "Заявник" as applicant
+actor "Працівник агенції" as staff
+actor "Черговий" as duty
+
+node "Агенція" {
+  node "Контейнер service" {
+    component "API\n<size:10>openapi.yaml" as api
+    component "Заяви і рішення\n<size:10>правила, строки, доступ" as cases
+    component "Рушій процесу\n<size:10>to-be.bpmn, *.dmn" as engine
+    component "Запити до ЄДР" as edr
+    component "Cockpit\n<size:10>де зараз кожна заява" as cockpit
+  }
+  database "PostgreSQL 18" {
+    component "схема grants\n<size:10>заяви, рішення, історія" as grants
+    component "схема public\n<size:10>стан рушія" as public
+  }
+  node "Шлюз безпеки Трембіти\n<size:10>на стенді: контейнер registers" as gateway
+}
+cloud "Трембіта" as trembita
+node "Мін'юст" as ministry {
+  component "ЄДР" as registry
+}
+
+applicant --> api : HTTPS, JSON
+staff --> api : HTTPS, JSON
+duty --> cockpit : HTTPS
+api --> cases
+cases --> engine
+cockpit --> engine
+engine --> edr
+cases -left-> grants : SQL
+engine -left-> public : SQL
+grants -[hidden]down-> public
+edr --> gateway : SOAP
+gateway -right-> trembita : підпис, шифрування
+trembita -up-> registry
+@enduml

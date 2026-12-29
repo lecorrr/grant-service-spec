@@ -34,6 +34,7 @@
         <spotless.version>3.12.0</spotless.version>
         <palantir-java-format.version>2.103.0</palantir-java-format.version>
         <jacoco.version>0.8.16</jacoco.version>
+        <archunit.version>1.5.1</archunit.version>
         <pitest.version>1.31.1</pitest.version>
         <pitest-junit5.version>1.2.3</pitest-junit5.version>
         <!-- For Testcontainers. -->
@@ -62,6 +63,11 @@
                 <groupId>lab.grants</groupId>
                 <artifactId>registers</artifactId>
                 <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.tngtech.archunit</groupId>
+                <artifactId>archunit-junit5</artifactId>
+                <version>${archunit.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
