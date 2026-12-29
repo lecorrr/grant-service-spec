@@ -1,0 +1,710 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" id="to-be" targetNamespace="http://grant-service-spec/to-be">
+  <bpmn:collaboration id="collaboration">
+    <bpmn:participant id="applicant" name="Заявник (ОСББ)" />
+    <bpmn:participant id="registry" name="ЄДР через Трембіту" />
+    <bpmn:participant id="agency" name="Агенція енергостійкості житла" processRef="grant-application" />
+    <bpmn:messageFlow id="sends-application" name="заява" sourceRef="applicant" targetRef="application-submitted" />
+    <bpmn:messageFlow id="asks-registry" name="код ОСББ" sourceRef="check-registry" targetRef="registry" />
+    <bpmn:messageFlow id="registry-answers" name="стан, керівник" sourceRef="registry" targetRef="check-registry" />
+    <bpmn:messageFlow id="sends-correction" name="виправлення" sourceRef="applicant" targetRef="application-corrected" />
+    <bpmn:messageFlow id="tells-defects" name="недоліки і строк" sourceRef="notify-defects" targetRef="applicant" />
+    <bpmn:messageFlow id="asks-explanations" name="підстава відмови" sourceRef="invite-explanations" targetRef="applicant" />
+    <bpmn:messageFlow id="sends-explanations" name="пояснення" sourceRef="applicant" targetRef="explanations-received" />
+    <bpmn:messageFlow id="tells-decision" name="рішення" sourceRef="notify-decision" targetRef="applicant" />
+  </bpmn:collaboration>
+  <bpmn:process id="grant-application" name="Заява на кошти програми «Дім із запасом»" isExecutable="true" camunda:versionTag="0.1.0" camunda:historyTimeToLive="P1825D">
+    <bpmn:laneSet id="grant-application-lanes">
+      <bpmn:lane id="lane-system" name="Система">
+        <bpmn:flowNodeRef>application-submitted</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>register-application</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>check-registry</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>registry-unavailable</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>registry-retry-pause</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>compare-with-registry</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>calculate-grant</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>notify-defects</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>correction-or-expiry</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>application-corrected</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>correction-term-over</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>close-application</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>application-closed</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>invite-explanations</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>explanation-or-expiry</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>explanations-received</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>explanation-term-over</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>issue-decision</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>notify-decision</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>decision-kind</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>grant-approved</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>grant-refused</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="lane-specialist" name="Спеціаліст">
+        <bpmn:flowNodeRef>review-application</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>review-reminder-due</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>review-reminder-sent</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>review-outcome</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>already-heard</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="lane-head" name="Керівник">
+        <bpmn:flowNodeRef>confirm-decision</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>decision-reminder-due</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>decision-reminder-sent</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>decision-outcome</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="application-submitted" name="Заяву подано">
+      <bpmn:documentation>FR-01, FR-07. Сюди доходять лише повні заяви: усе інше відхиляє API.</bpmn:documentation>
+      <bpmn:outgoing>to-registration</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="message-application-submitted-event" messageRef="message-application-submitted" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="register-application" name="Зареєструвати заяву" camunda:delegateExpression="${registerApplication}">
+      <bpmn:documentation>FR-02, RULE-05. Номер, дата за Києвом, день рішення. У тій самій транзакції, що й подання.</bpmn:documentation>
+      <bpmn:incoming>to-registration</bpmn:incoming>
+      <bpmn:outgoing>to-registry</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="check-registry" name="Запитати ЄДР" camunda:type="external" camunda:topic="edr-check">
+      <bpmn:documentation>FR-03, FR-04, FR-16, NFR-03. Окремий виконавець бере завдання, питає реєстр поза транзакцією і повертає відповідь.</bpmn:documentation>
+      <bpmn:incoming>to-registry</bpmn:incoming>
+      <bpmn:incoming>to-retry</bpmn:incoming>
+      <bpmn:incoming>back-to-registry</bpmn:incoming>
+      <bpmn:outgoing>to-comparison</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent id="registry-unavailable" name="ЄДР не відповідає" attachedToRef="check-registry">
+      <bpmn:documentation>FR-05.</bpmn:documentation>
+      <bpmn:outgoing>to-pause</bpmn:outgoing>
+      <bpmn:errorEventDefinition id="registry-unavailable-event" errorRef="error-registry-unavailable" />
+    </bpmn:boundaryEvent>
+    <bpmn:intermediateCatchEvent id="registry-retry-pause" name="15 хвилин">
+      <bpmn:documentation>FR-05.</bpmn:documentation>
+      <bpmn:incoming>to-pause</bpmn:incoming>
+      <bpmn:outgoing>to-retry</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="registry-retry-pause-timer">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT15M</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:businessRuleTask id="compare-with-registry" name="Порівняти заяву з ЄДР" camunda:decisionRef="registry-findings">
+      <bpmn:documentation>FR-03, RULE-01, RULE-02, RULE-03.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:executionListener delegateExpression="${rememberFindings}" event="end" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>to-comparison</bpmn:incoming>
+      <bpmn:outgoing>to-calculation</bpmn:outgoing>
+    </bpmn:businessRuleTask>
+    <bpmn:businessRuleTask id="calculate-grant" name="Розрахувати суму" camunda:decisionRef="grant-amount">
+      <bpmn:documentation>FR-06, RULE-04.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:executionListener delegateExpression="${rememberAmount}" event="end" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>to-calculation</bpmn:incoming>
+      <bpmn:outgoing>to-review</bpmn:outgoing>
+    </bpmn:businessRuleTask>
+    <bpmn:userTask id="review-application" name="Розглянути заяву" camunda:candidateGroups="specialist" camunda:dueDate="${decideBy}">
+      <bpmn:documentation>FR-08. Висновок робить людина, навіть коли система має зауваження.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:taskListener delegateExpression="${caseReachedSpecialist}" event="create" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>to-review</bpmn:incoming>
+      <bpmn:incoming>explained-to-review</bpmn:incoming>
+      <bpmn:incoming>silent-to-review</bpmn:incoming>
+      <bpmn:incoming>returned</bpmn:incoming>
+      <bpmn:outgoing>to-review-outcome</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:boundaryEvent id="review-reminder-due" name="за 5 днів до строку" attachedToRef="review-application" cancelActivity="false">
+      <bpmn:documentation>FR-12, RULE-05.</bpmn:documentation>
+      <bpmn:outgoing>to-review-reminder</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="review-reminder-due-timer">
+        <bpmn:timeDate xsi:type="bpmn:tFormalExpression">${remindAt}</bpmn:timeDate>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:endEvent id="review-reminder-sent" name="Спеціалістові нагадали">
+      <bpmn:documentation>FR-12.</bpmn:documentation>
+      <bpmn:incoming>to-review-reminder</bpmn:incoming>
+      <bpmn:messageEventDefinition id="review-reminder-sent-event" messageRef="message-deadline-reminder" camunda:delegateExpression="${remindResponsible}" />
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="review-outcome" name="Який висновок?">
+      <bpmn:documentation>FR-08.</bpmn:documentation>
+      <bpmn:incoming>to-review-outcome</bpmn:incoming>
+      <bpmn:outgoing>has-defects</bpmn:outgoing>
+      <bpmn:outgoing>refuse</bpmn:outgoing>
+      <bpmn:outgoing>approve</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="already-heard" name="Заявника вже вислухано?">
+      <bpmn:documentation>FR-10.</bpmn:documentation>
+      <bpmn:incoming>refuse</bpmn:incoming>
+      <bpmn:outgoing>not-heard</bpmn:outgoing>
+      <bpmn:outgoing>heard</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="notify-defects" name="Повідомити про недоліки" camunda:delegateExpression="${notifyDefects}">
+      <bpmn:documentation>FR-09, RULE-05. Строк рішення зупиняється.</bpmn:documentation>
+      <bpmn:incoming>has-defects</bpmn:incoming>
+      <bpmn:outgoing>to-correction-wait</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:eventBasedGateway id="correction-or-expiry">
+      <bpmn:documentation>FR-09.</bpmn:documentation>
+      <bpmn:incoming>to-correction-wait</bpmn:incoming>
+      <bpmn:outgoing>if-corrected</bpmn:outgoing>
+      <bpmn:outgoing>if-not-corrected</bpmn:outgoing>
+    </bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="application-corrected" name="Заяву виправлено">
+      <bpmn:documentation>FR-09. Перевірка починається знову: змінитися могло що завгодно.</bpmn:documentation>
+      <bpmn:incoming>if-corrected</bpmn:incoming>
+      <bpmn:outgoing>back-to-registry</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="message-application-corrected-event" messageRef="message-application-corrected" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:intermediateCatchEvent id="correction-term-over" name="минуло 20 днів">
+      <bpmn:documentation>FR-09, RULE-05.</bpmn:documentation>
+      <bpmn:incoming>if-not-corrected</bpmn:incoming>
+      <bpmn:outgoing>to-closing</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="correction-term-over-timer">
+        <bpmn:timeDate xsi:type="bpmn:tFormalExpression">${correctionEndsAt}</bpmn:timeDate>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="close-application" name="Закрити заяву" camunda:delegateExpression="${closeApplication}">
+      <bpmn:documentation>FR-09.</bpmn:documentation>
+      <bpmn:incoming>to-closing</bpmn:incoming>
+      <bpmn:outgoing>to-closed</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="application-closed" name="Заяву закрито">
+      <bpmn:documentation>FR-09.</bpmn:documentation>
+      <bpmn:incoming>to-closed</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sendTask id="invite-explanations" name="Запросити пояснення" camunda:delegateExpression="${inviteExplanations}">
+      <bpmn:documentation>FR-10, RULE-05.</bpmn:documentation>
+      <bpmn:incoming>not-heard</bpmn:incoming>
+      <bpmn:outgoing>to-explanation-wait</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:eventBasedGateway id="explanation-or-expiry">
+      <bpmn:documentation>FR-10.</bpmn:documentation>
+      <bpmn:incoming>to-explanation-wait</bpmn:incoming>
+      <bpmn:outgoing>if-explained</bpmn:outgoing>
+      <bpmn:outgoing>if-not-explained</bpmn:outgoing>
+    </bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="explanations-received" name="Пояснення надійшли">
+      <bpmn:documentation>FR-10.</bpmn:documentation>
+      <bpmn:incoming>if-explained</bpmn:incoming>
+      <bpmn:outgoing>explained-to-review</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="message-explanations-received-event" messageRef="message-explanations-received" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:intermediateCatchEvent id="explanation-term-over" name="минуло 10 днів">
+      <bpmn:documentation>FR-10, RULE-05.</bpmn:documentation>
+      <bpmn:incoming>if-not-explained</bpmn:incoming>
+      <bpmn:outgoing>silent-to-review</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="explanation-term-over-timer">
+        <bpmn:timeDate xsi:type="bpmn:tFormalExpression">${explanationEndsAt}</bpmn:timeDate>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:userTask id="confirm-decision" name="Затвердити рішення" camunda:candidateGroups="head" camunda:dueDate="${decideBy}">
+      <bpmn:documentation>FR-11. Не той, хто розглядав заяву.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:taskListener delegateExpression="${caseReachedHead}" event="create" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>approve</bpmn:incoming>
+      <bpmn:incoming>heard</bpmn:incoming>
+      <bpmn:outgoing>to-decision-outcome</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:boundaryEvent id="decision-reminder-due" name="за 5 днів до строку" attachedToRef="confirm-decision" cancelActivity="false">
+      <bpmn:documentation>FR-12, RULE-05.</bpmn:documentation>
+      <bpmn:outgoing>to-decision-reminder</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="decision-reminder-due-timer">
+        <bpmn:timeDate xsi:type="bpmn:tFormalExpression">${remindAt}</bpmn:timeDate>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:endEvent id="decision-reminder-sent" name="Керівникові нагадали">
+      <bpmn:documentation>FR-12.</bpmn:documentation>
+      <bpmn:incoming>to-decision-reminder</bpmn:incoming>
+      <bpmn:messageEventDefinition id="decision-reminder-sent-event" messageRef="message-deadline-reminder" camunda:delegateExpression="${remindResponsible}" />
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="decision-outcome" name="Затверджено?">
+      <bpmn:documentation>FR-11.</bpmn:documentation>
+      <bpmn:incoming>to-decision-outcome</bpmn:incoming>
+      <bpmn:outgoing>returned</bpmn:outgoing>
+      <bpmn:outgoing>confirmed</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="issue-decision" name="Видати рішення" camunda:delegateExpression="${issueDecision}">
+      <bpmn:documentation>FR-13. Номер і дата, змінити вже не можна.</bpmn:documentation>
+      <bpmn:incoming>confirmed</bpmn:incoming>
+      <bpmn:outgoing>to-notification</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="notify-decision" name="Повідомити про рішення" camunda:delegateExpression="${notifyDecision}">
+      <bpmn:documentation>FR-14.</bpmn:documentation>
+      <bpmn:incoming>to-notification</bpmn:incoming>
+      <bpmn:outgoing>to-kind</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="decision-kind" name="Яке рішення?">
+      <bpmn:documentation>FR-13.</bpmn:documentation>
+      <bpmn:incoming>to-kind</bpmn:incoming>
+      <bpmn:outgoing>is-approved</bpmn:outgoing>
+      <bpmn:outgoing>is-refused</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="grant-approved" name="Кошти погоджено">
+      <bpmn:documentation>FR-13.</bpmn:documentation>
+      <bpmn:incoming>is-approved</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="grant-refused" name="У коштах відмовлено">
+      <bpmn:documentation>FR-13.</bpmn:documentation>
+      <bpmn:incoming>is-refused</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="to-registration" sourceRef="application-submitted" targetRef="register-application" />
+    <bpmn:sequenceFlow id="to-registry" sourceRef="register-application" targetRef="check-registry" />
+    <bpmn:sequenceFlow id="to-pause" sourceRef="registry-unavailable" targetRef="registry-retry-pause" />
+    <bpmn:sequenceFlow id="to-retry" sourceRef="registry-retry-pause" targetRef="check-registry" />
+    <bpmn:sequenceFlow id="to-comparison" sourceRef="check-registry" targetRef="compare-with-registry" />
+    <bpmn:sequenceFlow id="to-calculation" sourceRef="compare-with-registry" targetRef="calculate-grant" />
+    <bpmn:sequenceFlow id="to-review" sourceRef="calculate-grant" targetRef="review-application" />
+    <bpmn:sequenceFlow id="to-review-reminder" sourceRef="review-reminder-due" targetRef="review-reminder-sent" />
+    <bpmn:sequenceFlow id="to-review-outcome" sourceRef="review-application" targetRef="review-outcome" />
+    <bpmn:sequenceFlow id="has-defects" name="є недоліки" sourceRef="review-outcome" targetRef="notify-defects">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${reviewOutcome == 'SUSPEND'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="refuse" name="відмовити" sourceRef="review-outcome" targetRef="already-heard">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${reviewOutcome == 'REFUSE'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="approve" name="погодити" sourceRef="review-outcome" targetRef="confirm-decision">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${reviewOutcome == 'APPROVE'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="not-heard" name="ні" sourceRef="already-heard" targetRef="invite-explanations">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${not applicantHeard}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="heard" name="так" sourceRef="already-heard" targetRef="confirm-decision">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${applicantHeard}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="to-correction-wait" sourceRef="notify-defects" targetRef="correction-or-expiry" />
+    <bpmn:sequenceFlow id="if-corrected" sourceRef="correction-or-expiry" targetRef="application-corrected" />
+    <bpmn:sequenceFlow id="if-not-corrected" sourceRef="correction-or-expiry" targetRef="correction-term-over" />
+    <bpmn:sequenceFlow id="back-to-registry" sourceRef="application-corrected" targetRef="check-registry" />
+    <bpmn:sequenceFlow id="to-closing" sourceRef="correction-term-over" targetRef="close-application" />
+    <bpmn:sequenceFlow id="to-closed" sourceRef="close-application" targetRef="application-closed" />
+    <bpmn:sequenceFlow id="to-explanation-wait" sourceRef="invite-explanations" targetRef="explanation-or-expiry" />
+    <bpmn:sequenceFlow id="if-explained" sourceRef="explanation-or-expiry" targetRef="explanations-received" />
+    <bpmn:sequenceFlow id="if-not-explained" sourceRef="explanation-or-expiry" targetRef="explanation-term-over" />
+    <bpmn:sequenceFlow id="explained-to-review" sourceRef="explanations-received" targetRef="review-application" />
+    <bpmn:sequenceFlow id="silent-to-review" sourceRef="explanation-term-over" targetRef="review-application" />
+    <bpmn:sequenceFlow id="to-decision-outcome" sourceRef="confirm-decision" targetRef="decision-outcome" />
+    <bpmn:sequenceFlow id="to-decision-reminder" sourceRef="decision-reminder-due" targetRef="decision-reminder-sent" />
+    <bpmn:sequenceFlow id="returned" name="повернути на розгляд" sourceRef="decision-outcome" targetRef="review-application">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${not decisionConfirmed}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="confirmed" name="так" sourceRef="decision-outcome" targetRef="issue-decision">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${decisionConfirmed}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="to-notification" sourceRef="issue-decision" targetRef="notify-decision" />
+    <bpmn:sequenceFlow id="to-kind" sourceRef="notify-decision" targetRef="decision-kind" />
+    <bpmn:sequenceFlow id="is-approved" name="кошти" sourceRef="decision-kind" targetRef="grant-approved">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${reviewOutcome == 'APPROVE'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="is-refused" name="відмова" sourceRef="decision-kind" targetRef="grant-refused">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${reviewOutcome == 'REFUSE'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+  </bpmn:process>
+  <bpmn:message id="message-application-submitted" name="application-submitted" />
+  <bpmn:message id="message-application-corrected" name="application-corrected" />
+  <bpmn:message id="message-explanations-received" name="explanations-received" />
+  <bpmn:message id="message-deadline-reminder" name="deadline-reminder" />
+  <bpmn:error id="error-registry-unavailable" name="ЄДР не відповідає" errorCode="REGISTRY_UNAVAILABLE" />
+  <bpmndi:BPMNDiagram id="diagram">
+    <bpmndi:BPMNPlane id="plane" bpmnElement="collaboration">
+      <bpmndi:BPMNShape id="applicant-shape" bpmnElement="applicant" isHorizontal="true">
+        <dc:Bounds x="160" y="80" width="2000" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="registry-shape" bpmnElement="registry" isHorizontal="true">
+        <dc:Bounds x="420" y="180" width="200" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="agency-shape" bpmnElement="agency" isHorizontal="true">
+        <dc:Bounds x="160" y="290" width="2000" height="950" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="lane-system-shape" bpmnElement="lane-system" isHorizontal="true">
+        <dc:Bounds x="190" y="290" width="1970" height="550" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="lane-specialist-shape" bpmnElement="lane-specialist" isHorizontal="true">
+        <dc:Bounds x="190" y="840" width="1970" height="160" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="lane-head-shape" bpmnElement="lane-head" isHorizontal="true">
+        <dc:Bounds x="190" y="1000" width="1970" height="240" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="application-submitted-shape" bpmnElement="application-submitted">
+        <dc:Bounds x="232" y="642" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="205" y="685" width="90" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="register-application-shape" bpmnElement="register-application">
+        <dc:Bounds x="330" y="620" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="check-registry-shape" bpmnElement="check-registry">
+        <dc:Bounds x="500" y="620" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="registry-retry-pause-shape" bpmnElement="registry-retry-pause">
+        <dc:Bounds x="507" y="767" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="490" y="807" width="70" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="compare-with-registry-shape" bpmnElement="compare-with-registry">
+        <dc:Bounds x="670" y="620" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="calculate-grant-shape" bpmnElement="calculate-grant">
+        <dc:Bounds x="830" y="620" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="review-application-shape" bpmnElement="review-application" color:background-color="#BBDEFB" color:border-color="#0D4372">
+        <dc:Bounds x="960" y="880" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="review-reminder-sent-shape" bpmnElement="review-reminder-sent">
+        <dc:Bounds x="802" y="898" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="784" y="938" width="72" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="review-outcome-shape" bpmnElement="review-outcome" isMarkerVisible="true">
+        <dc:Bounds x="1125" y="895" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1166" y="888" width="80" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="already-heard-shape" bpmnElement="already-heard" isMarkerVisible="true">
+        <dc:Bounds x="1245" y="895" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1286" y="882" width="80" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="notify-defects-shape" bpmnElement="notify-defects">
+        <dc:Bounds x="1100" y="330" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="correction-or-expiry-shape" bpmnElement="correction-or-expiry">
+        <dc:Bounds x="1005" y="345" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="application-corrected-shape" bpmnElement="application-corrected">
+        <dc:Bounds x="912" y="317" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="942" y="299" width="90" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="correction-term-over-shape" bpmnElement="correction-term-over">
+        <dc:Bounds x="912" y="407" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="885" y="447" width="90" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="close-application-shape" bpmnElement="close-application">
+        <dc:Bounds x="750" y="385" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="application-closed-shape" bpmnElement="application-closed" color:background-color="#FFCDD2" color:border-color="#831311">
+        <dc:Bounds x="672" y="407" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="645" y="447" width="90" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="invite-explanations-shape" bpmnElement="invite-explanations">
+        <dc:Bounds x="1220" y="490" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="explanation-or-expiry-shape" bpmnElement="explanation-or-expiry">
+        <dc:Bounds x="1355" y="505" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="explanations-received-shape" bpmnElement="explanations-received">
+        <dc:Bounds x="1462" y="467" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1400" y="452" width="60" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="explanation-term-over-shape" bpmnElement="explanation-term-over">
+        <dc:Bounds x="1462" y="567" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1435" y="607" width="90" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="confirm-decision-shape" bpmnElement="confirm-decision" color:background-color="#BBDEFB" color:border-color="#0D4372">
+        <dc:Bounds x="1350" y="1040" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="decision-reminder-sent-shape" bpmnElement="decision-reminder-sent">
+        <dc:Bounds x="1252" y="1147" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1178" y="1152" width="68" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="decision-outcome-shape" bpmnElement="decision-outcome" isMarkerVisible="true">
+        <dc:Bounds x="1515" y="1055" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1495" y="1036" width="90" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="issue-decision-shape" bpmnElement="issue-decision">
+        <dc:Bounds x="1630" y="620" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="notify-decision-shape" bpmnElement="notify-decision">
+        <dc:Bounds x="1790" y="620" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="decision-kind-shape" bpmnElement="decision-kind" isMarkerVisible="true">
+        <dc:Bounds x="1945" y="635" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1890" y="692" width="76" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="grant-approved-shape" bpmnElement="grant-approved" color:background-color="#C8E6C9" color:border-color="#205022">
+        <dc:Bounds x="2062" y="592" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2030" y="632" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="grant-refused-shape" bpmnElement="grant-refused" color:background-color="#FFCDD2" color:border-color="#831311">
+        <dc:Bounds x="2062" y="702" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2020" y="742" width="120" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="registry-unavailable-shape" bpmnElement="registry-unavailable">
+        <dc:Bounds x="562" y="682" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="604" y="712" width="57" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="review-reminder-due-shape" bpmnElement="review-reminder-due">
+        <dc:Bounds x="942" y="898" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="872" y="938" width="78" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="decision-reminder-due-shape" bpmnElement="decision-reminder-due">
+        <dc:Bounds x="1402" y="1102" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1444" y="1130" width="80" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="to-registration-edge" bpmnElement="to-registration">
+        <di:waypoint x="268" y="660" />
+        <di:waypoint x="330" y="660" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to-registry-edge" bpmnElement="to-registry">
+        <di:waypoint x="430" y="660" />
+        <di:waypoint x="500" y="660" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to-pause-edge" bpmnElement="to-pause">
+        <di:waypoint x="580" y="718" />
+        <di:waypoint x="580" y="785" />
+        <di:waypoint x="543" y="785" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to-retry-edge" bpmnElement="to-retry">
+        <di:waypoint x="525" y="767" />
+        <di:waypoint x="525" y="700" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to-comparison-edge" bpmnElement="to-comparison">
+        <di:waypoint x="600" y="660" />
+        <di:waypoint x="670" y="660" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to-calculation-edge" bpmnElement="to-calculation">
+        <di:waypoint x="770" y="660" />
+        <di:waypoint x="830" y="660" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to-review-edge" bpmnElement="to-review">
+        <di:waypoint x="930" y="660" />
+        <di:waypoint x="990" y="660" />
+        <di:waypoint x="990" y="880" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to-review-reminder-edge" bpmnElement="to-review-reminder">
+        <di:waypoint x="942" y="916" />
+        <di:waypoint x="838" y="916" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to-review-outcome-edge" bpmnElement="to-review-outcome">
+        <di:waypoint x="1060" y="920" />
+        <di:waypoint x="1125" y="920" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="has-defects-edge" bpmnElement="has-defects">
+        <di:waypoint x="1150" y="895" />
+        <di:waypoint x="1150" y="410" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1155" y="803" width="55" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="refuse-edge" bpmnElement="refuse">
+        <di:waypoint x="1175" y="920" />
+        <di:waypoint x="1245" y="920" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1176" y="926" width="68" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="approve-edge" bpmnElement="approve">
+        <di:waypoint x="1150" y="945" />
+        <di:waypoint x="1150" y="1080" />
+        <di:waypoint x="1350" y="1080" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1155" y="1010" width="48" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="not-heard-edge" bpmnElement="not-heard">
+        <di:waypoint x="1270" y="895" />
+        <di:waypoint x="1270" y="570" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1275" y="803" width="11" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="heard-edge" bpmnElement="heard">
+        <di:waypoint x="1295" y="920" />
+        <di:waypoint x="1420" y="920" />
+        <di:waypoint x="1420" y="1040" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1330" y="926" width="17" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to-correction-wait-edge" bpmnElement="to-correction-wait">
+        <di:waypoint x="1100" y="370" />
+        <di:waypoint x="1055" y="370" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="if-corrected-edge" bpmnElement="if-corrected">
+        <di:waypoint x="1030" y="345" />
+        <di:waypoint x="1030" y="335" />
+        <di:waypoint x="948" y="335" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="if-not-corrected-edge" bpmnElement="if-not-corrected">
+        <di:waypoint x="1030" y="395" />
+        <di:waypoint x="1030" y="425" />
+        <di:waypoint x="948" y="425" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="back-to-registry-edge" bpmnElement="back-to-registry">
+        <di:waypoint x="912" y="335" />
+        <di:waypoint x="585" y="335" />
+        <di:waypoint x="585" y="620" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to-closing-edge" bpmnElement="to-closing">
+        <di:waypoint x="912" y="425" />
+        <di:waypoint x="850" y="425" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to-closed-edge" bpmnElement="to-closed">
+        <di:waypoint x="750" y="425" />
+        <di:waypoint x="708" y="425" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to-explanation-wait-edge" bpmnElement="to-explanation-wait">
+        <di:waypoint x="1320" y="530" />
+        <di:waypoint x="1355" y="530" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="if-explained-edge" bpmnElement="if-explained">
+        <di:waypoint x="1380" y="505" />
+        <di:waypoint x="1380" y="485" />
+        <di:waypoint x="1462" y="485" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="if-not-explained-edge" bpmnElement="if-not-explained">
+        <di:waypoint x="1380" y="555" />
+        <di:waypoint x="1380" y="585" />
+        <di:waypoint x="1462" y="585" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="explained-to-review-edge" bpmnElement="explained-to-review">
+        <di:waypoint x="1498" y="485" />
+        <di:waypoint x="1550" y="485" />
+        <di:waypoint x="1550" y="740" />
+        <di:waypoint x="1030" y="740" />
+        <di:waypoint x="1030" y="880" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="silent-to-review-edge" bpmnElement="silent-to-review">
+        <di:waypoint x="1498" y="585" />
+        <di:waypoint x="1550" y="585" />
+        <di:waypoint x="1550" y="740" />
+        <di:waypoint x="1030" y="740" />
+        <di:waypoint x="1030" y="880" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to-decision-outcome-edge" bpmnElement="to-decision-outcome">
+        <di:waypoint x="1450" y="1080" />
+        <di:waypoint x="1515" y="1080" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to-decision-reminder-edge" bpmnElement="to-decision-reminder">
+        <di:waypoint x="1420" y="1138" />
+        <di:waypoint x="1420" y="1165" />
+        <di:waypoint x="1288" y="1165" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="returned-edge" bpmnElement="returned">
+        <di:waypoint x="1540" y="1105" />
+        <di:waypoint x="1540" y="1215" />
+        <di:waypoint x="1010" y="1215" />
+        <di:waypoint x="1010" y="960" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1390" y="1196" width="140" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="confirmed-edge" bpmnElement="confirmed">
+        <di:waypoint x="1565" y="1080" />
+        <di:waypoint x="1680" y="1080" />
+        <di:waypoint x="1680" y="700" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1600" y="1062" width="17" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to-notification-edge" bpmnElement="to-notification">
+        <di:waypoint x="1730" y="660" />
+        <di:waypoint x="1790" y="660" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to-kind-edge" bpmnElement="to-kind">
+        <di:waypoint x="1890" y="660" />
+        <di:waypoint x="1945" y="660" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="is-approved-edge" bpmnElement="is-approved">
+        <di:waypoint x="1970" y="635" />
+        <di:waypoint x="1970" y="610" />
+        <di:waypoint x="2062" y="610" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2000" y="592" width="32" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="is-refused-edge" bpmnElement="is-refused">
+        <di:waypoint x="1970" y="685" />
+        <di:waypoint x="1970" y="720" />
+        <di:waypoint x="2062" y="720" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1985" y="726" width="60" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sends-application-edge" bpmnElement="sends-application">
+        <di:waypoint x="250" y="140" />
+        <di:waypoint x="250" y="642" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="256" y="248" width="30" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="asks-registry-edge" bpmnElement="asks-registry">
+        <di:waypoint x="515" y="620" />
+        <di:waypoint x="515" y="240" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="436" y="262" width="74" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="registry-answers-edge" bpmnElement="registry-answers">
+        <di:waypoint x="550" y="240" />
+        <di:waypoint x="550" y="620" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="556" y="262" width="90" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sends-correction-edge" bpmnElement="sends-correction">
+        <di:waypoint x="930" y="140" />
+        <di:waypoint x="930" y="317" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="834" y="248" width="90" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="tells-defects-edge" bpmnElement="tells-defects">
+        <di:waypoint x="1150" y="330" />
+        <di:waypoint x="1150" y="140" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1156" y="248" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="asks-explanations-edge" bpmnElement="asks-explanations">
+        <di:waypoint x="1270" y="490" />
+        <di:waypoint x="1270" y="140" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1276" y="248" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sends-explanations-edge" bpmnElement="sends-explanations">
+        <di:waypoint x="1480" y="140" />
+        <di:waypoint x="1480" y="467" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1486" y="248" width="54" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="tells-decision-edge" bpmnElement="tells-decision">
+        <di:waypoint x="1840" y="620" />
+        <di:waypoint x="1840" y="140" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1846" y="248" width="42" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
