@@ -25,6 +25,8 @@ class HearingIT extends FullService {
         assertThat(card.path("next").path("actor").asString()).isEqualTo("APPLICANT");
         assertThat(card.path("next").path("by").asString()).isEqualTo(explainBy);
         assertThat(card.path("messages").path(0).path("actBy").asString()).isEqualTo(explainBy);
+        assertThat(card.path("messages").path(0).path("text").asString())
+                .contains("Якщо їх не буде, агенція вирішить за тим, що вже є у справі.");
         refused(
                 client.post(filed.path() + "/decisions", client.staff("verbytskyi"), Samples.CONFIRM),
                 409,
@@ -70,7 +72,8 @@ class HearingIT extends FullService {
 
         review(filed, Samples.refuse("NOT_ACTIVE"));
         assertThat(card(filed).path("decideBy").asString()).isEqualTo(extended.toString());
-        assertThat(card(filed).path("messages").path(0).path("text").asString()).contains("Рішення буде не пізніше");
+        assertThat(card(filed).path("messages").path(0).path("text").asString())
+                .contains("Рішення буде не пізніше", "строк подовжено");
         accepted(client.post(filed.path() + "/explanations", filed.token(), EXPLANATION));
 
         review(filed, Samples.refuse("EQUIPMENT_NOT_ELIGIBLE"));

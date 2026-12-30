@@ -18,7 +18,7 @@ public final class Wording {
     static final String APPLICANT = "заявник";
     static final String SYSTEM = "система";
 
-    /** Without it the term for a complaint never begins (the law on administrative procedure, article 80). */
+    /** Without it no complaint is ever too late (the law on administrative procedure, article 80). */
     public static final String HOW_TO_APPEAL = "Якщо ви не згодні, можете протягом 30 календарних днів подати скаргу до"
             + " комісії агенції з розгляду скарг або протягом шести місяців звернутися до адміністративного суду.";
 
@@ -72,10 +72,13 @@ public final class Wording {
                 %s""".formatted(number, list, day(correctBy), HOW_TO_APPEAL);
     }
 
+    /** Articles 17 and 34 want both: what silence means, and why the term is longer now. */
     static String invitation(String number, Ground ground, LocalDate explainBy, LocalDate decideBy) {
         return """
                 За заявою %s агенція має намір відмовити. Підстава: %s
-                Якщо ви не згодні або хочете щось додати, надішліть пояснення до %s включно. Рішення буде не пізніше %s.""".formatted(number, ground.text(), day(explainBy), day(decideBy));
+                Якщо ви не згодні або хочете щось додати, надішліть пояснення до %s включно. Якщо їх не буде, агенція \
+                вирішить за тим, що вже є у справі. Рішення буде не пізніше %s: строк подовжено, щоб ви встигли \
+                пояснити.""".formatted(number, ground.text(), day(explainBy), day(decideBy));
     }
 
     static String decision(String number, Decision decision) {
