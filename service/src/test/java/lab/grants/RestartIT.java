@@ -7,7 +7,6 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.ServerSocket;
 import java.net.http.HttpRequest.BodyPublishers;
-import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -25,19 +24,15 @@ import lab.registers.Subject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.JsonNode;
 
-/** Runs the service as a process of its own, with a database of its own, to kill it like one. */
+/** Kills the service while it works, on a database of its own. */
 class RestartIT {
-    @TempDir
-    Path logs;
-
-    private final List<Process> started = new ArrayList<>();
+    private final List<OwnProcess> started = new ArrayList<>();
 
     @AfterEach
     void stopEverything() {
-        started.forEach(Process::destroyForcibly);
+        started.forEach(OwnProcess::close);
         FullService.REGISTERS.set(Mode.UP);
     }
 
@@ -56,12 +51,12 @@ class RestartIT {
         String key = UUID.randomUUID().toString();
         JsonNode application = Samples.application(Kyiv.dayOf(Instant.now()));
 
-        Process first = start(database, port, client);
+        OwnProcess first = start(database, port, client);
         Client.Answer answer = client.submit(client.association(association.code()), key, application);
         assertThat(answer.status()).as(answer.response().body()).isEqualTo(201);
         JsonNode receipt = answer.json();
         await().until(() -> questionsIn(database) == 1 && FullService.REGISTERS.requests() > questions);
-        first.destroyForcibly().waitFor();
+        first.close();
 
         FullService.REGISTERS.set(Mode.UP);
         start(database, port, client);
@@ -85,22 +80,13 @@ class RestartIT {
         assertThat(FullService.texts(history, "actor")).containsExactly("заявник", "система");
     }
 
-    private Process start(String database, int port, Client client) throws IOException {
+    private OwnProcess start(String database, int port, Client client) {
         Map<String, String> settings = new HashMap<>(FullService.serviceSettings(database));
         settings.put("server.port", Integer.toString(port));
         settings.put("spring.profiles.active", "stand");
         // Long enough to be killed in the meantime.
         settings.put("grants.edr.answer-timeout", "60s");
-        List<String> command = new ArrayList<>(List.of(
-                Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-                "-cp",
-                System.getProperty("java.class.path"),
-                GrantServiceApplication.class.getName()));
-        settings.forEach((name, value) -> command.add("--" + name + "=" + value));
-        Process service = new ProcessBuilder(command)
-                .redirectErrorStream(true)
-                .redirectOutput(logs.resolve(started.size() + ".log").toFile())
-                .start();
+        OwnProcess service = OwnProcess.start(GrantServiceApplication.class, settings);
         started.add(service);
         await().atMost(Duration.ofMinutes(1))
                 .failFast("The service has stopped", () -> !service.isAlive())

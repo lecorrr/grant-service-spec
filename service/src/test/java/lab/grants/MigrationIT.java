@@ -1,15 +1,15 @@
 package lab.grants;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.HashMap;
+import java.util.Map;
 import org.flywaydb.core.api.exception.FlywayValidateException;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.builder.SpringApplicationBuilder;
 
 class MigrationIT {
     private static final String WHAT_IT_MADE = """
@@ -38,15 +38,15 @@ class MigrationIT {
     @Test
     void serviceDoesNotStartOnADatabaseOfAnEarlierVersion() throws SQLException {
         String database = FullService.emptyDatabase("of_an_earlier_version");
-        FullService.migrate(database, FullService.OBSERVER_PASSWORD, "--spring.flyway.target=1");
-        String[] settings = FullService.serviceSettings(database).entrySet().stream()
-                .map(setting -> "--" + setting.getKey() + "=" + setting.getValue())
-                .toArray(String[]::new);
+        FullService.migrate(database, FullService.OBSERVER_PASSWORD, Map.of("spring.flyway.target", "1"));
+        Map<String, String> settings = new HashMap<>(FullService.serviceSettings(database));
+        settings.put("server.port", "0");
+        settings.put("spring.profiles.active", "stand");
 
-        assertThatThrownBy(() -> new SpringApplicationBuilder(GrantServiceApplication.class)
-                        .profiles("stand")
-                        .run(settings))
-                .hasRootCauseInstanceOf(FlywayValidateException.class);
+        try (OwnProcess service = OwnProcess.start(GrantServiceApplication.class, settings)) {
+            assertThat(service.exitValue()).isEqualTo(1);
+            assertThat(service.log()).contains(FlywayValidateException.class.getName());
+        }
     }
 
     private static String read(String database, String query) throws SQLException {

@@ -11,9 +11,9 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Stream;
 import lab.grants.rules.Kyiv;
 import lab.grants.stand.StandClock;
 import lab.registers.Mode;
@@ -93,12 +93,18 @@ abstract class FullService {
                 "100ms");
     }
 
-    static void migrate(String database, String observerPassword, String... more) {
-        Stream<String> settings = Stream.of(
-                "--GRANTS_DB=" + database,
-                "--GRANTS_DB_OWNER_PASSWORD=" + OWNER_PASSWORD,
-                "--COCKPIT_PASSWORD=" + observerPassword);
-        Migration.main(Stream.concat(settings, Stream.of(more)).toArray(String[]::new));
+    static void migrate(String database, String observerPassword) {
+        migrate(database, observerPassword, Map.of());
+    }
+
+    static void migrate(String database, String observerPassword, Map<String, String> more) {
+        Map<String, String> settings = new HashMap<>(more);
+        settings.put("GRANTS_DB", database);
+        settings.put("GRANTS_DB_OWNER_PASSWORD", OWNER_PASSWORD);
+        settings.put("COCKPIT_PASSWORD", observerPassword);
+        try (OwnProcess migration = OwnProcess.start(Migration.class, settings)) {
+            assertThat(migration.exitValue()).as(migration::log).isZero();
+        }
     }
 
     /** For whatever the service itself has no right to do. */
