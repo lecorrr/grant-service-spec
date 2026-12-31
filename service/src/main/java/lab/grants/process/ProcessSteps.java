@@ -31,10 +31,7 @@ class ProcessSteps {
             NewApplication submitted = (NewApplication) execution.getVariable(Vars.NEW_APPLICATION);
             Application application = steps.register(submitted);
             execution.setProcessBusinessKey(application.number());
-            execution.setVariables(Vars.of(
-                    application,
-                    submitted.submission().building().floors(),
-                    submitted.submission().price()));
+            execution.setVariables(Vars.of(application, submitted.submission()));
         };
     }
 

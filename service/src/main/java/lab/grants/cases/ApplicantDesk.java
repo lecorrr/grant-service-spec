@@ -91,7 +91,7 @@ public class ApplicantDesk {
         applications.move(application, ApplicationStatus.REGISTERED);
         log.add(id, now, Wording.APPLICANT, Wording.History.corrected(suspendedOn, today, decideBy));
         Application corrected = applications.get(id);
-        process.corrected(corrected, submission.building().floors(), submission.price());
+        process.corrected(corrected, submission);
         return corrected;
     }
 

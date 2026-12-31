@@ -5,9 +5,9 @@ import java.time.LocalDate;
 import java.util.Date;
 import java.util.UUID;
 import lab.grants.cases.Application;
+import lab.grants.cases.Submission;
 import lab.grants.rules.Deadlines;
 import lab.grants.rules.Kyiv;
-import lab.grants.rules.Money;
 import org.operaton.bpm.engine.delegate.VariableScope;
 import org.operaton.bpm.engine.variable.VariableMap;
 import org.operaton.bpm.engine.variable.Variables;
@@ -40,11 +40,11 @@ final class Vars {
     private Vars() {}
 
     /** What the decision tables need, and the days for the timers. */
-    static VariableMap of(Application application, int floors, Money price) {
+    static VariableMap of(Application application, Submission submission) {
         return deadlines(application.decideBy())
                 .putValue(APPLICATION_ID, application.id().toString())
-                .putValue(FLOORS, floors)
-                .putValue(PRICE_KOPECKS, price.kopecks());
+                .putValue(FLOORS, submission.building().floors())
+                .putValue(PRICE_KOPECKS, submission.price().kopecks());
     }
 
     static VariableMap deadlines(LocalDate decideBy) {

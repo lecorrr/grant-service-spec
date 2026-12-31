@@ -1,0 +1,89 @@
+package lab.grants.process;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Consumer;
+import org.operaton.bpm.engine.ExternalTaskService;
+import org.operaton.bpm.engine.externaltask.LockedExternalTask;
+import org.operaton.bpm.engine.variable.VariableMap;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * The applications that wait at one step for somebody outside. A task belongs to this worker while it is locked. If the
+ * service dies with a question on the way, the lock runs out and the question is asked again.
+ */
+final class ExternalTaskQueue {
+    private static final Logger LOG = LoggerFactory.getLogger(ExternalTaskQueue.class);
+    /** For what is written to the database before and after the question. */
+    private static final Duration RESERVE = Duration.ofSeconds(10);
+
+    private static final int ATTEMPTS = 3;
+    private static final Duration BETWEEN_ATTEMPTS = Duration.ofMinutes(1);
+
+    private final String worker = "worker-" + UUID.randomUUID();
+    private final ExternalTaskService tasks;
+    private final String topic;
+    private final Duration lock;
+
+    /** @param longestWait for the answer from outside */
+    ExternalTaskQueue(ExternalTaskService tasks, String topic, Duration longestWait) {
+        this.tasks = tasks;
+        this.topic = topic;
+        this.lock = longestWait.plus(RESERVE);
+    }
+
+    /** One application at this step. */
+    final class Waiting {
+        private final LockedExternalTask task;
+
+        private Waiting(LockedExternalTask task) {
+            this.task = task;
+        }
+
+        UUID applicationId() {
+            return UUID.fromString((String) task.getVariables().get(Vars.APPLICATION_ID));
+        }
+
+        void goOn(VariableMap answer) {
+            tasks.complete(task.getId(), worker, answer);
+        }
+
+        /** The error leads to the pause that the process has drawn for it. */
+        void goOnWithError(String code) {
+            tasks.handleBpmnError(task.getId(), worker, code);
+        }
+    }
+
+    /** One after the other, until nobody waits. */
+    void forEach(Consumer<Waiting> work) {
+        List<LockedExternalTask> next = fetch();
+        while (!next.isEmpty()) {
+            next.forEach(task -> attempt(work, task));
+            next = fetch();
+        }
+    }
+
+    private List<LockedExternalTask> fetch() {
+        return tasks.fetchAndLock(1, worker)
+                .topic(topic, lock.toMillis())
+                .variables(Vars.APPLICATION_ID)
+                .execute();
+    }
+
+    private void attempt(Consumer<Waiting> work, LockedExternalTask task) {
+        try {
+            work.accept(new Waiting(task));
+        } catch (RuntimeException e) {
+            giveBack(task, e);
+        }
+    }
+
+    /** One application that breaks the worker must not stop the others. After the last attempt it waits for a new start. */
+    private void giveBack(LockedExternalTask task, RuntimeException e) {
+        int left = (task.getRetries() == null ? ATTEMPTS : task.getRetries()) - 1;
+        LOG.error("The step {} of {} failed, attempts left: {}", topic, task.getBusinessKey(), left, e);
+        tasks.handleFailure(task.getId(), worker, e.getClass().getSimpleName(), left, BETWEEN_ATTEMPTS.toMillis());
+    }
+}

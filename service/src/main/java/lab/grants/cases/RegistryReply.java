@@ -5,9 +5,12 @@ import lab.grants.rules.PersonName;
 
 /** What came of asking the state register about an association. */
 public sealed interface RegistryReply {
+    /** The register has said something. */
+    sealed interface Answer extends RegistryReply {}
+
     /** The heads are those who may act for the association; signatories are left out. */
     record Found(String name, int state, String stateText, String legalFormCode, String legalFormName, List<Head> heads)
-            implements RegistryReply {
+            implements Answer {
         public Found {
             heads = List.copyOf(heads);
         }
@@ -18,7 +21,7 @@ public sealed interface RegistryReply {
     }
 
     /** The register answered, and it does not know the code. */
-    record NotFound() implements RegistryReply {}
+    record NotFound() implements Answer {}
 
     /** No answer, a refusal, or an answer nobody can read. It says nothing about the association. */
     record Unavailable() implements RegistryReply {}

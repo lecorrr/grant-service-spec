@@ -17,7 +17,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 class RegistryCheckStore {
-    private record Answered(UUID checkId, Instant at, RegistryReply reply) {}
+    private record Answered(UUID checkId, Instant at, RegistryReply.Answer reply) {}
 
     private final JdbcClient db;
 
@@ -154,7 +154,7 @@ class RegistryCheckStore {
         }
     }
 
-    private static RegistryReply withoutHeads(ResultSet row) throws SQLException {
+    private static RegistryReply.Answer withoutHeads(ResultSet row) throws SQLException {
         if (row.getString("outcome").equals("NOT_FOUND")) {
             return new NotFound();
         }
@@ -167,7 +167,7 @@ class RegistryCheckStore {
                 List.of());
     }
 
-    private RegistryReply withHeads(Answered answered) {
+    private RegistryReply.Answer withHeads(Answered answered) {
         if (!(answered.reply() instanceof Found found)) {
             return answered.reply();
         }

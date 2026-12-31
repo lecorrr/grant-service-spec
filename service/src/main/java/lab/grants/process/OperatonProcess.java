@@ -5,7 +5,7 @@ import lab.grants.cases.ApplicationProcess;
 import lab.grants.cases.NewApplication;
 import lab.grants.cases.Review;
 import lab.grants.cases.Staff;
-import lab.grants.rules.Money;
+import lab.grants.cases.Submission;
 import org.operaton.bpm.engine.RuntimeService;
 import org.operaton.bpm.engine.TaskService;
 import org.operaton.bpm.engine.runtime.MessageCorrelationBuilder;
@@ -36,9 +36,9 @@ class OperatonProcess implements ApplicationProcess {
     }
 
     @Override
-    public void corrected(Application application, int floors, Money price) {
+    public void corrected(Application application, Submission submission) {
         message("application-corrected", application)
-                .setVariables(Vars.of(application, floors, price))
+                .setVariables(Vars.of(application, submission))
                 .correlate();
     }
 

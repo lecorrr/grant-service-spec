@@ -248,7 +248,6 @@ final class Contract {
                                 .map(head -> head.lastName() + " " + head.firstMiddleName())
                                 .toList());
             case RegistryReply.NotFound notFound -> new RegistryAnswer(answeredAt, false);
-            case RegistryReply.Unavailable unavailable -> throw new IllegalStateException("not an answer");
         };
     }
 
