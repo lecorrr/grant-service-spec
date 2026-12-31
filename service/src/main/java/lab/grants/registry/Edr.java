@@ -1,34 +1,20 @@
 package lab.grants.registry;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
-import java.net.http.HttpResponse.BodyHandlers;
 import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.FutureTask;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import lab.grants.cases.CompanyRegistry;
 import lab.grants.cases.RegistryReply;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-/**
- * Two questions, one after the other: which subject has the code, and what is known about this subject. It is used by
- * one thread, so the limit of the register's owner is a pause between two questions.
- */
+/** Two questions, one after the other: which subject has the code, and what is known about this subject. */
 @Component
 class Edr implements CompanyRegistry {
     private static final Logger LOG = LoggerFactory.getLogger(Edr.class);
-    /** The longest answer that makes sense: thousands of founders. */
-    private static final int LONGEST_ANSWER = 5 * 1024 * 1024;
-
     private static final int QUESTIONS = 2;
 
     private interface Question {
@@ -41,19 +27,17 @@ class Edr implements CompanyRegistry {
 
     private final EdrProperties properties;
     private final EdrMessages messages;
-    private final HttpClient http;
-    private long lastQuestion;
+    private final Gateway gateway;
 
     Edr(EdrProperties properties) {
         this.properties = properties;
         this.messages = new EdrMessages(properties);
-        this.http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();
-        this.lastQuestion = System.nanoTime() - properties.interval().toNanos();
+        this.gateway = new Gateway(properties.answerTimeout(), properties.interval());
     }
 
     @Override
     public Duration longestWait() {
-        return properties.interval().plus(properties.answerTimeout()).multipliedBy(QUESTIONS);
+        return gateway.longestWait().multipliedBy(QUESTIONS);
     }
 
     @Override
@@ -78,7 +62,7 @@ class Edr implements CompanyRegistry {
     }
 
     private <T> T ask(String operation, Question question, Reader<T> reader, RequestLog log) throws NoAnswer {
-        waitForTurn();
+        gateway.waitForTurn();
         UUID messageId = log.asking(operation);
         try {
             T answer = reader.read(send(question.withId(messageId)), messageId);
@@ -91,56 +75,13 @@ class Edr implements CompanyRegistry {
         }
     }
 
-    private void waitForTurn() {
-        long early = properties.interval().toNanos() - (System.nanoTime() - lastQuestion);
-        try {
-            TimeUnit.NANOSECONDS.sleep(early);
-        } catch (InterruptedException e) {
-            throw stopped(e);
-        }
-        lastQuestion = System.nanoTime();
-    }
-
-    /** HttpRequest has a timeout as well, but it ends when the headers have come. A body can take forever. */
-    private byte[] send(String message) throws NoAnswer {
-        FutureTask<byte[]> exchange = new FutureTask<>(() -> exchange(message));
-        Thread.ofVirtual().name("edr").start(exchange);
-        try {
-            return exchange.get(properties.answerTimeout().toNanos(), TimeUnit.NANOSECONDS);
-        } catch (TimeoutException e) {
-            throw new NoAnswer("no answer in time");
-        } catch (ExecutionException e) {
-            throw new NoAnswer(e.getCause() instanceof AnswerTooLong ? "too long" : "no connection");
-        } catch (InterruptedException e) {
-            throw stopped(e);
-        } finally {
-            exchange.cancel(true);
-        }
-    }
-
     /** The status is not looked at. Trembita sends its faults with 500, and the message itself says more. */
-    private byte[] exchange(String message) throws IOException, InterruptedException {
-        HttpRequest request = HttpRequest.newBuilder(properties.url())
-                .header("Content-Type", "text/xml; charset=utf-8")
-                .header("SOAPAction", "\"\"")
-                .POST(BodyPublishers.ofString(message))
-                .build();
-        try (InputStream body = http.send(request, BodyHandlers.ofInputStream()).body()) {
-            byte[] answer = body.readNBytes(LONGEST_ANSWER + 1);
-            if (answer.length > LONGEST_ANSWER) {
-                throw new AnswerTooLong();
-            }
-            return answer;
-        }
-    }
-
-    /** The check stays unfinished in the database, and after the start the process asks again. */
-    private static IllegalStateException stopped(InterruptedException e) {
-        Thread.currentThread().interrupt();
-        return new IllegalStateException("The service stops, the question to the register is abandoned", e);
-    }
-
-    private static final class AnswerTooLong extends IOException {
-        private static final long serialVersionUID = 1;
+    private byte[] send(String message) throws NoAnswer {
+        return gateway.send(HttpRequest.newBuilder(properties.url())
+                        .header("Content-Type", "text/xml; charset=utf-8")
+                        .header("SOAPAction", "\"\"")
+                        .POST(BodyPublishers.ofString(message))
+                        .build())
+                .body();
     }
 }

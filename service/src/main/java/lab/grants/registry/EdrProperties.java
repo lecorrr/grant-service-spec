@@ -18,20 +18,13 @@ import org.springframework.validation.annotation.Validated;
  */
 @Validated
 @ConfigurationProperties("grants.edr")
-public record EdrProperties(
+record EdrProperties(
         @NotNull URI url,
         @NotBlank String token,
         @NotNull Duration answerTimeout,
         @NotNull Duration interval,
         @NotNull @Valid Subsystem client,
         @NotNull @Valid Subsystem service) {
-
-    /** An address in Trembita. */
-    public record Subsystem(
-            @NotBlank String instance,
-            @NotBlank String memberClass,
-            @NotBlank String memberCode,
-            @NotBlank String subsystemCode) {}
 
     @Override
     public String toString() {

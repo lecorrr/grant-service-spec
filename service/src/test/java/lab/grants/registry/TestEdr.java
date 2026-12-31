@@ -2,7 +2,6 @@ package lab.grants.registry;
 
 import java.net.URI;
 import java.time.Duration;
-import lab.grants.registry.EdrProperties.Subsystem;
 
 final class TestEdr {
     static final String TOKEN = "stand-token";
