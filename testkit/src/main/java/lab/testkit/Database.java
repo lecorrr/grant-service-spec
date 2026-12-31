@@ -51,4 +51,17 @@ public final class Database extends PostgreSQLContainer {
         }
         return address(name);
     }
+
+    /** With everything that pg_dump has once written into this file on the class path, packed with gzip. */
+    public String restored(String name, String owner, String dump) throws SQLException {
+        String address = empty(name, owner);
+        copyFileToContainer(MountableFile.forClasspathResource(dump), "/tmp/" + dump);
+        Commands.run(
+                this,
+                "sh",
+                "-c",
+                "set -o pipefail; gunzip -c /tmp/%s | psql --quiet --set ON_ERROR_STOP=1 --username %s --dbname %s"
+                        .formatted(dump, getUsername(), name));
+        return address;
+    }
 }

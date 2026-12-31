@@ -126,6 +126,11 @@ abstract class FullService {
         return POSTGRES.empty(name, "grants_owner");
     }
 
+    /** As the scenarios of version 0.1 left the stand: somebody waits at every step of the process. */
+    static String databaseOfVersion01(String name) throws SQLException {
+        return POSTGRES.restored(name, "grants_owner", "stand-0.1.sql.gz");
+    }
+
     static String database(String name) {
         return POSTGRES.address(name);
     }
