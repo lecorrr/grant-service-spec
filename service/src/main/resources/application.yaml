@@ -60,5 +60,14 @@ grants.edr:
   answer-timeout: 10s
   interval: 1s
   poll: 1s
-  client: {instance: SEVDEIR-TEST, member-class: GOV, member-code: "99000011", subsystem-code: GRANTS}
+  client: &agency {instance: SEVDEIR-TEST, member-class: GOV, member-code: "99000011", subsystem-code: GRANTS}
   service: {instance: SEVDEIR-TEST, member-class: GOV, member-code: "00015622", subsystem-code: 2_MJU_EDR_prod}
+
+grants.buildings:
+  url: ${BUILDINGS_URL}
+  answer-timeout: 10s
+  interval: 1s
+  client: *agency
+  # Whose system it is on the test bed is invented until the owner of the register answers (Q-13).
+  service: {instance: SEVDEIR-TEST, member-class: GOV, member-code: "99000005", subsystem-code: BUILDINGS}
+  operation: GetBuildingByIdentifier_v1

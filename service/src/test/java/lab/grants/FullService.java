@@ -76,21 +76,18 @@ abstract class FullService {
 
     /** Short waits: the register answers at once, and the tests that silence it should not wait for long. */
     static Map<String, String> serviceSettings(String database) {
-        return Map.of(
-                "GRANTS_DB",
-                database,
-                "GRANTS_DB_PASSWORD",
-                APP_PASSWORD,
-                "EDR_URL",
-                REGISTERS.address().toString(),
-                "EDR_TOKEN",
-                EDR_TOKEN,
-                "grants.edr.answer-timeout",
-                "500ms",
-                "grants.edr.interval",
-                "1ms",
-                "grants.edr.poll",
-                "100ms");
+        return Map.ofEntries(
+                Map.entry("GRANTS_DB", database),
+                Map.entry("GRANTS_DB_PASSWORD", APP_PASSWORD),
+                Map.entry("EDR_URL", REGISTERS.address().toString()),
+                Map.entry("EDR_TOKEN", EDR_TOKEN),
+                Map.entry("grants.edr.answer-timeout", "500ms"),
+                Map.entry("grants.edr.interval", "1ms"),
+                Map.entry("grants.edr.poll", "100ms"),
+                Map.entry(
+                        "BUILDINGS_URL", REGISTERS.address().resolve("restapi").toString()),
+                Map.entry("grants.buildings.answer-timeout", "500ms"),
+                Map.entry("grants.buildings.interval", "1ms"));
     }
 
     static void migrate(String database, String observerPassword) {
