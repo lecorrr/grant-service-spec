@@ -44,7 +44,7 @@ letters:
   poll: 1s
 
 server:
-  # A container has to say 0.0.0.0 itself.
+  # Whoever asks for the health of the service does it from inside its container.
   address: 127.0.0.1
   port: 8423
   shutdown: graceful

@@ -7,7 +7,8 @@ WORKDIR /build
 COPY . .
 RUN --mount=type=cache,id=grants-maven,target=/root/.m2 \
     ./mvnw --batch-mode --no-transfer-progress package -Dmaven.test.skip=true
-RUN java -Djarmode=tools -jar service/target/service.jar extract --destination /out/service
+RUN java -Djarmode=tools -jar service/target/service.jar extract --destination /out/service && \
+    java -Djarmode=tools -jar letters/target/letters.jar extract --destination /out/letters
 
 FROM eclipse-temurin:21-jre-alpine@sha256:5d7689f47d670aca766b9503a70bccc2d73b4eb9221ae8f714ae958313c4ce70 AS runtime
 RUN addgroup -g 10001 grants && adduser -u 10001 -G grants -D -H grants
@@ -15,10 +16,14 @@ WORKDIR /app
 USER 10001:10001
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=50", "-XX:+ExitOnOutOfMemoryError", "-cp"]
 
-# The service, and with another command the migration of its database.
+# The two services, and with another command the migrations of their databases.
 FROM runtime AS service
 COPY --from=build /out/service /app/
 CMD ["service.jar", "lab.grants.GrantServiceApplication"]
+
+FROM runtime AS letters
+COPY --from=build /out/letters /app/
+CMD ["letters.jar", "lab.letters.LettersApplication"]
 
 FROM runtime AS registers
 COPY --from=build /build/registers/target/registers.jar /app/

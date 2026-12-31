@@ -1,4 +1,5 @@
-# The whole stand on one machine: the service, its database, and a simulator in the place of the state registers.
+# The whole stand on one machine: the services of applications and of letters, their database and broker, and stand-ins for
+# the neighbours: a simulator of the state registers and a mail server that shows all letters on a page.
 #
 #   make demo                       builds it, starts it empty and plays all scenarios on it
 #   docker compose down --volumes   stops it and deletes its data
@@ -115,6 +116,59 @@ services:
     healthcheck:
       <<: *healthcheck
       test: [CMD, nc, -z, 127.0.0.1, "5672"]
+
+  letters-migration:
+    <<: *hardened
+    # Built below.
+    image: grant-service-spec/letters
+    pull_policy: never
+    command: [letters.jar, lab.letters.Migration]
+    depends_on:
+      databases: {condition: service_completed_successfully}
+    environment:
+      LETTERS_DB: postgres:5432/letters
+      LETTERS_DB_OWNER_PASSWORD: ${LETTERS_DB_OWNER_PASSWORD:?run scripts/secrets.sh first}
+    mem_limit: 256m
+    restart: "no"
+
+  # Takes letters from the broker to the mail server. It listens for nobody but its own health check.
+  letters:
+    <<: *hardened
+    image: grant-service-spec/letters
+    build: {context: ., target: letters}
+    depends_on:
+      letters-migration: {condition: service_completed_successfully}
+    environment:
+      LETTERS_DB: postgres:5432/letters
+      LETTERS_DB_PASSWORD: ${LETTERS_DB_PASSWORD:?run scripts/secrets.sh first}
+      BROKER: broker:5672
+      LETTERS_BROKER_PASSWORD: ${LETTERS_BROKER_PASSWORD:?run scripts/secrets.sh first}
+      MAIL_HOST: mail
+      MAIL_PORT: 1025
+      # The region's server has encryption, and there this line goes.
+      MAIL_TLS: "false"
+      MAIL_SENDER: no-reply@agency.example.com
+      MAIL_SENDER_NAME: Агенція (навчальний стенд)
+    # The mail server may take half a minute for an answer, and a letter that is on its way is allowed to arrive.
+    stop_grace_period: 40s
+    mem_limit: 384m
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, wget, --quiet, --output-document=/dev/null, "http://127.0.0.1:8423/actuator/health/readiness"]
+
+  # In the place of the region's mail server. It keeps the last 500 letters until it stops, and on request it refuses them.
+  mail:
+    <<: *hardened
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    user: "10001:10001"
+    environment:
+      MP_ENABLE_CHAOS: "true"
+      MP_DISABLE_VERSION_CHECK: "true"
+    ports: ["127.0.0.1:${MAILBOX_PORT:-8422}:8025"]
+    mem_limit: 64m
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, /mailpit, readyz]
 
   registers:
     <<: *hardened

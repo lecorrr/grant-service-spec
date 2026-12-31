@@ -25,7 +25,9 @@ demo: ## plays all scenarios on an empty stand and leaves it running (needs only
 	docker compose run --rm --no-TTY $(ME) story
 	@echo
 	@echo "Every application on the diagram: http://$$(docker compose port service 8420)/operaton/app/cockpit/default/"
-	@echo "The user is observer, the password is COCKPIT_PASSWORD in .env. Next: make drill"
+	@echo "The user is observer, the password is COCKPIT_PASSWORD in .env."
+	@echo "The letters that the applicants got: http://$$(docker compose port mail 8025)/"
+	@echo "Next: make drill"
 
 up: ## starts the stand with what is in its database
 	scripts/secrets.sh
@@ -58,8 +60,10 @@ audit: tools ## asks whether a library has a known serious hole (needs the netwo
 	docker run --rm grant-service-spec/tools node tools/audit.ts
 	$(MVN) --quiet generate-resources
 	docker build --quiet --target trivy --tag grant-service-spec/trivy .
-	docker run --rm --volume "$$PWD/service/target/classes/META-INF/sbom:/sbom:ro" grant-service-spec/trivy \
-		sbom --quiet --severity HIGH,CRITICAL --exit-code 1 /sbom/application.cdx.json
+	for service in service letters; do \
+		docker run --rm --volume "$$PWD/$$service/target/classes/META-INF/sbom:/sbom:ro" grant-service-spec/trivy \
+			sbom --quiet --severity HIGH,CRITICAL --exit-code 1 /sbom/application.cdx.json; \
+	done
 
 # --- what the tools write into the documents
 
