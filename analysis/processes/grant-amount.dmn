@@ -1,11 +1,38 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:di="http://www.omg.org/spec/DMN/20180521/DI/" xmlns:camunda="http://camunda.org/schema/1.0/dmn" id="grant-amount-model" name="Сума" namespace="http://grant-service-spec/grant-amount">
+  <decision id="floors-source" name="Чиї поверхи рахуємо" camunda:historyTimeToLive="P1825D">
+    <description>FR-20, RULE-04.</description>
+    <decisionTable id="floors-source-table" hitPolicy="UNIQUE">
+      <input id="input-register-floors" label="Поверхів у реєстрі">
+        <inputExpression id="expression-register-floors" typeRef="integer" expressionLanguage="feel">
+          <text>registerFloors</text>
+        </inputExpression>
+      </input>
+      <output id="output-counted-floors" label="Поверхів у будинку" name="countedFloors" typeRef="integer" />
+      <output id="output-floors-source" label="Звідки" name="floorsSource" typeRef="string" />
+      <rule id="rule-register">
+        <description>реєстр веде громада, і він важливіший за заяву</description>
+        <inputEntry id="register-1"><text>not(null)</text></inputEntry>
+        <outputEntry id="register-2" expressionLanguage="feel"><text>registerFloors</text></outputEntry>
+        <outputEntry id="register-3" expressionLanguage="feel"><text>"REGISTER"</text></outputEntry>
+      </rule>
+      <rule id="rule-application">
+        <description>реєстр поверхів не назвав</description>
+        <inputEntry id="application-1"><text>null</text></inputEntry>
+        <outputEntry id="application-2" expressionLanguage="feel"><text>floors</text></outputEntry>
+        <outputEntry id="application-3" expressionLanguage="feel"><text>"APPLICATION"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
   <decision id="grant-limits" name="Частка і межа" camunda:historyTimeToLive="P1825D">
     <description>FR-06, RULE-04.</description>
+    <informationRequirement id="limits-need-floors">
+      <requiredDecision href="#floors-source" />
+    </informationRequirement>
     <decisionTable id="grant-limits-table" hitPolicy="UNIQUE">
       <input id="input-floors" label="Поверхів у будинку">
         <inputExpression id="expression-floors" typeRef="integer" expressionLanguage="feel">
-          <text>floors</text>
+          <text>countedFloors</text>
         </inputExpression>
       </input>
       <output id="output-share" label="Частка ціни, %" name="sharePercent" typeRef="integer" />
@@ -31,9 +58,12 @@
     </decisionTable>
   </decision>
   <decision id="grant-amount" name="Сума" camunda:historyTimeToLive="P1825D">
-    <description>FR-06, RULE-04. Округлено вниз до гривні. Частка і межа йдуть у відповідь, щоб суму можна було пояснити.</description>
+    <description>FR-06, RULE-04. Округлено вниз до гривні. Усе, з чого вийшла сума, йде у відповідь, щоб її можна було пояснити.</description>
     <informationRequirement id="amount-needs-limits">
       <requiredDecision href="#grant-limits" />
+    </informationRequirement>
+    <informationRequirement id="amount-names-floors">
+      <requiredDecision href="#floors-source" />
     </informationRequirement>
     <decisionTable id="grant-amount-table" hitPolicy="UNIQUE">
       <input id="input-within-cap" label="Частка ціни не більша за межу">
@@ -44,12 +74,16 @@
       <output id="output-amount" label="Сума, грн" name="amountUah" typeRef="long" />
       <output id="output-amount-share" label="Частка ціни, %" name="sharePercent" typeRef="integer" />
       <output id="output-amount-cap" label="Межа, грн" name="capUah" typeRef="long" />
+      <output id="output-amount-floors" label="Поверхів" name="countedFloors" typeRef="integer" />
+      <output id="output-amount-floors-source" label="Звідки" name="floorsSource" typeRef="string" />
       <rule id="rule-within-cap">
         <description>платимо частку ціни</description>
         <inputEntry id="within-cap-1"><text>true</text></inputEntry>
         <outputEntry id="within-cap-2" expressionLanguage="feel"><text>floor(priceKopecks * sharePercent / 10000)</text></outputEntry>
         <outputEntry id="within-cap-3" expressionLanguage="feel"><text>sharePercent</text></outputEntry>
         <outputEntry id="within-cap-4" expressionLanguage="feel"><text>capUah</text></outputEntry>
+        <outputEntry id="within-cap-5" expressionLanguage="feel"><text>countedFloors</text></outputEntry>
+        <outputEntry id="within-cap-6" expressionLanguage="feel"><text>floorsSource</text></outputEntry>
       </rule>
       <rule id="rule-above-cap">
         <description>платимо межу</description>
@@ -57,6 +91,8 @@
         <outputEntry id="above-cap-2" expressionLanguage="feel"><text>capUah</text></outputEntry>
         <outputEntry id="above-cap-3" expressionLanguage="feel"><text>sharePercent</text></outputEntry>
         <outputEntry id="above-cap-4" expressionLanguage="feel"><text>capUah</text></outputEntry>
+        <outputEntry id="above-cap-5" expressionLanguage="feel"><text>countedFloors</text></outputEntry>
+        <outputEntry id="above-cap-6" expressionLanguage="feel"><text>floorsSource</text></outputEntry>
       </rule>
     </decisionTable>
   </decision>
@@ -68,9 +104,21 @@
       <dmndi:DMNShape id="grant-limits-shape" dmnElementRef="grant-limits">
         <dc:Bounds height="80" width="180" x="160" y="280" />
       </dmndi:DMNShape>
+      <dmndi:DMNShape id="floors-source-shape" dmnElementRef="floors-source">
+        <dc:Bounds height="80" width="180" x="280" y="460" />
+      </dmndi:DMNShape>
       <dmndi:DMNEdge id="amount-needs-limits-edge" dmnElementRef="amount-needs-limits">
         <di:waypoint x="250" y="280" />
         <di:waypoint x="250" y="180" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="limits-need-floors-edge" dmnElementRef="limits-need-floors">
+        <di:waypoint x="340" y="460" />
+        <di:waypoint x="250" y="360" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="amount-names-floors-edge" dmnElementRef="amount-names-floors">
+        <di:waypoint x="400" y="460" />
+        <di:waypoint x="400" y="140" />
+        <di:waypoint x="340" y="140" />
       </dmndi:DMNEdge>
     </dmndi:DMNDiagram>
   </dmndi:DMNDI>

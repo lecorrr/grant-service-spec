@@ -2,8 +2,13 @@ package lab.grants;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.LocalDate;
+import java.util.stream.Stream;
+import lab.registers.Building;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
@@ -39,5 +44,39 @@ class CalculationIT extends FullService {
         assertThat(calculation.path("sharePercent").asInt()).isEqualTo(share);
         assertThat(calculation.path("cap").asString()).isEqualTo(cap);
         assertThat(calculation.path("amount").asString()).isEqualTo(amount);
+    }
+
+    static Stream<Arguments> buildings() {
+        ObjectNode application = Samples.application(LocalDate.EPOCH);
+        Building five = Samples.building(application).withFloors(5);
+        return Stream.of(
+                Arguments.of("AC-20.2 The register knows better", application, five, 5, "REGISTER", "250000.00"),
+                Arguments.of(
+                        "AC-20.3 The register names no floors",
+                        application,
+                        five.withoutFloors(),
+                        9,
+                        "APPLICATION",
+                        "600000.00"),
+                Arguments.of(
+                        "AC-20.4 The building of the register is there no more",
+                        application,
+                        five.cancelled(),
+                        9,
+                        "APPLICATION",
+                        "600000.00"));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("buildings")
+    void floorsOfTheRegisterDecide(
+            String name, ObjectNode application, Building building, int floors, String source, String cap) {
+        Filed filed = file(Samples.association(), application, building);
+        awaitStatus(filed, "IN_REVIEW");
+
+        JsonNode calculation = caseFile(filed).path("calculation");
+        assertThat(calculation.path("floors").asInt()).isEqualTo(floors);
+        assertThat(calculation.path("floorsSource").asString()).isEqualTo(source);
+        assertThat(calculation.path("cap").asString()).isEqualTo(cap);
     }
 }

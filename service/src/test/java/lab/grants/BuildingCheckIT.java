@@ -220,8 +220,6 @@ class BuildingCheckIT extends FullService {
     }
 
     private static Building active(int floors) {
-        ObjectNode application = Samples.application(LocalDate.EPOCH);
-        application.withObject("/building").put("floors", floors);
-        return Samples.building(application);
+        return Samples.building(Samples.application(LocalDate.EPOCH)).withFloors(floors);
     }
 }

@@ -508,7 +508,9 @@
                   "});",
                   "pm.test('AC-03.6 Усе збігається, зауважень немає', () => pm.expect(findings).to.eql([]));",
                   "pm.test('AC-06.1 AC-06.2 AC-06.3 485 000,55 × 70 % = 339 500 грн, копійки відкинуто', () => {",
-                  "    pm.expect(calculation).to.eql({ price: '485000.55', sharePercent: 70, cap: '600000.00', amount: '339500.00' });",
+                  "    pm.expect(calculation).to.eql({",
+                  "        floors: 9, floorsSource: 'REGISTER', price: '485000.55', sharePercent: 70, cap: '600000.00', amount: '339500.00',",
+                  "    });",
                   "});",
                   ""
                 ]
@@ -2962,6 +2964,176 @@
                   "language": "json"
                 }
               }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "«Тополя»: поверхів у заяві більше, ніж у реєстрі",
+      "description": "Заявник порахував горище. За реєстром будинок має п'ять поверхів, тому й межа в нього менша.",
+      "item": [
+        {
+          "name": "Увійти: голова «Тополі»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Вхід виконано', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('applicant', pm.response.json().token);",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/stand/sign-in",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"associationCode\": \"99000130\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Подати заяву «Тополі»",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('key', pm.variables.replaceIn('{{$guid}}'));",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Заяву зареєстровано', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('application', pm.response.json().id);",
+                  "pm.collectionVariables.set('number', pm.response.json().number);",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{key}}"
+              }
+            ],
+            "url": "{{service}}/api/v1/applications",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Олійник\",\n    \"firstName\": \"Степан\",\n    \"middleName\": \"Романович\"\n  },\n  \"contact\": {\n    \"email\": \"topolia@example.com\",\n    \"phone\": \"+380671234576\"\n  },\n  \"building\": {\n    \"identifier\": \"99000013000000012026011530000130\",\n    \"address\": \"м. Вінниця, вул. Прикладна, 18\",\n    \"floors\": 6,\n    \"apartments\": 60,\n    \"lifts\": 0\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"GENERATOR\",\n      \"name\": \"Дизельний генератор 40 кВт\",\n      \"quantity\": 1,\n      \"price\": \"640000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"2/2026\",\n    \"heldOn\": \"2026-10-25\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Дочекатися перевірки «Тополі»",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('until', 'IN_REVIEW');",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v1/applications/{{application}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Повторюється, доки заява не дійде до потрібного стану. Як саме, записано у скрипті колекції."
+          }
+        },
+        {
+          "name": "Справа «Тополі»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { data: submitted, building, findings, calculation } = pm.response.json();",
+                  "pm.test('AC-20.2 Рахуємо за реєстром, а різницю видно', () => {",
+                  "    pm.expect([submitted.building.floors, building.floors]).to.eql([6, 5]);",
+                  "    pm.expect(findings.map((finding) => finding.code)).to.eql(['OTHER_FLOORS']);",
+                  "    pm.expect(calculation).to.include({ floors: 5, floorsSource: 'REGISTER', sharePercent: 50, amount: '250000.00' });",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v1/applications/{{application}}/case",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{specialist}}",
+                  "type": "string"
+                }
+              ]
             }
           }
         }

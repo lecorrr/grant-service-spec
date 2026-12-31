@@ -24,6 +24,10 @@ public record Building(
         return new Building(identifier, Status.CANCELLED, address, floorsAboveGround);
     }
 
+    public Building withFloors(int above) {
+        return new Building(identifier, status, address, above);
+    }
+
     public Building withoutFloors() {
         return new Building(identifier, status, address, null);
     }

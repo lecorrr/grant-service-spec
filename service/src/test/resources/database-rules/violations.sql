@@ -124,12 +124,18 @@ update building_checks set finished_at = asked_at, outcome = 'FOUND', status = '
 where asked_at > '2099-01-01'
 
 -- calculations_one_per_check
-insert into calculations (check_id, price_kopecks, share_percent, cap_kopecks, amount_kopecks)
-values ('00000000-0000-7000-8000-00000000000a', 100, 70, 100, 100)
+insert into calculations (check_id, floors, floors_source, price_kopecks, share_percent, cap_kopecks, amount_kopecks)
+values ('00000000-0000-7000-8000-00000000000a', 9, 'REGISTER', 100, 70, 100, 100)
 
 -- calculations_of_a_check
-insert into calculations (check_id, price_kopecks, share_percent, cap_kopecks, amount_kopecks)
-values ('00000000-0000-7000-8000-00000000000d', 100, 70, 100, 100)
+insert into calculations (check_id, floors, floors_source, price_kopecks, share_percent, cap_kopecks, amount_kopecks)
+values ('00000000-0000-7000-8000-00000000000d', 9, 'REGISTER', 100, 70, 100, 100)
+
+-- calculations_known_floors_source
+update calculations set floors_source = 'NEIGHBOURS' where check_id = '00000000-0000-7000-8000-00000000000a'
+
+-- calculations_of_a_building
+update calculations set floors = 0 where check_id = '00000000-0000-7000-8000-00000000000a'
 
 -- calculations_share_of_a_whole
 update calculations set share_percent = 101 where check_id = '00000000-0000-7000-8000-00000000000a'

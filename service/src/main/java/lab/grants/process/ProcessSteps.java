@@ -59,6 +59,9 @@ class ProcessSteps {
             steps.rememberCalculation(
                     Vars.applicationId(execution),
                     new Calculation(
+                            new Calculation.Floors(
+                                    amount.<Integer>getEntry("countedFloors"),
+                                    Calculation.Source.valueOf(amount.getEntry("floorsSource"))),
                             price,
                             amount.<Integer>getEntry("sharePercent"),
                             Money.ofHryvnias(amount.<Long>getEntry("capUah")),

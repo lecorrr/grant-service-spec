@@ -29,7 +29,8 @@ class ReviewIT extends FullService {
         assertThat(file.path("findings").isArray()).isTrue();
         // 185,000.00 + 3 × 100,000.15, of which 70 % are 339,500.315.
         assertThat(file.path("calculation")).isEqualTo(Client.JSON.readTree("""
-                {"price": "485000.45", "sharePercent": 70, "cap": "600000.00", "amount": "339500.00"}"""));
+                {"floors": 9, "floorsSource": "REGISTER", "price": "485000.45", "sharePercent": 70,
+                 "cap": "600000.00", "amount": "339500.00"}"""));
     }
 
     @Test

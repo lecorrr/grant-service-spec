@@ -863,8 +863,16 @@ components:
     Calculation:
       type: object
       description: З чого вийшла сума
-      required: [price, sharePercent, cap, amount]
+      required: [floors, floorsSource, price, sharePercent, cap, amount]
       properties:
+        floors:
+          type: integer
+          description: Скільки поверхів узято до розрахунку
+          example: 9
+        floorsSource:
+          type: string
+          description: Хто назвав ці поверхи, реєстр будівель чи заявник
+          enum: [REGISTER, APPLICATION]
         price:
           type: string
           description: Ціна всього обладнання

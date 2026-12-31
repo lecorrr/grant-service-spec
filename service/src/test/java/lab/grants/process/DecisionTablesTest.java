@@ -78,17 +78,17 @@ class DecisionTablesTest {
                 .isEqualTo(finding == null ? List.of() : List.of(finding));
     }
 
-    @Test
-    @DisplayName(
-            "AC-06.1 AC-06.2 One rule answers for every building, so no application gets stuck between two of them")
-    void everyBuildingAndPriceHasExactlyOneAmount() {
+    @ParameterizedTest(name = "AC-06.1 AC-06.2 AC-20.2 AC-20.3 the register names its floors: {0}")
+    @ValueSource(booleans = {true, false})
+    void everyBuildingAndPriceHasExactlyOneAmount(boolean registerKnows) {
         for (int floors = 1; floors <= 100; floors++) {
             for (long kopecks :
                     List.of(1L, 100L, 49_999_999L, 50_000_000L, 85_714_286L, 128_571_429L, 99_999_999_999_900L)) {
                 DmnDecisionResultEntries answer = ENGINE.evaluateDecision(
                                 AMOUNT,
                                 Variables.createVariables()
-                                        .putValue("floors", floors)
+                                        .putValue("floors", registerKnows ? 101 - floors : floors)
+                                        .putValue(Vars.REGISTER_FLOORS, registerKnows ? floors : null)
                                         .putValue("priceKopecks", kopecks))
                         .getSingleResult();
                 long share = floors <= 5 ? 50 : 70;
@@ -102,7 +102,11 @@ class DecisionTablesTest {
                                 "sharePercent",
                                 (int) share,
                                 "capUah",
-                                cap));
+                                cap,
+                                "countedFloors",
+                                floors,
+                                "floorsSource",
+                                registerKnows ? "REGISTER" : "APPLICATION"));
             }
         }
     }
