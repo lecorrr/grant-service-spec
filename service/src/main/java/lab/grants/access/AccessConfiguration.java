@@ -88,7 +88,7 @@ class AccessConfiguration {
                         .hasRole(Role.HEAD.name())
                         .requestMatchers(GET, AgencyApi.PATH_LIST_WORK_ITEMS, AgencyApi.PATH_GET_CASE)
                         .hasAnyRole(Role.SPECIALIST.name(), Role.HEAD.name())
-                        .requestMatchers(GET, "/actuator/health", "/actuator/health/*")
+                        .requestMatchers(GET, "/actuator/health/readiness", "/actuator/health/neighbours")
                         .permitAll()
                         .anyRequest()
                         .denyAll())

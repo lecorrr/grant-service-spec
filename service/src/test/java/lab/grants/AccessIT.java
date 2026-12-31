@@ -104,8 +104,7 @@ class AccessIT extends FullService {
         refused(client.get("/api/v1/numbers", staff), 403, "FORBIDDEN");
         refused(client.get("/actuator/env", staff), 403, "FORBIDDEN");
         refused(client.get("/", staff), 403, "FORBIDDEN");
-        assertThat(client.send(client.request("/actuator/health").GET()).status())
-                .isEqualTo(200);
+        refused(client.get("/actuator/health", staff), 403, "FORBIDDEN");
     }
 
     @Test

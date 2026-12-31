@@ -58,7 +58,10 @@ server:
 
 management.endpoint.health:
   probes.enabled: true
-  group.readiness.include: [readinessState, db]
+  # A neighbour that is silent does not make this service less ready.
+  group:
+    readiness.include: [readinessState, db]
+    neighbours: {include: [edr, buildings, letters], show-details: always}
 
 grants.edr:
   url: ${EDR_URL}

@@ -14,3 +14,6 @@ operaton.bpm:
   authorization.enabled: false
 
 grants.cockpit.password: ${COCKPIT_PASSWORD}
+
+# The groups name what only the service has.
+management.endpoint.health.validate-group-membership: false

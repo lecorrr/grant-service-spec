@@ -29,7 +29,7 @@ class MigrationIT {
 
         FullService.migrate(database, "Second-password-2");
 
-        assertThat(made).isEqualTo("9 versions, nobody and observer, 7 rights");
+        assertThat(made).isEqualTo("10 versions, nobody and observer, 7 rights");
         assertThat(read(database, WHAT_IT_MADE)).isEqualTo(made);
         assertThat(read(database, "select pwd_ from act_id_user where id_ = 'observer'"))
                 .isNotEqualTo(password);
