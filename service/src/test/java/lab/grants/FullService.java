@@ -12,12 +12,15 @@ import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import lab.grants.rules.Kyiv;
 import lab.grants.stand.StandClock;
 import lab.registers.Building;
 import lab.registers.Mode;
 import lab.registers.Registers;
 import lab.registers.Subject;
+import lab.testkit.Broker;
+import lab.testkit.BrokerUser;
 import lab.testkit.Database;
 import lab.testkit.OwnProcess;
 import org.junit.jupiter.api.AfterEach;
@@ -30,12 +33,13 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.lifecycle.Startables;
 import tools.jackson.databind.JsonNode;
 
 /**
- * The whole service over HTTP, with a real PostgreSQL that was prepared by the same script and the same migration as the
- * stand, and with the register simulator. All test classes share them. Time only goes forward here, so every test makes
- * its own associations and counts from its own first day.
+ * The whole service over HTTP, with a real PostgreSQL and a real RabbitMQ, prepared by the same scripts and the same
+ * migration as the stand, and with the register simulator. All test classes share them. Time only goes forward here, so
+ * every test makes its own associations and counts from its own first day.
  *
  * <p>A second engine needs an {@link OwnProcess}: they all have the same name, and the first that stops takes the name
  * away from the others, and Cockpit with it.
@@ -50,13 +54,19 @@ abstract class FullService {
 
     private static final Database POSTGRES =
             new Database(Map.of("GRANTS_DB_OWNER_PASSWORD", OWNER_PASSWORD, "GRANTS_DB_PASSWORD", APP_PASSWORD));
+    static final Broker BROKER = new Broker();
     static final Registers REGISTERS =
             new Registers(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), EDR_TOKEN, List.of(), List.of());
 
     static {
+        CompletableFuture<Void> broker = Startables.deepStart(BROKER);
         POSTGRES.start();
         migrate(database("grants"), OBSERVER_PASSWORD);
+        broker.join();
     }
+
+    /** What stands at the other end of the broker. There is only one: a second one would take half of the events. */
+    static final BrokerUser LETTERS = new BrokerUser(BROKER, "letters", Broker.LETTERS_PASSWORD, "letters.requested");
 
     @Autowired
     StandClock clock;
@@ -88,7 +98,10 @@ abstract class FullService {
                         "BUILDINGS_URL", REGISTERS.address().resolve("restapi").toString()),
                 Map.entry("grants.buildings.answer-timeout", "500ms"),
                 Map.entry("grants.buildings.interval", "1ms"),
-                Map.entry("grants.buildings.poll", "100ms"));
+                Map.entry("grants.buildings.poll", "100ms"),
+                Map.entry("BROKER", BROKER.address()),
+                Map.entry("GRANTS_BROKER_PASSWORD", Broker.GRANTS_PASSWORD),
+                Map.entry("grants.letters.poll", "100ms"));
     }
 
     static void migrate(String database, String observerPassword) {

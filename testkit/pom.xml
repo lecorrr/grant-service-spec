@@ -32,6 +32,10 @@
             <groupId>com.rabbitmq</groupId>
             <artifactId>amqp-client</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.networknt</groupId>
+            <artifactId>json-schema-validator</artifactId>
+        </dependency>
         <!-- Here they are not only for tests. -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>

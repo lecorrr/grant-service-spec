@@ -87,6 +87,8 @@ class RestartIT {
         Map<String, String> settings = new HashMap<>(FullService.serviceSettings(database));
         settings.put("server.port", Integer.toString(port));
         settings.put("spring.profiles.active", "stand");
+        // Away all the time. Only the letters wait for it.
+        settings.put("BROKER", "localhost:1");
         // Long enough to be killed in the meantime.
         settings.put("grants.edr.answer-timeout", "60s");
         OwnProcess service = OwnProcess.start(GrantServiceApplication.class, settings);

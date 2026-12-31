@@ -72,6 +72,8 @@ services:
       EDR_URL: http://registers:8421/
       EDR_TOKEN: ${EDR_TOKEN:?run scripts/secrets.sh first}
       BUILDINGS_URL: http://registers:8421/restapi
+      BROKER: broker:5672
+      GRANTS_BROKER_PASSWORD: ${GRANTS_BROKER_PASSWORD:?run scripts/secrets.sh first}
     ports: ["127.0.0.1:${SERVICE_PORT:-8420}:8420"]
     # A question to ЄДР may take ten seconds, and it is allowed to finish.
     stop_grace_period: 40s

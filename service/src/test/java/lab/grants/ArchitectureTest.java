@@ -31,6 +31,8 @@ class ArchitectureTest {
             .definedBy("lab.grants.registry..")
             .layer("process")
             .definedBy("lab.grants.process..")
+            .layer("letters")
+            .definedBy("lab.grants.letters..")
             .layer("access")
             .definedBy("lab.grants.access..")
             .layer("web")
@@ -46,6 +48,8 @@ class ArchitectureTest {
             .whereLayer("registry")
             .mayOnlyAccessLayers("cases", "rules")
             .whereLayer("process")
+            .mayOnlyAccessLayers("cases", "rules")
+            .whereLayer("letters")
             .mayOnlyAccessLayers("cases", "rules")
             .whereLayer("access")
             .mayOnlyAccessLayers("cases", "contract")
@@ -72,6 +76,14 @@ class ArchitectureTest {
             .should()
             .dependOnClassesThat()
             .resideInAnyPackage("org.operaton..");
+
+    @ArchTest
+    static final ArchRule BROKER_STAYS_IN_ITS_PLACE = noClasses()
+            .that()
+            .resideOutsideOfPackage("lab.grants.letters..")
+            .should()
+            .dependOnClassesThat()
+            .resideInAnyPackage("org.springframework.amqp..", "com.rabbitmq..");
 
     @ArchTest
     static final ArchRule CASES_KNOW_NOTHING_OF_HTTP = noClasses()

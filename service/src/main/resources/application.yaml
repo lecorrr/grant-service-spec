@@ -15,8 +15,20 @@ spring:
         socketTimeout: 30
   flyway:
     schemas: grants
-  # A thread for everything that is @Scheduled, so that one silent register does not hold up the other.
-  task.scheduling.pool.size: 2
+  # The queues belong to the broker (deploy/broker). Letters are what goes through them: analysis/integrations/letters.md.
+  rabbitmq:
+    addresses: ${BROKER}
+    username: grants
+    password: ${GRANTS_BROKER_PASSWORD}
+    dynamic: false
+    connection-timeout: 5s
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template.mandatory: true
+    # A queue that is not there yet, or no broker at all, does not keep the service from starting.
+    listener.simple.missing-queues-fatal: false
+  # A thread for everything that is @Scheduled, so that one silent register does not hold up the others.
+  task.scheduling.pool.size: 3
   jackson:
     default-property-inclusion: non_null
     # A client that sends what the contract does not know gets an error instead of a surprise.
@@ -53,9 +65,12 @@ server:
   port: 8420
   shutdown: graceful
 
-management.endpoint.health:
-  probes.enabled: true
-  group.readiness.include: [readinessState, db]
+management:
+  endpoint.health:
+    probes.enabled: true
+    group.readiness.include: [readinessState, db]
+  # Without the broker letters wait, and everything else goes on.
+  health.rabbit.enabled: false
 
 grants.edr:
   url: ${EDR_URL}
@@ -75,3 +90,8 @@ grants.buildings:
   # Whose system it is on the test bed is invented until the owner of the register answers (Q-13).
   service: {instance: SEVDEIR-TEST, member-class: GOV, member-code: "99000005", subsystem-code: BUILDINGS}
   operation: GetBuildingByIdentifier_v1
+
+grants.letters.poll: 1s
+
+# Without a broker it would say every second that it tries to connect. OutboxPublisher says it once.
+logging.level.org.springframework.amqp.rabbit.connection.CachingConnectionFactory: warn

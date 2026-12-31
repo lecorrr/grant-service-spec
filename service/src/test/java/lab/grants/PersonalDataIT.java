@@ -3,6 +3,7 @@ package lab.grants;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import com.rabbitmq.client.AMQP.BasicProperties;
 import java.io.IOException;
 import java.io.Reader;
 import java.net.http.HttpRequest.BodyPublishers;
@@ -14,6 +15,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import lab.registers.Mode;
 import lab.registers.Subject;
+import lab.testkit.LettersContract;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -130,6 +132,15 @@ class PersonalDataIT extends FullService {
                 .toList();
         assertThat(statuses).containsExactly(422, 400, 400, 400, 400, 400);
         refused(client.submit(decided.token(), application()), 409, "ACTIVE_APPLICATION_EXISTS");
+
+        int before = BROKER.messagesIn("letters.dead");
+        ObjectNode refused = LettersContract.example("letter-refused").put("reason", "550 No such user: frosia");
+        BasicProperties properties =
+                new BasicProperties.Builder().type("LetterFinished").build();
+        for (String news : List.of("frosia", "{\"letterId\": \"frosia\"}", refused.toString())) {
+            LETTERS.send("finished.grants", properties, news);
+        }
+        await().until(() -> BROKER.messagesIn("letters.dead") == before + 3);
 
         for (Mode broken : List.of(Mode.FAULT, Mode.GARBAGE, Mode.FOREIGN)) {
             REGISTERS.edr().set(broken);
