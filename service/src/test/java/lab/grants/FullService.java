@@ -6,9 +6,7 @@ import static org.awaitility.Awaitility.await;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.HashMap;
@@ -20,6 +18,8 @@ import lab.registers.Building;
 import lab.registers.Mode;
 import lab.registers.Registers;
 import lab.registers.Subject;
+import lab.testkit.Database;
+import lab.testkit.OwnProcess;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,14 +30,15 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.postgresql.PostgreSQLContainer;
-import org.testcontainers.utility.MountableFile;
 import tools.jackson.databind.JsonNode;
 
 /**
  * The whole service over HTTP, with a real PostgreSQL that was prepared by the same script and the same migration as the
  * stand, and with the register simulator. All test classes share them. Time only goes forward here, so every test makes
  * its own associations and counts from its own first day.
+ *
+ * <p>A second engine needs an {@link OwnProcess}: they all have the same name, and the first that stops takes the name
+ * away from the others, and Cockpit with it.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("stand")
@@ -47,10 +48,8 @@ abstract class FullService {
     private static final String OWNER_PASSWORD = "owner's";
     private static final String APP_PASSWORD = "app's";
 
-    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(System.getProperty("postgres.image"))
-            .withEnv(Map.of("GRANTS_DB_OWNER_PASSWORD", OWNER_PASSWORD, "GRANTS_DB_PASSWORD", APP_PASSWORD))
-            .withCopyFileToContainer(
-                    MountableFile.forHostPath("../deploy/postgres/roles.sh"), "/docker-entrypoint-initdb.d/roles.sh");
+    private static final Database POSTGRES =
+            new Database(Map.of("GRANTS_DB_OWNER_PASSWORD", OWNER_PASSWORD, "GRANTS_DB_PASSWORD", APP_PASSWORD));
     static final Registers REGISTERS =
             new Registers(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), EDR_TOKEN, List.of(), List.of());
 
@@ -108,23 +107,16 @@ abstract class FullService {
 
     /** For whatever the service itself has no right to do. */
     static Connection superuser(String database) throws SQLException {
-        return DriverManager.getConnection(
-                "jdbc:postgresql://" + database + "?currentSchema=public,grants",
-                POSTGRES.getUsername(),
-                POSTGRES.getPassword());
+        return POSTGRES.superuser(database, "public,grants");
     }
 
     /** Beside the database that all tests share, for a test that needs one to itself. */
     static String emptyDatabase(String name) throws SQLException {
-        try (Connection superuser = superuser(database("postgres"));
-                Statement statement = superuser.createStatement()) {
-            statement.execute("create database " + name + " owner grants_owner");
-        }
-        return database(name);
+        return POSTGRES.empty(name, "grants_owner");
     }
 
     static String database(String name) {
-        return POSTGRES.getHost() + ":" + POSTGRES.getMappedPort(5432) + "/" + name;
+        return POSTGRES.address(name);
     }
 
     /** An application as its applicant knows it. */

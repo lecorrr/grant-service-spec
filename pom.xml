@@ -21,6 +21,7 @@
 
     <modules>
         <module>registers</module>
+        <module>testkit</module>
         <module>service</module>
     </modules>
 
@@ -66,6 +67,11 @@
             <dependency>
                 <groupId>lab.grants</groupId>
                 <artifactId>registers</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>lab.grants</groupId>
+                <artifactId>testkit</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

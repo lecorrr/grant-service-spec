@@ -21,6 +21,7 @@ import java.util.UUID;
 import lab.grants.rules.Kyiv;
 import lab.registers.Mode;
 import lab.registers.Subject;
+import lab.testkit.OwnProcess;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
