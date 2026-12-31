@@ -130,10 +130,10 @@ class PersonalDataIT extends FullService {
         refused(client.submit(decided.token(), application()), 409, "ACTIVE_APPLICATION_EXISTS");
 
         for (Mode broken : List.of(Mode.FAULT, Mode.GARBAGE, Mode.FOREIGN)) {
-            REGISTERS.set(broken);
-            int questions = REGISTERS.requests();
+            REGISTERS.edr().set(broken);
+            int questions = REGISTERS.edr().requests();
             file(Samples.association(), application());
-            await().until(() -> REGISTERS.requests() > questions);
+            await().until(() -> REGISTERS.edr().requests() > questions);
         }
     }
 

@@ -103,7 +103,7 @@ class RegistryCheckIT extends FullService {
     @DisplayName(
             "AC-05.1 AC-05.3 AC-05.2 A silent register keeps nobody from filing, and is asked again after 15 minutes")
     void silentRegisterIsAskedAgain() {
-        REGISTERS.set(Mode.FAULT);
+        REGISTERS.edr().set(Mode.FAULT);
         Filed filed = file(Samples.association(), Samples.application(today()));
         awaitUnavailableChecks(filed, 1);
 
@@ -117,7 +117,7 @@ class RegistryCheckIT extends FullService {
         clock.forward(Duration.ofMinutes(1));
         awaitUnavailableChecks(filed, 2);
 
-        REGISTERS.set(Mode.UP);
+        REGISTERS.edr().set(Mode.UP);
         clock.forward(Duration.ofMinutes(15));
         awaitStatus(filed, "IN_REVIEW");
         assertThat(texts(caseFile(filed).path("history"), "text"))
@@ -130,7 +130,7 @@ class RegistryCheckIT extends FullService {
     @DisplayName(
             "AC-16.1 A question is written down before it is asked: when, about which application, with which identifier")
     void questionIsWrittenDownFirst() {
-        REGISTERS.set(Mode.SILENT);
+        REGISTERS.edr().set(Mode.SILENT);
         Filed filed = file(Samples.association(), Samples.application(today()));
         await().pollInterval(Duration.ofMillis(10))
                 .until(() -> !questionsAbout(filed).isEmpty());
@@ -139,7 +139,7 @@ class RegistryCheckIT extends FullService {
         awaitUnavailableChecks(filed, 1);
         assertThat(questionsAbout(filed)).containsExactly("SearchSubjects, no answer in time");
 
-        REGISTERS.set(Mode.UP);
+        REGISTERS.edr().set(Mode.UP);
         clock.forward(Duration.ofMinutes(15));
         awaitStatus(filed, "IN_REVIEW");
         assertThat(questionsAbout(filed))

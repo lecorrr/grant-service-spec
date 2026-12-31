@@ -51,7 +51,7 @@ abstract class FullService {
             .withCopyFileToContainer(
                     MountableFile.forHostPath("../deploy/postgres/roles.sh"), "/docker-entrypoint-initdb.d/roles.sh");
     static final Registers REGISTERS =
-            new Registers(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), EDR_TOKEN, List.of());
+            new Registers(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), EDR_TOKEN, List.of(), List.of());
 
     static {
         POSTGRES.start();
@@ -166,7 +166,7 @@ abstract class FullService {
     }
 
     Filed file(Subject association, JsonNode application) {
-        REGISTERS.put(association);
+        REGISTERS.edr().put(association);
         String token = client.association(association.code());
         Client.Answer answer = client.submit(token, application);
         assertThat(answer.status()).as(answer.response().body()).isEqualTo(201);
@@ -243,6 +243,6 @@ abstract class FullService {
 
     @AfterEach
     void repairTheRegister() {
-        REGISTERS.set(Mode.UP);
+        REGISTERS.edr().set(Mode.UP);
     }
 }

@@ -14,6 +14,14 @@
     <name>registers</name>
     <description>Stands in for the state registers behind Trembita; needs only the JDK</description>
 
+    <dependencies>
+        <dependency>
+            <groupId>tools.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
     <build>
         <finalName>registers</finalName>
         <plugins>

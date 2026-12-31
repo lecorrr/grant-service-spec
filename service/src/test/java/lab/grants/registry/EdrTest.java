@@ -44,7 +44,10 @@ class EdrTest {
 
     private final Notes notes = new Notes();
     private final Registers registers = new Registers(
-            ANY_PORT, TestEdr.TOKEN, List.of(Subject.association(CODE, "ОСББ «СОКІЛ»", "ДЕМ’ЯНЧУК", "ОЛЕНА ПЕТРІВНА")));
+            ANY_PORT,
+            TestEdr.TOKEN,
+            List.of(Subject.association(CODE, "ОСББ «СОКІЛ»", "ДЕМ’ЯНЧУК", "ОЛЕНА ПЕТРІВНА")),
+            List.of());
     private final Edr edr = new Edr(TestEdr.properties(registers.address().toString()));
 
     @AfterEach
@@ -75,7 +78,7 @@ class EdrTest {
     @ParameterizedTest(name = "AC-05.4 {0} is no answer")
     @EnumSource(value = Mode.class, mode = EnumSource.Mode.EXCLUDE, names = "UP")
     void brokenRegisterIsUnavailable(Mode mode) {
-        registers.set(mode);
+        registers.edr().set(mode);
 
         assertThat(edr.ask(CODE, notes)).isEqualTo(new RegistryReply.Unavailable());
 

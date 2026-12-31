@@ -2,8 +2,8 @@ package lab.registers;
 
 import static lab.registers.Xml.escape;
 
+import com.sun.net.httpserver.HttpExchange;
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -14,9 +14,9 @@ import org.w3c.dom.Document;
 import org.xml.sax.SAXException;
 
 /** Answers SearchSubjects and SubjectDetail as analysis/integrations/edr.md describes them. */
-final class Edr {
-    static final String EDR = "http://nais.gov.ua/api/sevdeir/EDR";
-    static final String XROAD = "http://x-road.eu/xsd/xroad.xsd";
+public final class Edr extends Register {
+    private static final String EDR = "http://nais.gov.ua/api/sevdeir/EDR";
+    private static final String XROAD = "http://x-road.eu/xsd/xroad.xsd";
     private static final String SERVICE = "SEVDEIR-TEST/GOV/00015622/2_MJU_EDR_prod/";
 
     private final Map<String, Subject> subjects = new ConcurrentHashMap<>();
@@ -27,11 +27,34 @@ final class Edr {
         subjects.forEach(this::put);
     }
 
-    void put(Subject subject) {
+    public void put(Subject subject) {
         subjects.put(subject.code(), subject);
     }
 
-    String answer(InputStream message) throws IOException {
+    @Override
+    Reply answer(HttpExchange question) throws IOException {
+        return soap(200, answer(question.getRequestBody().readAllBytes()));
+    }
+
+    @Override
+    Reply fault() {
+        return soap(
+                500,
+                fault(
+                        "Server.ServerProxy.ServiceFailed.HttpError",
+                        "Server responded with error 503: Service Unavailable"));
+    }
+
+    @Override
+    Reply foreign() {
+        return soap(200, envelope(UUID.randomUUID().toString(), response("SearchSubjects", "<tns:SubjectList/>")));
+    }
+
+    private static Reply soap(int status, String message) {
+        return new Reply(status, "text/xml", message);
+    }
+
+    private String answer(byte[] message) throws IOException {
         Document request;
         try {
             request = Xml.parse(message);
@@ -123,7 +146,7 @@ final class Edr {
         return "<tns:%1$sResponse>%2$s</tns:%1$sResponse>".formatted(operation, content);
     }
 
-    static String envelope(String id, String body) {
+    private static String envelope(String id, String body) {
         return """
                 <?xml version="1.0" encoding="UTF-8"?>
                 <soap11env:Envelope xmlns:soap11env="http://schemas.xmlsoap.org/soap/envelope/" \
@@ -133,7 +156,7 @@ final class Edr {
                 </soap11env:Envelope>""".formatted(EDR, XROAD, escape(id), body);
     }
 
-    static String fault(String code, String text) {
+    private static String fault(String code, String text) {
         return """
                 <?xml version="1.0" encoding="UTF-8"?>
                 <SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/" xmlns:xroad="%s">

@@ -15,16 +15,23 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import tools.jackson.databind.json.JsonMapper;
 
 class RegistersTest {
     private static final Path EXAMPLES = Path.of("../analysis/integrations/examples");
+    private static final String SERVICE = "SEVDEIR-TEST/GOV/99000005/BUILDINGS/GetBuildingByIdentifier_v1";
+    private static final JsonMapper JSON = JsonMapper.shared();
 
     private final Registers registers = new Registers(
-            new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), "stand-token", StandSubjects.all());
+            new InetSocketAddress(InetAddress.getLoopbackAddress(), 0),
+            "stand-token",
+            StandSubjects.all(),
+            StandBuildings.all());
     private final HttpClient http = HttpClient.newHttpClient();
 
     @AfterEach
@@ -88,6 +95,61 @@ class RegistersTest {
         assertThat(post(example("search-subjects-request.xml")).body()).contains("99000028");
     }
 
+    @ParameterizedTest
+    @CsvSource({
+        "99000002800000012026011530000028, building-found.json",
+        "99000004000000012026011530000040, building-floors-unknown.json",
+        "99000006300000012025060230000063, building-cancelled.json",
+        "99000009200000012026011530000092, building-not-found.json"
+    })
+    void answersAboutBuildingsLikeTheExamples(String identifier, String example) throws Exception {
+        HttpResponse<String> answer = building(identifier, SERVICE);
+
+        assertThat(answer.statusCode()).isEqualTo(200);
+        assertThat(answer.headers().firstValue("Content-Type")).contains("application/json; charset=utf-8");
+        assertThat(JSON.readTree(answer.body())).isEqualTo(JSON.readTree(example(example)));
+    }
+
+    @Test
+    void aQuotationMarkDoesNotSpoilTheAnswer() throws Exception {
+        String identifier = "99000002800000012026011530000001";
+        String address = "м. Київ, вул. Прикладна, 12, корпус \"Б\", секція А\\Б";
+        registers.buildings().put(Building.active(identifier, address, 9));
+
+        assertThat(JSON.readTree(building(identifier, SERVICE).body())
+                        .at("/building/address")
+                        .asString())
+                .isEqualTo(address);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "9900000280, SEVDEIR-TEST/GOV/99000005/BUILDINGS/GetBuildingByIdentifier_v1, 400",
+        "99000002800000012026011530000028, SEVDEIR-TEST/GOV/99000005/BUILDINGS/GetBuilding_v1, 404"
+    })
+    void refusesAQuestionThatIsWrong(String identifier, String service, int status) throws Exception {
+        assertThat(building(identifier, service).statusCode()).isEqualTo(status);
+    }
+
+    @Test
+    void aQuestionNeedsTheHeadersOfTrembita() throws Exception {
+        assertThat(get("restapi?identifier=99000002800000012026011530000028").statusCode())
+                .isEqualTo(400);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"fault, 502, not answer", "garbage, 200, <html>", "foreign, 200, 00000000000000000000000000000000"})
+    void oneRegisterBreaksAndTheOtherDoesNotNotice(String mode, int status, String part) throws Exception {
+        assertThat(put("stand/buildings/" + mode).statusCode()).isEqualTo(200);
+        HttpResponse<String> broken = building("99000002800000012026011530000028", SERVICE);
+        assertThat(broken.statusCode()).isEqualTo(status);
+        assertThat(broken.body()).contains(part).doesNotContain("Прикладна");
+        assertThat(post(example("search-subjects-request.xml")).body()).contains("99000028");
+
+        put("stand/buildings/up");
+        assertThat(building("99000002800000012026011530000028", SERVICE).body()).contains("Прикладна");
+    }
+
     @Test
     void anUnknownModeIsRefused() throws Exception {
         assertThat(put("stand/edr/sleepy").statusCode()).isEqualTo(404);
@@ -102,10 +164,22 @@ class RegistersTest {
         assertThat(subjects).extracting(Subject::state).contains(1, 2);
         assertThat(subjects).extracting(Subject::formCode).contains(Subject.ASSOCIATION_FORM, "240");
         assertThat(subjects).allSatisfy(subject -> assertThat(subject.code()).startsWith("99"));
+        assertThat(StandBuildings.all()).extracting(Building::status).contains(Building.Status.values());
+        assertThat(StandBuildings.all()).extracting(Building::floorsAboveGround).containsNull();
+        assertThat(StandBuildings.all())
+                .allSatisfy(building -> assertThat(building.identifier()).matches("99\\d{30}"));
     }
 
     private static String example(String name) throws IOException {
         return Files.readString(EXAMPLES.resolve(name));
+    }
+
+    private HttpResponse<String> building(String identifier, String service) throws Exception {
+        return send(
+                "restapi?identifier=" + identifier,
+                request -> request.header("Uxp-Service", service)
+                        .header("Uxp-Client", "SEVDEIR-TEST/GOV/99000011/GRANTS")
+                        .header("Uxp-QueryID", "5b0c3a52-7f7e-4a55-9b0e-0d6f1f3c2a10"));
     }
 
     private HttpResponse<String> post(String message) throws Exception {
@@ -120,8 +194,7 @@ class RegistersTest {
         return send(path, HttpRequest.Builder::GET);
     }
 
-    private HttpResponse<String> send(String path, java.util.function.UnaryOperator<HttpRequest.Builder> method)
-            throws Exception {
+    private HttpResponse<String> send(String path, UnaryOperator<HttpRequest.Builder> method) throws Exception {
         HttpRequest.Builder request =
                 HttpRequest.newBuilder(registers.address().resolve(path)).timeout(Duration.ofSeconds(5));
         return http.send(method.apply(request).build(), BodyHandlers.ofString(UTF_8));

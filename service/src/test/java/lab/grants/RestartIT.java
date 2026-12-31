@@ -33,7 +33,7 @@ class RestartIT {
     @AfterEach
     void stopEverything() {
         started.forEach(OwnProcess::close);
-        FullService.REGISTERS.set(Mode.UP);
+        FullService.REGISTERS.edr().set(Mode.UP);
     }
 
     @Test
@@ -45,9 +45,9 @@ class RestartIT {
         int port = freePort();
         Client client = new Client(port);
         Subject association = Samples.association();
-        FullService.REGISTERS.put(association);
-        FullService.REGISTERS.set(Mode.SILENT);
-        int questions = FullService.REGISTERS.requests();
+        FullService.REGISTERS.edr().put(association);
+        FullService.REGISTERS.edr().set(Mode.SILENT);
+        int questions = FullService.REGISTERS.edr().requests();
         String key = UUID.randomUUID().toString();
         JsonNode application = Samples.application(Kyiv.dayOf(Instant.now()));
 
@@ -55,10 +55,11 @@ class RestartIT {
         Client.Answer answer = client.submit(client.association(association.code()), key, application);
         assertThat(answer.status()).as(answer.response().body()).isEqualTo(201);
         JsonNode receipt = answer.json();
-        await().until(() -> questionsIn(database) == 1 && FullService.REGISTERS.requests() > questions);
+        await().until(() ->
+                questionsIn(database) == 1 && FullService.REGISTERS.edr().requests() > questions);
         first.close();
 
-        FullService.REGISTERS.set(Mode.UP);
+        FullService.REGISTERS.edr().set(Mode.UP);
         start(database, port, client);
         String token = client.association(association.code());
         String path = "/api/v1/applications/" + receipt.path("id").asString();

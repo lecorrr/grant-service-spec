@@ -1,15 +1,15 @@
 package lab.registers;
 
-/** What the register does with the next request. */
+/** What a register does with the next question. */
 public enum Mode {
     /** Answers. */
     UP,
-    /** Trembita says that the register behind it does not answer. */
+    /** Trembita answers that the register behind it does not. */
     FAULT,
-    /** Takes the request and never answers. */
+    /** Takes the question and never answers. */
     SILENT,
     /** Answers with a web page, as a proxy in between would. */
     GARBAGE,
-    /** Answers, but to somebody else's request. */
+    /** Answers, but to somebody else's question. */
     FOREIGN
 }
