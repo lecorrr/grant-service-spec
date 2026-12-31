@@ -30,7 +30,7 @@ paths:
       description: |
         Відповідь приходить, коли заяву вже зареєстровано. Перевірка в ЄДР починається після відповіді, тож недоступний
         реєстр подати заяву не заважає.
-      x-requirements: [FR-01, FR-02, FR-05, FR-07]
+      x-requirements: [FR-01, FR-02, FR-05, FR-07, FR-20]
       parameters:
         - name: Idempotency-Key
           in: header
@@ -249,7 +249,7 @@ paths:
       operationId: getCase
       summary: Справа
       description: Усе, що потрібно для висновку, на одному екрані.
-      x-requirements: [FR-03, FR-06, FR-08, FR-10, FR-15]
+      x-requirements: [FR-03, FR-06, FR-08, FR-10, FR-15, FR-18, FR-20, FR-22]
       responses:
         '200':
           description: Справа
@@ -307,7 +307,7 @@ paths:
       description: |
         Лише для керівника, і не для того, хто робив висновок (`REVIEWER_CANNOT_CONFIRM`). Щоб повернути заяву, потрібне
         зауваження.
-      x-requirements: [FR-11, FR-13]
+      x-requirements: [FR-11, FR-13, FR-22]
       requestBody:
         required: true
         content:
