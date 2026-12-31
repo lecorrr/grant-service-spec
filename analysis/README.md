@@ -5,7 +5,7 @@
 
 | Документ | Питання |
 |---|---|
-| Інтерв'ю: [канцелярія](interviews/1-records-office.md), [спеціаліст](interviews/2-programme-specialist.md), [заявниця](interviews/3-applicant.md), [керівник](interviews/4-head-of-department.md), [юристка](interviews/5-lawyer.md) | що сказали люди |
+| Інтерв'ю: [канцелярія](interviews/1-records-office.md), [спеціаліст](interviews/2-programme-specialist.md), [заявниця](interviews/3-applicant.md), [керівник](interviews/4-head-of-department.md), [юристка](interviews/5-lawyer.md), [адміністратор](interviews/6-administrator.md), [реєстр будівель](interviews/7-buildings-register.md), [спеціаліст удруге](interviews/8-programme-specialist-again.md) | що сказали люди |
 | [Бачення і межі](vision.md) | навіщо це все і як дізнаємося, що вдалося |
 | [Процеси](processes/README.md) | як є і як буде |
 | [Функціональні вимоги](requirements/functional.md) | що система робить |
