@@ -3,7 +3,8 @@ SHELL := /bin/bash
 .SHELLFLAGS := -euo pipefail -c
 .DEFAULT_GOAL := help
 
-MVN := ./mvnw --batch-mode --no-transfer-progress
+# The service and the letters service do not need each other, so their tests run at the same time.
+MVN := ./mvnw --batch-mode --no-transfer-progress --threads 2
 ME := --user "$$(id -u):$$(id -g)"
 # A tool sees this repository and has no network that it could send anything to.
 IN_REPO := docker run --rm --network none $(ME) --volume "$$PWD:/repo"
