@@ -35,6 +35,7 @@ import lab.grants.cases.RegistryReply;
 import lab.grants.cases.Submission;
 import lab.grants.cases.Wording;
 import lab.grants.rules.Money;
+import org.jspecify.annotations.Nullable;
 
 /** Between the models of the contract and the types of the service. Both have the same names for the same things. */
 final class Contract {
@@ -49,6 +50,7 @@ final class Contract {
                 new Submission.Contact(
                         data.getContact().getEmail(), data.getContact().getPhone()),
                 new Submission.Building(
+                        digits(data.getBuilding().getIdentifier()),
                         data.getBuilding().getAddress(),
                         data.getBuilding().getFloors(),
                         data.getBuilding().getApartments(),
@@ -70,7 +72,8 @@ final class Contract {
         return new ApplicationData(
                 new PersonName(head.lastName(), head.firstName()).middleName(head.middleName()),
                 new Contact(submission.contact().email(), submission.contact().phone()),
-                new Building(building.address(), building.floors(), building.apartments(), building.lifts()),
+                new Building(building.address(), building.floors(), building.apartments(), building.lifts())
+                        .identifier(building.identifier()),
                 submission.equipment().stream()
                         .map(item -> new EquipmentItem(
                                 EquipmentItem.KindEnum.valueOf(item.kind().name()),
@@ -79,6 +82,11 @@ final class Contract {
                                 item.price().toString()))
                         .toList(),
                 new Meeting(submission.meeting().number(), submission.meeting().heldOn()));
+    }
+
+    /** People copy an identifier with whatever stands between its parts. */
+    private static @Nullable String digits(@Nullable String identifier) {
+        return identifier == null ? null : identifier.replaceAll("[. ]", "");
     }
 
     static Receipt receipt(Application application) {

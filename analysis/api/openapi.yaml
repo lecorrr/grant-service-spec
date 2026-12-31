@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Сервіс «Дім із запасом»
-  version: 1.0.0
+  version: 1.1.0
   description: |
     Заяви ОСББ на часткову оплату резервного живлення: подання, розгляд, рішення.
 
@@ -445,6 +445,13 @@ components:
       type: object
       required: [address, floors, apartments, lifts]
       properties:
+        identifier:
+          type: string
+          description: |
+            Ідентифікатор будинку, 32 цифри. Немає, якщо громада ще не внесла будинок до реєстру будівель. У запиті між
+            цифрами можуть стояти крапки чи пробіли, у відповіді їх немає.
+          pattern: '^\d([. ]?\d){31}$'
+          example: '99000002800000012026011530000028'
         address:
           type: string
           minLength: 5

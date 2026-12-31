@@ -123,8 +123,8 @@ class ApplicationStore {
                         new Money(row.getLong("price_kopecks"))))
                 .list();
         return db.sql("""
-                        select head_last_name, head_first_name, head_middle_name, email, phone, address, floors,
-                               apartments, lifts, meeting_number, meeting_held_on
+                        select head_last_name, head_first_name, head_middle_name, email, phone, building_identifier,
+                               address, floors, apartments, lifts, meeting_number, meeting_held_on
                         from application_versions where application_id = :id and version = :version""")
                 .param("id", id)
                 .param("version", version)
@@ -135,6 +135,7 @@ class ApplicationStore {
                                 row.getString("head_middle_name")),
                         new Contact(row.getString("email"), row.getString("phone")),
                         new Building(
+                                row.getString("building_identifier"),
                                 row.getString("address"),
                                 row.getInt("floors"),
                                 row.getInt("apartments"),
@@ -194,9 +195,10 @@ class ApplicationStore {
         db.sql("""
                         insert into application_versions
                             (application_id, version, submitted_at, head_last_name, head_first_name, head_middle_name,
-                             email, phone, address, floors, apartments, lifts, meeting_number, meeting_held_on)
-                        values (:id, :version, :at, :lastName, :firstName, :middleName,
-                                :email, :phone, :address, :floors, :apartments, :lifts, :meeting, :heldOn)""")
+                             email, phone, building_identifier, address, floors, apartments, lifts, meeting_number,
+                             meeting_held_on)
+                        values (:id, :version, :at, :lastName, :firstName, :middleName, :email, :phone,
+                                :identifier, :address, :floors, :apartments, :lifts, :meeting, :heldOn)""")
                 .param("id", id)
                 .param("version", version)
                 .param("at", Rows.at(at))
@@ -205,6 +207,7 @@ class ApplicationStore {
                 .param("middleName", submission.head().middleName())
                 .param("email", submission.contact().email())
                 .param("phone", submission.contact().phone())
+                .param("identifier", submission.building().identifier())
                 .param("address", submission.building().address())
                 .param("floors", submission.building().floors())
                 .param("apartments", submission.building().apartments())

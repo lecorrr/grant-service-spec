@@ -48,7 +48,11 @@ class SubmissionIT extends FullService {
         ObjectNode application = Samples.application(today().plusDays(1));
         application.withObject("/head").put("lastName", "   ");
         application.withObject("/contact").put("phone", "0671234567").put("email", "head");
-        application.withObject("/building").put("floors", 0).put("lifts", 101);
+        application
+                .withObject("/building")
+                .put("identifier", "99.0000028.0000001")
+                .put("floors", 0)
+                .put("lifts", 101);
         application.withObject("/meeting").put("number", "3".repeat(51));
         application.withArray("/equipment").addObject().put("kind", "BATTERY").put("quantity", 1);
 
@@ -64,6 +68,10 @@ class SubmissionIT extends FullService {
                         tuple("head.lastName", "REQUIRED", "Заповніть це поле"),
                         tuple("contact.phone", "FORMAT", "Вкажіть телефон у вигляді +380671234567"),
                         tuple("contact.email", "FORMAT", "Вкажіть адресу пошти, наприклад osbb@example.com"),
+                        tuple(
+                                "building.identifier",
+                                "FORMAT",
+                                "Вкажіть усі 32 цифри ідентифікатора, крапки між ними можна лишити"),
                         tuple("building.floors", "RANGE", "Найменше можливе значення: 1"),
                         tuple("building.lifts", "RANGE", "Найбільше можливе значення: 100"),
                         tuple("meeting.number", "LENGTH", "Довжина: від 1 до 50 знаків"),
@@ -162,6 +170,24 @@ class SubmissionIT extends FullService {
                         .path("items")
                         .size())
                 .isEqualTo(1);
+    }
+
+    @Test
+    void buildingIsTheSameWithDotsAndWithout() {
+        String token = client.association(Samples.association().code());
+        String key = UUID.randomUUID().toString();
+        ObjectNode application = Samples.application(today());
+
+        application.withObject("/building").put("identifier", "99.0000028.0000001 20260115.30.0000.28");
+        Client.Answer first = client.submit(token, key, application);
+        application.withObject("/building").put("identifier", "99000002800000012026011530000028");
+        Client.Answer second = client.submit(token, key, application);
+
+        assertThat(second.json().path("id")).isEqualTo(first.json().path("id"));
+        assertThat(client.get("/api/v1/applications/" + first.json().path("id").asString(), token)
+                        .json()
+                        .path("data"))
+                .isEqualTo(application);
     }
 
     @Test

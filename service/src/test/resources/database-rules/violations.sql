@@ -45,6 +45,9 @@ update application_versions set phone = '0671234567' where submitted_at > '2099-
 -- application_versions_of_a_building
 update application_versions set floors = 0 where submitted_at > '2099-01-01'
 
+-- application_versions_building_identifier_of_32_digits
+update application_versions set building_identifier = '9900000280' where submitted_at > '2099-01-01'
+
 -- equipment_items_of_a_version
 insert into equipment_items (application_id, version, position, kind, name, quantity, price_kopecks)
 values ('00000000-0000-7000-8000-000000000001', 2, 1, 'INVERTER', 'Інвертор', 1, 100)

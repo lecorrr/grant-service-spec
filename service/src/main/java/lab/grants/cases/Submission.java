@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.List;
 import lab.grants.rules.Money;
 import lab.grants.rules.PersonName;
+import org.jspecify.annotations.Nullable;
 
 /** What an applicant filled in. */
 public record Submission(
@@ -29,7 +30,9 @@ public record Submission(
         }
     }
 
-    public record Building(String address, int floors, int apartments, int lifts) implements Serializable {}
+    /** The identifier is absent where the community has not entered the building into the register. */
+    public record Building(@Nullable String identifier, String address, int floors, int apartments, int lifts)
+            implements Serializable {}
 
     public record Equipment(EquipmentKind kind, String name, int quantity, Money price) implements Serializable {}
 
