@@ -136,6 +136,7 @@ final class Contract {
                 application.registeredOn(),
                 application.decideBy(),
                 data(file.submission()),
+                file.sameBuilding(),
                 List.of(),
                 file.reviews().stream().map(Contract::review).toList(),
                 file.history().stream()

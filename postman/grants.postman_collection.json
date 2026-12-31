@@ -245,6 +245,7 @@
                   "pm.test('AC-02.3 Рішення буде за 30 днів', () => pm.expect(days).to.equal(30));",
                   "pm.collectionVariables.set('application', receipt.id);",
                   "pm.collectionVariables.set('number', receipt.number);",
+                  "pm.collectionVariables.set('numberOfSokil', receipt.number);",
                   ""
                 ]
               }
@@ -834,6 +835,223 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"head\": {\n    \"lastName\": \"Дем'янчук\",\n    \"firstName\": \"Олена\",\n    \"middleName\": \"Петрівна\"\n  },\n  \"contact\": {\n    \"email\": \"osbb.sokil@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"building\": {\n    \"identifier\": \"99.0000028.0000001.20260115.30.0000.28\",\n    \"address\": \"м. Київ, вул. Прикладна, 12\",\n    \"floors\": 9,\n    \"apartments\": 144,\n    \"lifts\": 4\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"INVERTER\",\n      \"name\": \"Гібридний інвертор 12 кВт\",\n      \"quantity\": 1,\n      \"price\": \"185000.55\"\n    },\n    {\n      \"kind\": \"BATTERY\",\n      \"name\": \"Акумулятор LiFePO4 5 кВт·год\",\n      \"quantity\": 3,\n      \"price\": \"100000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"3/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "«Калина»: будинок «Сокола», інше об'єднання",
+      "description": "Частина співвласників створила друге об'єднання. Заяву приймають, бо помилитися в ідентифікаторі міг і перший, але кошти на один будинок дають раз.",
+      "item": [
+        {
+          "name": "Увійти: голова «Калини»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Вхід виконано', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('applicant', pm.response.json().token);",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/stand/sign-in",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"associationCode\": \"99000146\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Подати заяву «Калини»",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('key', pm.variables.replaceIn('{{$guid}}'));",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AC-22.1 Другу заяву на той самий будинок приймають', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('application', pm.response.json().id);",
+                  "pm.collectionVariables.set('number', pm.response.json().number);",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{key}}"
+              }
+            ],
+            "url": "{{service}}/api/v1/applications",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Морозенко\",\n    \"firstName\": \"Оксана\",\n    \"middleName\": \"Юріївна\"\n  },\n  \"contact\": {\n    \"email\": \"kalyna@example.com\",\n    \"phone\": \"+380671234577\"\n  },\n  \"building\": {\n    \"identifier\": \"99000002800000012026011530000028\",\n    \"address\": \"м. Київ, вул. Прикладна, 12\",\n    \"floors\": 9,\n    \"apartments\": 144,\n    \"lifts\": 4\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"GENERATOR\",\n      \"name\": \"Дизельний генератор 60 кВт\",\n      \"quantity\": 1,\n      \"price\": \"720000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"1/2026\",\n    \"heldOn\": \"2026-11-08\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Дочекатися перевірки «Калини»",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('until', 'IN_REVIEW');",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v1/applications/{{application}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Повторюється, доки заява не дійде до потрібного стану. Як саме, записано у скрипті колекції."
+          }
+        },
+        {
+          "name": "Справа «Калини»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { sameBuilding } = pm.response.json();",
+                  "pm.test('AC-22.1 Спеціаліст бачить номер заяви «Сокола»', () => {",
+                  "    pm.expect(sameBuilding).to.eql([pm.collectionVariables.get('numberOfSokil')]);",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v1/applications/{{application}}/case",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{specialist}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Погодити «Калину» неможливо",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { code, detail } = pm.response.json();",
+                  "pm.test('AC-22.2 Будинок уже отримав кошти', () => {",
+                  "    pm.response.to.have.status(409);",
+                  "    pm.expect(code).to.equal('BUILDING_ALREADY_FUNDED');",
+                  "    pm.expect(detail).to.include(pm.collectionVariables.get('numberOfSokil'));",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/api/v1/applications/{{application}}/reviews",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{specialist}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"APPROVE\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

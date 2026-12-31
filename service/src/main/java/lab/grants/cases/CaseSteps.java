@@ -155,7 +155,11 @@ public class CaseSteps {
             case Review.Suspend suspend ->
                 throw new IllegalStateException(application.number() + " has nothing to confirm");
         };
-        decisions.add(applicationId, decision, review, head);
+        Optional<String> building = applications.buildingOf(applicationId);
+        if (!decisions.add(applicationId, decision, building.orElse(null), review, head)) {
+            throw new CaseException.BuildingAlreadyFunded(
+                    building.flatMap(decisions::fundedBy).orElseThrow());
+        }
         applications.move(
                 application,
                 decision instanceof Decision.Approved ? ApplicationStatus.APPROVED : ApplicationStatus.REFUSED);

@@ -187,7 +187,12 @@ abstract class FullService {
 
     /** Reviewed by the specialist and waiting for the head of the department. */
     Filed awaitingDecision() {
-        Filed filed = inReview();
+        return awaitingDecision(Samples.application(today()));
+    }
+
+    Filed awaitingDecision(JsonNode application) {
+        Filed filed = file(Samples.association(), application);
+        awaitStatus(filed, "IN_REVIEW");
         review(filed, Samples.APPROVE);
         return filed;
     }

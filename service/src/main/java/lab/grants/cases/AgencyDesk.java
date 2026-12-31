@@ -21,6 +21,7 @@ public class AgencyDesk {
             Submission submission,
             @Nullable RegistryAnswer registry,
             @Nullable BuildingAnswer building,
+            List<String> sameBuilding,
             List<Review.Entry> reviews,
             @Nullable String explanation,
             @Nullable Decision decision,
@@ -71,11 +72,14 @@ public class AgencyDesk {
     public CaseFile open(UUID id) {
         Application application = applications.find(id).orElseThrow(CaseException.NotFound::new);
         int version = applications.currentVersion(id);
+        Submission submission = applications.submission(id, version);
+        String building = submission.building().identifier();
         return new CaseFile(
                 application,
-                applications.submission(id, version),
+                submission,
                 checks.lastAnswer(id).orElse(null),
                 buildingChecks.answer(id, version).orElse(null),
+                building == null ? List.of() : applications.othersFor(building, id),
                 reviews.all(id),
                 reviews.latestHearing(id).map(Hearing::explanation).orElse(null),
                 decisions.find(id).orElse(null),
@@ -86,8 +90,10 @@ public class AgencyDesk {
     public void review(Staff specialist, UUID id, Review review, @Nullable String comment) {
         Application application = applications.lock(id).orElseThrow(CaseException.NotFound::new);
         application.mustBe(ApplicationStatus.IN_REVIEW);
-        if (review instanceof Review.Suspend suspend) {
-            refuseRepeated(suspend, reviews.all(id));
+        switch (review) {
+            case Review.Suspend suspend -> refuseRepeated(suspend, reviews.all(id));
+            case Review.Approve approve -> refuseSecondPayment(id);
+            case Review.Refuse refuse -> {}
         }
         Instant now = clock.instant();
         boolean heard = review instanceof Review.Refuse refuse
@@ -99,7 +105,11 @@ public class AgencyDesk {
 
     @Transactional
     public void confirm(Staff head, UUID id) {
-        process.confirmed(awaitingDecisionOf(head, id), head);
+        Application application = awaitingDecisionOf(head, id);
+        if (reviews.latest(id).review() instanceof Review.Approve) {
+            refuseSecondPayment(id);
+        }
+        process.confirmed(application, head);
     }
 
     @Transactional
@@ -116,6 +126,13 @@ public class AgencyDesk {
             throw new CaseException.ReviewerCannotConfirm(application.number());
         }
         return application;
+    }
+
+    /** Of two decisions at the same moment both get past here. Then the table of decisions lets only one in. */
+    private void refuseSecondPayment(UUID id) {
+        applications.buildingOf(id).flatMap(decisions::fundedBy).ifPresent(number -> {
+            throw new CaseException.BuildingAlreadyFunded(number);
+        });
     }
 
     /** The law stops the agency's clock only once for the same defect. */

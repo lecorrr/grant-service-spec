@@ -60,6 +60,7 @@ public sealed interface Review {
         NOT_IN_REGISTRY,
         NOT_ACTIVE,
         NOT_AN_ASSOCIATION,
+        BUILDING_ALREADY_FUNDED,
         FALSE_DATA,
         EQUIPMENT_NOT_ELIGIBLE
     }

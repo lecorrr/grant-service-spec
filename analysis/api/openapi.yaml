@@ -293,7 +293,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/WrongStatus'
+          $ref: '#/components/responses/CannotApprove'
         '422':
           $ref: '#/components/responses/Invalid'
 
@@ -326,7 +326,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/WrongStatus'
+          $ref: '#/components/responses/CannotApprove'
         '422':
           $ref: '#/components/responses/Invalid'
 
@@ -373,6 +373,14 @@ components:
             $ref: '#/components/schemas/Problem'
     WrongStatus:
       description: Зараз ця дія неможлива (`WRONG_STATUS`), наприклад, хтось уже зробив її раніше
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    CannotApprove:
+      description: |
+        Зараз ця дія неможлива (`WRONG_STATUS`) або будинок уже отримав кошти за іншою заявою
+        (`BUILDING_ALREADY_FUNDED`). Номер тієї заяви названо в поясненні.
       content:
         application/problem+json:
           schema:
@@ -644,8 +652,15 @@ components:
       properties:
         code:
           type: string
-          description: Немає в ЄДР, не діє, не ОСББ, недостовірні дані, обладнання не для програми
-          enum: [NOT_IN_REGISTRY, NOT_ACTIVE, NOT_AN_ASSOCIATION, FALSE_DATA, EQUIPMENT_NOT_ELIGIBLE]
+          description: |
+            Немає в ЄДР, не діє, не ОСББ, будинок уже отримав кошти, недостовірні дані, обладнання не для програми
+          enum:
+            - NOT_IN_REGISTRY
+            - NOT_ACTIVE
+            - NOT_AN_ASSOCIATION
+            - BUILDING_ALREADY_FUNDED
+            - FALSE_DATA
+            - EQUIPMENT_NOT_ELIGIBLE
         text:
           type: string
           minLength: 10
@@ -740,7 +755,8 @@ components:
     CaseFile:
       type: object
       description: Те, що бачить працівник
-      required: [id, number, associationCode, status, registeredOn, decideBy, data, findings, reviews, history]
+      required:
+        [id, number, associationCode, status, registeredOn, decideBy, data, sameBuilding, findings, reviews, history]
       properties:
         id:
           type: string
@@ -763,6 +779,12 @@ components:
           $ref: '#/components/schemas/RegistryAnswer'
         building:
           $ref: '#/components/schemas/BuildingAnswer'
+        sameBuilding:
+          type: array
+          description: Номери інших чинних заяв на той самий будинок. Порожньо, якщо таких немає.
+          items:
+            type: string
+            example: ДЗ-2026-000009
         findings:
           type: array
           description: Що не збіглося з реєстрами. Порожньо, якщо збіглося все.
@@ -981,6 +1003,7 @@ components:
             - REVIEWER_CANNOT_CONFIRM
             - APPLICATION_NOT_FOUND
             - ACTIVE_APPLICATION_EXISTS
+            - BUILDING_ALREADY_FUNDED
             - WRONG_STATUS
             - VALIDATION_FAILED
             - IDEMPOTENCY_KEY_REUSED

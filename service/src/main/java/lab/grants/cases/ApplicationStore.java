@@ -110,6 +110,30 @@ class ApplicationStore {
                 .list();
     }
 
+    /** As the latest version names it, if it does. */
+    Optional<String> buildingOf(UUID id) {
+        return db.sql("""
+                        select building_identifier from application_versions
+                        where application_id = :id order by version desc limit 1""")
+                .param("id", id)
+                .query((row, index) -> Optional.ofNullable(row.getString("building_identifier")))
+                .single();
+    }
+
+    /** The numbers of the other applications for this building that got the money or still may. */
+    List<String> othersFor(String buildingIdentifier, UUID id) {
+        return db.sql("""
+                        select a.number from application_versions v join applications a on a.id = v.application_id
+                        where v.building_identifier = :building and a.id <> :id
+                            and a.status not in ('REFUSED', 'CLOSED')
+                            and v.version = (select max(version) from application_versions where application_id = a.id)
+                        order by a.number""")
+                .param("building", buildingIdentifier)
+                .param("id", id)
+                .query(String.class)
+                .list();
+    }
+
     Submission submission(UUID id, int version) {
         List<Equipment> equipment = db.sql("""
                         select kind, name, quantity, price_kopecks from equipment_items

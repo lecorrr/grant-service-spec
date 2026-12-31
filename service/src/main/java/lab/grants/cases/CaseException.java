@@ -57,6 +57,21 @@ public abstract sealed class CaseException extends RuntimeException {
         }
     }
 
+    public static final class BuildingAlreadyFunded extends CaseException {
+        private static final long serialVersionUID = 1;
+        private final String number;
+
+        BuildingAlreadyFunded(String number) {
+            super("the building got its money by " + number);
+            this.number = number;
+        }
+
+        /** Of the application that the money was given by. */
+        public String number() {
+            return number;
+        }
+    }
+
     public static final class ReviewerCannotConfirm extends CaseException {
         private static final long serialVersionUID = 1;
 

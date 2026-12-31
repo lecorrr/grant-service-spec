@@ -49,6 +49,12 @@ class Problems {
                         CodeEnum.ACTIVE_APPLICATION_EXISTS,
                         "Ваше ОСББ уже має чинну заяву %s. Нову можна подати після відмови або закриття."
                                 .formatted(active.number()));
+            case CaseException.BuildingAlreadyFunded funded ->
+                answer(
+                        HttpStatus.CONFLICT,
+                        CodeEnum.BUILDING_ALREADY_FUNDED,
+                        "Цей будинок уже отримав кошти за заявою %s. Вдруге погодити їх неможливо."
+                                .formatted(funded.number()));
             case CaseException.SubmissionKeyReused reused ->
                 answer(
                         HttpStatus.UNPROCESSABLE_CONTENT,

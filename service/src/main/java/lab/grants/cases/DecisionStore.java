@@ -5,6 +5,7 @@ import java.util.UUID;
 import lab.grants.cases.Review.Ground;
 import lab.grants.cases.Review.GroundCode;
 import lab.grants.rules.Money;
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -16,25 +17,46 @@ class DecisionStore {
         this.db = db;
     }
 
-    void add(UUID applicationId, Decision decision, Review.Entry review, Staff head) {
-        db.sql("""
+    /** Nothing is written, and the answer is false, if another decision gave money to the building before. */
+    boolean add(
+            UUID applicationId,
+            Decision decision,
+            @Nullable String buildingIdentifier,
+            Review.Entry review,
+            Staff head) {
+        boolean approved = decision instanceof Decision.Approved;
+        int written = db.sql("""
                         insert into decisions (application_id, number, decided_on, outcome, amount_kopecks,
-                                               review_id, reviewer, confirmed_by, confirmed_by_name)
-                        values (:application, :number, :on, :outcome, :amount, :review, :reviewer, :head, :headName)""")
+                                               building_identifier, review_id, reviewer, confirmed_by, confirmed_by_name)
+                        values (:application, :number, :on, :outcome, :amount, :building, :review, :reviewer, :head,
+                                :headName)
+                        on conflict on constraint decisions_one_payment_per_building do nothing""")
                 .param("application", applicationId)
                 .param("number", decision.number())
                 .param("on", decision.decidedOn())
-                .param("outcome", decision instanceof Decision.Approved ? "APPROVED" : "REFUSED")
+                .param("outcome", approved ? "APPROVED" : "REFUSED")
                 .param(
                         "amount",
-                        decision instanceof Decision.Approved approved
-                                ? approved.amount().kopecks()
+                        decision instanceof Decision.Approved approval
+                                ? approval.amount().kopecks()
                                 : null)
+                .param("building", approved ? buildingIdentifier : null)
                 .param("review", review.id())
                 .param("reviewer", review.reviewer().login())
                 .param("head", head.login())
                 .param("headName", head.name())
                 .update();
+        return written == 1;
+    }
+
+    /** The number of the application that this building got its money by. */
+    Optional<String> fundedBy(String buildingIdentifier) {
+        return db.sql("""
+                        select a.number from decisions d join applications a on a.id = d.application_id
+                        where d.building_identifier = :building""")
+                .param("building", buildingIdentifier)
+                .query(String.class)
+                .optional();
     }
 
     Optional<Decision> find(UUID applicationId) {
