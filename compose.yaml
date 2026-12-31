@@ -192,9 +192,12 @@ services:
     depends_on:
       service: {condition: service_healthy}
       registers: {condition: service_healthy}
+      letters: {condition: service_healthy}
+      mail: {condition: service_healthy}
     environment:
       SERVICE_URL: http://service:8420
       REGISTERS_URL: http://registers:8421
+      MAIL_URL: http://mail:8025
     volumes: ["./reports:/repo/reports"]
     mem_limit: 512m
     restart: "no"

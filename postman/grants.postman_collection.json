@@ -12,19 +12,24 @@
         "type": "text/javascript",
         "exec": [
           "// A request that says what it waits for is sent again until that has come, for half a minute.",
-          "const until = pm.variables.get('until');",
-          "const untilWritten = pm.variables.get('untilWritten');",
-          "if (until || untilWritten) {",
-          "    const { status, history = [] } = pm.response.json();",
-          "    const came = until ? status === until : history.some((event) => event.text.includes(untilWritten));",
+          "const waits = {",
+          "    until: ['Стан заяви', (card, status) => card.status === status],",
+          "    untilWritten: ['В історії записано', (card, text) => card.history.some((event) => event.text.includes(text))],",
+          "    untilLetter: ['Останній лист', (card, status) => card.messages[0].letter.status === status],",
+          "};",
+          "const wait = Object.keys(waits).find((name) => pm.variables.get(name));",
+          "if (wait) {",
+          "    const [what, hasCome] = waits[wait];",
+          "    const expected = pm.variables.get(wait);",
+          "    const came = hasCome(pm.response.json(), expected);",
           "    const tries = pm.variables.get('tries') ?? 1;",
           "    pm.variables.set('tries', tries + 1);",
           "    if (!came && tries < 60) {",
           "        pm.execution.setNextRequest(pm.info.requestName);",
           "        setTimeout(() => {}, 500);",
           "    } else {",
-          "        ['until', 'untilWritten', 'tries'].forEach((name) => pm.variables.unset(name));",
-          "        pm.test(until ? `Стан заяви: ${until}` : `В історії записано: ${untilWritten}`, () => pm.expect(came).to.be.true);",
+          "        [wait, 'tries'].forEach((name) => pm.variables.unset(name));",
+          "        pm.test(`${what}: ${expected}`, () => pm.expect(came).to.be.true);",
           "    }",
           "}",
           ""
@@ -733,6 +738,139 @@
                   "type": "string"
                 }
               ]
+            }
+          }
+        },
+        {
+          "name": "Дочекатися листів «Сокола»",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('untilLetter', 'ACCEPTED');",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v1/applications/{{application}}/case",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{specialist}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Повторюється, доки не стане відомо, чим скінчилося з останнім листом."
+          }
+        },
+        {
+          "name": "Листи у справі «Сокола»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { messages } = pm.response.json();",
+                  "pm.test('AC-18.3 У справі видно, куди йшов кожен лист і коли його прийняв поштовий сервер', () => {",
+                  "    pm.expect(messages).to.have.lengthOf(2);",
+                  "    messages.forEach(({ letter }) => {",
+                  "        pm.expect(letter).to.include({ to: 'osbb.sokil@example.com', status: 'ACCEPTED' });",
+                  "        pm.expect(letter).to.have.property('finishedAt');",
+                  "    });",
+                  "});",
+                  "pm.collectionVariables.set('message', messages[0].text);",
+                  "pm.collectionVariables.set('letter', messages[0].letter.id);",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v1/applications/{{application}}/case",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{specialist}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Скринька «Сокола»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { messages } = pm.response.json();",
+                  "pm.test('AC-18.1 На кожне повідомлення прийшов лист, у темі номер заяви', () => {",
+                  "    pm.expect(messages.map((letter) => letter.Subject)).to.eql([",
+                  "        `Заява ${pm.collectionVariables.get('number')}: видано рішення`,",
+                  "        `Заява ${pm.collectionVariables.get('number')}: зареєстровано`,",
+                  "    ]);",
+                  "});",
+                  "pm.collectionVariables.set('letterInTheMailbox', messages[0].ID);",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{mail}}/api/v1/search?query=subject:\"{{number}}\"",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Лист про рішення щодо «Сокола»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const letter = pm.response.json();",
+                  "pm.test('AC-18.1 У листі ті самі слова, що й у заяві', () => {",
+                  "    pm.expect(letter.Text.replaceAll('\\r\\n', '\\n').trim()).to.equal(pm.collectionVariables.get('message'));",
+                  "});",
+                  "pm.test('AC-18.4 У листі немає ні посилань, ні вкладень', () => {",
+                  "    pm.expect(letter).to.deep.include({ HTML: '', Attachments: [], Inline: [] });",
+                  "    pm.expect(letter.Text).to.not.match(/https?:|www\\./);",
+                  "});",
+                  "pm.test('За номером зі справи лист знаходять на поштовому сервері', () => {",
+                  "    pm.expect(letter.MessageID).to.match(new RegExp(`^${pm.collectionVariables.get('letter')}@`));",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{mail}}/api/v1/message/{{letterInTheMailbox}}",
+            "auth": {
+              "type": "noauth"
             }
           }
         },
@@ -2772,9 +2910,47 @@
       ]
     },
     {
-      "name": "«Набережна, 12»: заявник мовчить",
+      "name": "«Набережна, 12»: листи не доходять, заявник мовчить",
       "description": "Недоліків не виправили за 20 днів. Заяву закрито, але можна подати нову.",
       "item": [
+        {
+          "name": "Скриньки «Набережної, 12» не існує",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Поштовий сервер відмовляє', () => pm.response.to.have.status(200));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{mail}}/api/v1/chaos",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Recipient\": {\n    \"ErrorCode\": 550,\n    \"Probability\": 100\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Замість поштового сервера області на стенді стоїть Mailpit. Він показує листи і відмовляє, коли попросити."
+          }
+        },
         {
           "name": "Увійти: голова «Набережної, 12»",
           "event": [
@@ -2902,6 +3078,37 @@
           }
         },
         {
+          "name": "Дочекатися відповіді про лист «Набережної, 12»",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('untilLetter', 'REFUSED');",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v1/applications/{{application}}/case",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{specialist}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Повторюється, доки не стане відомо, чим скінчилося з останнім листом."
+          }
+        },
+        {
           "name": "Справа «Набережної, 12»",
           "event": [
             {
@@ -2909,7 +3116,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const { building, findings } = pm.response.json();",
+                  "const { building, findings, messages } = pm.response.json();",
+                  "pm.test('AC-18.3 Поштовий сервер листа не взяв: у справі видно, за якою адресою і чому', () => {",
+                  "    pm.expect(messages[0].letter).to.include({ to: 'naberezhna12@example.com', status: 'REFUSED', reason: '550 Chaos recipient error' });",
+                  "});",
                   "pm.test('AC-20.4 Будинок поділили, його ідентифікатор анульовано', () => {",
                   "    pm.expect(building.status).to.equal('CANCELLED');",
                   "    pm.expect(findings.map((finding) => finding.code)).to.eql(['BUILDING_CANCELLED']);",
@@ -2933,6 +3143,44 @@
                 }
               ]
             }
+          }
+        },
+        {
+          "name": "Поштовий сервер знову приймає листи",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Поштовий сервер приймає', () => pm.response.to.have.status(200));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{mail}}/api/v1/chaos",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Замість поштового сервера області на стенді стоїть Mailpit. Він показує листи і відмовляє, коли попросити."
           }
         },
         {

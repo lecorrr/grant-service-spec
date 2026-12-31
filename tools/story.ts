@@ -30,6 +30,7 @@ newman
       envVar: [
         { key: "service", value: process.env.SERVICE_URL ?? "http://127.0.0.1:8420" },
         { key: "registers", value: process.env.REGISTERS_URL ?? "http://127.0.0.1:8421" },
+        { key: "mail", value: process.env.MAIL_URL ?? "http://127.0.0.1:8422" },
       ],
       timeoutRequest: 20_000,
     },
@@ -43,10 +44,10 @@ newman
   .on("assertion", (error, { item, assertion }) => {
     const scenario = scenarios.get(item.name) ?? "";
     results.push({ scenario, request: item.name, check: assertion, passed: !error });
+    if (!error && !assertion.startsWith("AC-")) return;
     if (scenario !== current) console.log(`\n${scenario}`);
     current = scenario;
-    if (error) console.log(`  ✗ ${item.name}: ${assertion}\n      ${error.message}\n      ${answer}`);
-    else if (assertion.startsWith("AC-")) console.log(`  ✓ ${assertion}`);
+    console.log(error ? `  ✗ ${item.name}: ${assertion}\n      ${error.message}\n      ${answer}` : `  ✓ ${assertion}`);
   })
   // A script that breaks off before its first check would otherwise pass unnoticed.
   .on("exception", (_, { cursor, error }) =>
