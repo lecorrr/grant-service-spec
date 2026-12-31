@@ -1,0 +1,34 @@
+@startuml building-check
+!include style.iuml
+autonumber
+participant "Процес заяви" as process
+participant "Сервіс" as service
+database "База сервісу" as db
+participant "Шлюз безпеки\nагенції" as gateway
+participant "Реєстр\nбудівель" as registry
+
+process -> process : ЄДР уже відповів
+alt у заяві немає ідентифікатора будинку
+  process -> process : рахувати за заявою\n<size:10>поверхи не підтверджено
+else є
+  loop кожні 15 хвилин, але не довше доби
+    process -> service : завдання «запитати реєстр»
+    service -> db : номер запиту, час
+    note right of db : записано до запиту: якщо сервіс\nзупиниться, слід лишиться
+    service -> gateway : GET /restapi?identifier=…\n<size:10>Uxp-Client, Uxp-Service, Uxp-QueryID
+    gateway -> registry : підписане повідомлення
+    alt зрозуміла відповідь про цей будинок
+      registry --> gateway : знайдено чи ні, стан, адреса, поверхи
+      gateway --> service : 200
+      service -> db : відповідь і час
+      service --> process : поверхи з реєстру або їх відсутність
+    else помилка, тиша, інший будинок
+      gateway --> service : 4xx, 5xx, тиша чи щось незрозуміле
+      service -> db : чому відповіді немає
+      service --> process : спробувати через 15 хвилин
+    end
+  end
+  process -> process : порівняти із заявою, порахувати суму
+end
+process -> process : віддати спеціалістові
+@enduml

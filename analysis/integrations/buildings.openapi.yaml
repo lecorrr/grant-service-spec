@@ -1,0 +1,119 @@
+openapi: 3.0.3
+info:
+  title: Відомості про будинок за ідентифікатором
+  version: 1.0.0
+  description: |
+    Що агенція просить у реєстру будівель. Це пропозиція: власник реєстру ще не відповів (Q-13).
+
+    Навіщо питаємо, як часто і що робимо, коли відповіді немає, пояснює [опис обміну](buildings.md).
+  license:
+    name: MIT
+    url: https://opensource.org/license/mit
+servers:
+  - url: http://{gateway}
+    description: Шлюз безпеки агенції, а не сам реєстр. Далі повідомлення веде Трембіта.
+    variables:
+      gateway:
+        default: 127.0.0.1:8421
+
+paths:
+  /restapi:
+    get:
+      operationId: getBuildingByIdentifier
+      summary: Що реєстр знає про будинок
+      parameters:
+        - name: Uxp-Client
+          in: header
+          required: true
+          description: Хто питає
+          schema:
+            $ref: '#/components/schemas/Address'
+          example: SEVDEIR-TEST/GOV/99000011/GRANTS
+        - name: Uxp-Service
+          in: header
+          required: true
+          description: Кого і про що питають. Адреса одна на всі сервіси Трембіти, їх розрізняє лише цей заголовок.
+          schema:
+            $ref: '#/components/schemas/Address'
+          example: SEVDEIR-TEST/GOV/99000005/BUILDINGS/GetBuildingByIdentifier_v1
+        - name: Uxp-QueryID
+          in: header
+          required: true
+          description: Номер запиту. За ним запит знайдуть у журналах обох сторін.
+          schema:
+            type: string
+            format: uuid
+          example: 5b0c3a52-7f7e-4a55-9b0e-0d6f1f3c2a10
+        - name: identifier
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/Identifier'
+          example: '99000002800000012026011530000028'
+      responses:
+        '200':
+          description: |
+            Реєстр відповів, навіть якщо такого будинку не знає. Код 404 для цього не годиться: так само відповідає
+            шлюз, коли помиляються в назві сервісу.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Answer'
+              examples:
+                found:
+                  summary: Чинний будинок
+                  externalValue: examples/building-found.json
+                floors-unknown:
+                  summary: Громада не внесла кількості поверхів
+                  externalValue: examples/building-floors-unknown.json
+                cancelled:
+                  summary: Будинок поділили, ідентифікатор анульовано
+                  externalValue: examples/building-cancelled.json
+                not-found:
+                  summary: Такого ідентифікатора в реєстрі немає
+                  externalValue: examples/building-not-found.json
+        default:
+          description: |
+            Не відповів реєстр або один зі шлюзів. Тіла Трембіта не описує (Q-05), тож зважають лише на те, що код не 200.
+
+components:
+  schemas:
+    Address:
+      type: string
+      description: Середовище, клас, код ЄДРПОУ, підсистема, а для сервісу ще й назва з версією
+      pattern: '^SEVDEIR(-TEST)?/GOV/\d{8}/[A-Za-z0-9_]+(/[A-Za-z]+_v\d+)?$'
+
+    Identifier:
+      type: string
+      description: Ідентифікатор будинку без крапок
+      pattern: '^\d{32}$'
+
+    Answer:
+      type: object
+      required: [identifier, found]
+      properties:
+        identifier:
+          $ref: '#/components/schemas/Identifier'
+        found:
+          type: boolean
+        building:
+          $ref: '#/components/schemas/Building'
+
+    Building:
+      type: object
+      description: Лише коли будинок знайдено
+      required: [status, address]
+      properties:
+        status:
+          type: string
+          description: Чинний або анульований, бо будинок поділили чи об'єднали з іншим
+          enum: [ACTIVE, CANCELLED]
+        address:
+          type: string
+          minLength: 1
+          maxLength: 500
+        floorsAboveGround:
+          type: integer
+          description: Надземні поверхи. Поля немає, якщо громада їх не внесла.
+          minimum: 1
+          maximum: 200

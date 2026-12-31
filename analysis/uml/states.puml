@@ -2,7 +2,7 @@
 !include style.iuml
 hide empty description
 
-state "Зареєстровано" as REGISTERED : чекає на відповідь ЄДР
+state "Зареєстровано" as REGISTERED : чекає на відповідь реєстрів
 state "На розгляді" as IN_REVIEW : у спеціаліста
 state "Без руху" as SUSPENDED : чекає на заявника, строк не йде
 state "Запрошено пояснити" as HEARING : чекає на заявника
@@ -12,7 +12,7 @@ state "Відмовлено" as REFUSED
 state "Закрито" as CLOSED
 
 [*] --> REGISTERED : заяву подано
-REGISTERED --> IN_REVIEW : ЄДР відповів
+REGISTERED --> IN_REVIEW : ЄДР відповів, а реєстр будівель\nвідповів або мовчить добу
 IN_REVIEW --> SUSPENDED : є недоліки
 SUSPENDED --> REGISTERED : заяву виправлено
 SUSPENDED --> CLOSED : минуло 20 днів

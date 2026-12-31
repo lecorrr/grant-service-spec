@@ -1,7 +1,7 @@
 # Джерела
 
-Агенція, програма, люди та числа про них вигадані. Закони, реєстри та протоколи справжні. Перед використанням у
-справжній роботі кожне посилання треба звірити з чинною редакцією.
+Агенція, програма, люди, розмови з ними та числа про них вигадані. Закони, реєстри та протоколи справжні. Перед
+використанням у справжній роботі кожне посилання треба звірити з чинною редакцією.
 
 ## Закони
 
@@ -23,7 +23,7 @@
 
 | Що | Що ми звідти взяли |
 |---|---|
-| [Розроблення SOAP-сервісів для Трембіти](https://github.com/Trembita-installation/dev-services-and-clients) | заголовки повідомлень, приклади запитів |
+| [Розроблення SOAP- і REST-сервісів для Трембіти](https://github.com/Trembita-installation/dev-services-and-clients) | заголовки повідомлень, приклади запитів, адреса `/restapi`, правила для назв сервісів |
 | [Документація Diia.Engine](https://github.com/diia-engine/diia-engine-documentation) | операції `SearchSubjects` і `SubjectDetail`, поля відповіді, коди станів |
 | [X-Road: Message Protocol v4.0](https://docs.x-road.global/Protocols/pr-mess_x-road_message_protocol.html) | ідентифікатори учасників, обов'язкові заголовки |
 | [X-Road: повідомлення про помилки шлюзу](https://nordic-institute.atlassian.net/wiki/spaces/XRDKB/pages/4915550) | що означають `Server.ClientProxy` і `Server.ServerProxy` |

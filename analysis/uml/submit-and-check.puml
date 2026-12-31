@@ -24,13 +24,14 @@ loop кожні 15 хвилин, доки ЄДР не відповість
     gateway -> registry
     registry --> gateway : ОПФ, керівники
     gateway --> service : Subject
-    service -> db : відповідь, зауваження, сума
-    service -> db : завдання спеціалістові
+    service -> db : відповідь, зауваження
   else ЄДР мовчить або помилка
     gateway --> service : SOAP Fault чи тиша
     service -> db : спробувати через 15 хвилин
   end
 end
+ref over service, gateway : Перевірка будинку
+service -> db : сума, завдання спеціалістові
 
 applicant -> service : GET /applications/{id}
 service --> applicant : стан, хто діє далі, до якого дня
