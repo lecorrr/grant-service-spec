@@ -1,0 +1,29 @@
+spring:
+  application.name: letters
+  config.import: classpath:broker.yaml
+  datasource:
+    url: jdbc:postgresql://${LETTERS_DB:localhost:5432/letters}
+    username: letters_app
+    password: ${LETTERS_DB_PASSWORD}
+    hikari:
+      # Milliseconds. Waiting longer for a connection helps nobody.
+      connection-timeout: 5000
+      # The listener and the workers.
+      maximum-pool-size: 5
+      data-source-properties:
+        # A constraint's error quotes the whole row, address and text included, and errors go into the log.
+        logServerErrorDetail: false
+        # Seconds. A database that freezes would otherwise hold a worker for ever.
+        socketTimeout: 30
+  rabbitmq: {addresses: "${BROKER}", username: letters, password: "${LETTERS_BROKER_PASSWORD}"}
+
+server:
+  # A container has to say 0.0.0.0 itself.
+  address: 127.0.0.1
+  port: 8423
+  shutdown: graceful
+
+# The only address of this service. It says whether the service works, and nothing about letters.
+management.endpoint.health:
+  probes.enabled: true
+  group.readiness.include: [readinessState, db]

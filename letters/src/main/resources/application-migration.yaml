@@ -1,0 +1,8 @@
+spring:
+  datasource:
+    username: letters_owner
+    password: ${LETTERS_DB_OWNER_PASSWORD}
+    # An index on a large table takes as long as it takes.
+    hikari.data-source-properties.socketTimeout: 0
+  # A migration that has to wait for a lock would make everybody else wait behind it.
+  flyway.init-sqls: set lock_timeout = '5s'

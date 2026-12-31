@@ -26,7 +26,7 @@ public final class LettersContract {
 
     /** What is wrong with an event of ours. The contract lets others add fields, but every one of ours is in there. */
     public static List<String> mistakesIn(JsonNode event, String type) {
-        JsonNode definition = CONTRACT.at("/components/schemas/" + type);
+        JsonNode definition = schema(type);
         Schema schema =
                 SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_7).getSchema(definition);
         List<String> mistakes =
@@ -42,6 +42,10 @@ public final class LettersContract {
                 .map(name -> name + ": not in the contract")
                 .forEach(mistakes::add);
         return mistakes;
+    }
+
+    public static JsonNode schema(String type) {
+        return CONTRACT.at("/components/schemas/" + type);
     }
 
     public static ObjectNode example(String name) {

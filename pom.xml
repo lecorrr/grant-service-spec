@@ -24,6 +24,7 @@
         <module>testkit</module>
         <module>broker</module>
         <module>service</module>
+        <module>letters</module>
     </modules>
 
     <properties>
