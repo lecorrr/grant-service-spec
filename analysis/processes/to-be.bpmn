@@ -16,7 +16,7 @@
     <bpmn:messageFlow id="sends-explanations" name="пояснення" sourceRef="applicant" targetRef="explanations-received" />
     <bpmn:messageFlow id="tells-decision" name="рішення" sourceRef="notify-decision" targetRef="applicant" />
   </bpmn:collaboration>
-  <bpmn:process id="grant-application" name="Заява на кошти програми «Дім із запасом»" isExecutable="true" camunda:versionTag="0.1.0" camunda:historyTimeToLive="P1825D">
+  <bpmn:process id="grant-application" name="Заява на кошти програми «Дім із запасом»" isExecutable="true" camunda:versionTag="0.2.0" camunda:historyTimeToLive="P1825D">
     <bpmn:laneSet id="grant-application-lanes">
       <bpmn:lane id="lane-system" name="Система">
         <bpmn:flowNodeRef>application-submitted</bpmn:flowNodeRef>

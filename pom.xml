@@ -14,7 +14,7 @@
 
     <groupId>lab.grants</groupId>
     <artifactId>grant-service-spec</artifactId>
-    <version>0.1.0</version>
+    <version>0.2.0</version>
     <packaging>pom</packaging>
     <name>grant-service-spec</name>
     <description>A public service specified from interviews to a process model, and the service that runs the model</description>
