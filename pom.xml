@@ -39,6 +39,10 @@
         <pitest-junit5.version>1.2.3</pitest-junit5.version>
         <!-- For Testcontainers; BuildFilesTest compares it with compose.yaml. -->
         <postgres.image>postgres:18-alpine</postgres.image>
+        <!-- By default the test classes run in the order of the disk, and that is another one on every machine. In this
+             one CockpitIT comes after the tests that start a second service. -->
+        <surefire.runOrder>reversealphabetical</surefire.runOrder>
+        <failsafe.runOrder>reversealphabetical</failsafe.runOrder>
         <coverage.lines>0.80</coverage.lines>
         <coverage.branches>0.70</coverage.branches>
         <argLine/>
