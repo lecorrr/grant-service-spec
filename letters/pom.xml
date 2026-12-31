@@ -15,6 +15,15 @@
     <description>Sends letters for the programs of the agency, as analysis/integrations/letters.md says</description>
 
     <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+        <!-- For its exceptions: they say at which step the server refused, and with which code. -->
+        <dependency>
+            <groupId>org.eclipse.angus</groupId>
+            <artifactId>angus-mail</artifactId>
+        </dependency>
         <!-- Only for /actuator/health. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

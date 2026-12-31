@@ -16,6 +16,25 @@ spring:
         # Seconds. A database that freezes would otherwise hold a worker for ever.
         socketTimeout: 30
   rabbitmq: {addresses: "${BROKER}", username: letters, password: "${LETTERS_BROKER_PASSWORD}"}
+  mail:
+    host: ${MAIL_HOST}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USER:}
+    password: ${MAIL_PASSWORD:}
+    properties.mail.smtp:
+      # Addresses and texts do not travel in the open. Only the stand switches it off.
+      starttls: {enable: true, required: "${MAIL_TLS:true}"}
+      ssl.checkserveridentity: true
+      # Milliseconds. The server answers about a dozen times in an attempt, so the longest one takes six minutes.
+      connectiontimeout: 5000
+      timeout: 30000
+      writetimeout: 30000
+      # Once the server has the letter, its goodbye does not matter.
+      quitwait: false
+
+letters.sender:
+  address: ${MAIL_SENDER}
+  name: ${MAIL_SENDER_NAME}
 
 server:
   # A container has to say 0.0.0.0 itself.
@@ -24,6 +43,9 @@ server:
   shutdown: graceful
 
 # The only address of this service. It says whether the service works, and nothing about letters.
-management.endpoint.health:
-  probes.enabled: true
-  group.readiness.include: [readinessState, db]
+management:
+  endpoint.health:
+    probes.enabled: true
+    group.readiness.include: [readinessState, db]
+  # It would sign in to the mail server every time that somebody asks.
+  health.mail.enabled: false

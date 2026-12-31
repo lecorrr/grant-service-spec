@@ -23,6 +23,14 @@ class ArchitectureTest {
             .resideInAnyPackage("lab.broker..", "org.springframework.amqp..", "com.rabbitmq..");
 
     @ArchTest
+    static final ArchRule MAIL_STAYS_IN_ITS_PLACE = noClasses()
+            .that()
+            .doNotBelongToAnyOf(MailServer.class)
+            .should()
+            .dependOnClassesThat()
+            .resideInAnyPackage("org.springframework.mail..", "jakarta.mail..", "org.eclipse.angus..");
+
+    @ArchTest
     static final ArchRule SQL_STAYS_IN_ITS_PLACE = noClasses()
             .that()
             .doNotBelongToAnyOf(LetterStore.class)

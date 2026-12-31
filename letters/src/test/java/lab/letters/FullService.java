@@ -69,7 +69,10 @@ abstract class FullService {
                 "LETTERS_DB", database(),
                 "LETTERS_DB_PASSWORD", Passwords.of("letters_app"),
                 "BROKER", BROKER.address(),
-                "LETTERS_BROKER_PASSWORD", Passwords.of("letters"));
+                "LETTERS_BROKER_PASSWORD", Passwords.of("letters"),
+                "MAIL_HOST", "localhost",
+                "MAIL_SENDER", "no-reply@agency.example",
+                "MAIL_SENDER_NAME", "Агенція");
     }
 
     /** For whatever the service itself has no right to do. */
