@@ -24,6 +24,7 @@ final class SmtpServer implements AutoCloseable {
     /** Instead of an answer. */
     static final String HANG_UP = "";
 
+    /** Until it is told to answer. */
     static final String SILENCE = "...";
 
     /** Not commands, but it can answer to them: a new connection, and the dot after the last line of a letter. */
@@ -77,12 +78,25 @@ final class SmtpServer implements AutoCloseable {
         return socket.getLocalPort();
     }
 
-    void answer(String command, String reply) {
+    synchronized void answer(String command, String reply) {
         answers.put(command, reply);
+        notifyAll();
     }
 
-    void behaveAgain() {
+    synchronized void behaveAgain() {
         answers.clear();
+        notifyAll();
+    }
+
+    private synchronized String answerTo(String command) {
+        while (SILENCE.equals(answers.get(command))) {
+            try {
+                wait();
+            } catch (InterruptedException e) {
+                return HANG_UP;
+            }
+        }
+        return answers.getOrDefault(command, POLITE.getOrDefault(command, "500 5.5.1 What?"));
     }
 
     /** All that it has got to the last line, whatever it has answered to that. */
@@ -188,14 +202,10 @@ final class SmtpServer implements AutoCloseable {
         }
 
         private boolean reply(String command) throws IOException {
-            return say(answers.getOrDefault(command, POLITE.getOrDefault(command, "500 5.5.1 What?")));
+            return say(answerTo(command));
         }
 
         private boolean say(String reply) throws IOException {
-            if (reply.equals(SILENCE)) {
-                // Until the client loses its patience.
-                return in.read() < 0;
-            }
             if (reply.equals(HANG_UP)) {
                 return false;
             }

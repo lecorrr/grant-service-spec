@@ -58,6 +58,11 @@ public final class OwnProcess implements AutoCloseable {
         }
     }
 
+    /** Asks it to end, as Docker does. */
+    public void stop() {
+        process.destroy();
+    }
+
     /** Like a power cut: it can do nothing more. */
     @Override
     public void close() {
