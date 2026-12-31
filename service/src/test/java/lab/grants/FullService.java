@@ -23,6 +23,7 @@ import lab.testkit.Broker;
 import lab.testkit.BrokerUser;
 import lab.testkit.Database;
 import lab.testkit.OwnProcess;
+import lab.testkit.Passwords;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,11 +50,8 @@ import tools.jackson.databind.JsonNode;
 abstract class FullService {
     static final String OBSERVER_PASSWORD = "Observer-password-1";
     private static final String EDR_TOKEN = "token of the register";
-    private static final String OWNER_PASSWORD = "owner's";
-    private static final String APP_PASSWORD = "app's";
 
-    private static final Database POSTGRES =
-            new Database(Map.of("GRANTS_DB_OWNER_PASSWORD", OWNER_PASSWORD, "GRANTS_DB_PASSWORD", APP_PASSWORD));
+    private static final Database POSTGRES = new Database();
     static final Broker BROKER = new Broker();
     static final Registers REGISTERS =
             new Registers(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), EDR_TOKEN, List.of(), List.of());
@@ -66,7 +64,7 @@ abstract class FullService {
     }
 
     /** What stands at the other end of the broker. There is only one: a second one would take half of the events. */
-    static final BrokerUser LETTERS = new BrokerUser(BROKER, "letters", Broker.LETTERS_PASSWORD, "letters.requested");
+    static final BrokerUser LETTERS = new BrokerUser(BROKER, "letters", "letters.requested");
 
     @Autowired
     StandClock clock;
@@ -88,7 +86,7 @@ abstract class FullService {
     static Map<String, String> serviceSettings(String database) {
         return Map.ofEntries(
                 Map.entry("GRANTS_DB", database),
-                Map.entry("GRANTS_DB_PASSWORD", APP_PASSWORD),
+                Map.entry("GRANTS_DB_PASSWORD", Passwords.of("grants_app")),
                 Map.entry("EDR_URL", REGISTERS.address().toString()),
                 Map.entry("EDR_TOKEN", EDR_TOKEN),
                 Map.entry("grants.edr.answer-timeout", "500ms"),
@@ -100,7 +98,7 @@ abstract class FullService {
                 Map.entry("grants.buildings.interval", "1ms"),
                 Map.entry("grants.buildings.poll", "100ms"),
                 Map.entry("BROKER", BROKER.address()),
-                Map.entry("GRANTS_BROKER_PASSWORD", Broker.GRANTS_PASSWORD),
+                Map.entry("GRANTS_BROKER_PASSWORD", Passwords.of("grants")),
                 Map.entry("grants.letters.poll", "100ms"));
     }
 
@@ -111,7 +109,7 @@ abstract class FullService {
     static void migrate(String database, String observerPassword, Map<String, String> more) {
         Map<String, String> settings = new HashMap<>(more);
         settings.put("GRANTS_DB", database);
-        settings.put("GRANTS_DB_OWNER_PASSWORD", OWNER_PASSWORD);
+        settings.put("GRANTS_DB_OWNER_PASSWORD", Passwords.of("grants_owner"));
         settings.put("COCKPIT_PASSWORD", observerPassword);
         try (OwnProcess migration = OwnProcess.start(Migration.class, settings)) {
             assertThat(migration.exitValue()).as(migration::log).isZero();

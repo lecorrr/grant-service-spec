@@ -19,7 +19,7 @@ class BuildFilesTest {
     void testsRunOnWhatTheStandRunsOn(String name) {
         String image = find("<%s.image>(.+)</%s.image>".formatted(name, name), "pom.xml");
 
-        assertThat(find("image: (" + name + ":.+)@sha256:", "compose.yaml")).isEqualTo(image);
+        assertThat(find("image: .*(" + name + ":.+)@sha256:", "compose.yaml")).isEqualTo(image);
     }
 
     @Test

@@ -19,12 +19,12 @@ public final class BrokerUser {
     private final Channel channel;
     private final String queue;
 
-    public BrokerUser(Broker broker, String name, String password, String queue) {
+    public BrokerUser(Broker broker, String name, String queue) {
         ConnectionFactory connections = new ConnectionFactory();
         connections.setHost(broker.getHost());
         connections.setPort(broker.getMappedPort(5672));
         connections.setUsername(name);
-        connections.setPassword(password);
+        connections.setPassword(Passwords.of(name));
         connections.setNetworkRecoveryInterval(200);
         this.queue = queue;
         try {

@@ -26,21 +26,36 @@ x-healthcheck: &healthcheck
 services:
   postgres:
     <<: *hardened
-    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    image: &postgres postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
     user: postgres
     tmpfs: [/tmp, /run/postgresql]
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/secrets.sh first}
-      GRANTS_DB_OWNER_PASSWORD: ${GRANTS_DB_OWNER_PASSWORD:?run scripts/secrets.sh first}
-      GRANTS_DB_PASSWORD: ${GRANTS_DB_PASSWORD:?run scripts/secrets.sh first}
-    volumes:
-      - postgres:/var/lib/postgresql
-      - ./deploy/postgres/roles.sh:/docker-entrypoint-initdb.d/roles.sh:ro
+    volumes: ["postgres:/var/lib/postgresql"]
     mem_limit: 256m
     healthcheck:
       <<: *healthcheck
-      # With an address, because the server that only sets up the database listens on a socket.
-      test: [CMD, pg_isready, --host=127.0.0.1, --username=postgres, --dbname=grants]
+      # With an address, because the server that only sets up the directory listens on a socket.
+      test: [CMD, pg_isready, --host=127.0.0.1, --username=postgres]
+
+  # Makes the databases and their users, unless they are there, and ends.
+  databases:
+    <<: *hardened
+    image: *postgres
+    user: postgres
+    entrypoint: [sh, /deploy/databases.sh]
+    depends_on:
+      postgres: {condition: service_healthy}
+    environment:
+      PGHOST: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD:?run scripts/secrets.sh first}
+      GRANTS_DB_OWNER_PASSWORD: ${GRANTS_DB_OWNER_PASSWORD:?run scripts/secrets.sh first}
+      GRANTS_DB_PASSWORD: ${GRANTS_DB_PASSWORD:?run scripts/secrets.sh first}
+      LETTERS_DB_OWNER_PASSWORD: ${LETTERS_DB_OWNER_PASSWORD:?run scripts/secrets.sh first}
+      LETTERS_DB_PASSWORD: ${LETTERS_DB_PASSWORD:?run scripts/secrets.sh first}
+    volumes: ["./deploy/postgres/databases.sh:/deploy/databases.sh:ro"]
+    mem_limit: 64m
+    restart: "no"
 
   # Makes and changes the tables as their owner, and ends.
   migration:
@@ -50,7 +65,7 @@ services:
     pull_policy: never
     command: [service.jar, lab.grants.Migration]
     depends_on:
-      postgres: {condition: service_healthy}
+      databases: {condition: service_completed_successfully}
     environment:
       GRANTS_DB: postgres:5432/grants
       GRANTS_DB_OWNER_PASSWORD: ${GRANTS_DB_OWNER_PASSWORD:?run scripts/secrets.sh first}

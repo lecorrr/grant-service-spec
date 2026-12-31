@@ -41,7 +41,7 @@ class BrokerRightsIT {
     @ParameterizedTest(name = "{0} can {1}")
     @MethodSource
     void allowed(String program, String what, Action action) throws Exception {
-        try (Connection connection = signIn(program, program + "'");
+        try (Connection connection = signIn(program, Passwords.of(program));
                 Channel channel = connection.createChannel()) {
             action.in(channel);
         }
@@ -72,7 +72,7 @@ class BrokerRightsIT {
     @ParameterizedTest(name = "{0} cannot {1}")
     @MethodSource
     void forbidden(String program, String what, Action action) throws Exception {
-        try (Connection connection = signIn(program, program + "'")) {
+        try (Connection connection = signIn(program, Passwords.of(program))) {
             Channel channel = connection.createChannel();
 
             assertThatThrownBy(() -> action.in(channel))

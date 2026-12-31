@@ -1,9 +1,5 @@
 package lab.testkit;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.util.Map;
 import java.util.stream.Stream;
 import org.testcontainers.containers.GenericContainer;
@@ -12,12 +8,11 @@ import org.testcontainers.utility.MountableFile;
 
 /** RabbitMQ with the queues, the users and the rights of the stand. */
 public final class Broker extends GenericContainer<Broker> {
-    public static final String GRANTS_PASSWORD = "grants'";
-    public static final String LETTERS_PASSWORD = "letters'";
-
     public Broker() {
         super(System.getProperty("rabbitmq.image"));
-        withEnv(Map.of("GRANTS_BROKER_PASSWORD", GRANTS_PASSWORD, "LETTERS_BROKER_PASSWORD", LETTERS_PASSWORD));
+        withEnv(Map.of(
+                "GRANTS_BROKER_PASSWORD", Passwords.of("grants"),
+                "LETTERS_BROKER_PASSWORD", Passwords.of("letters")));
         withCopyFileToContainer(MountableFile.forHostPath("../deploy/broker"), "/deploy/broker");
         withCreateContainerCmdModifier(
                 container -> container.withUser("rabbitmq").withEntrypoint("sh", "/deploy/broker/start.sh"));
@@ -41,16 +36,9 @@ public final class Broker extends GenericContainer<Broker> {
 
     /** What the person on duty would type. */
     public String rabbitmqctl(String... command) {
-        try {
-            ExecResult result = execInContainer(Stream.concat(Stream.of("rabbitmqctl", "--quiet"), Stream.of(command))
-                    .toArray(String[]::new));
-            assertThat(result.getExitCode()).as(result.getStderr()).isZero();
-            return result.getStdout();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException(e);
-        }
+        return Commands.run(
+                this,
+                Stream.concat(Stream.of("rabbitmqctl", "--quiet"), Stream.of(command))
+                        .toArray(String[]::new));
     }
 }

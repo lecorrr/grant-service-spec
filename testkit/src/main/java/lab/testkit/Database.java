@@ -1,5 +1,6 @@
 package lab.testkit;
 
+import com.github.dockerjava.api.command.InspectContainerResponse;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -8,13 +9,27 @@ import java.util.Map;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
 
-/** PostgreSQL with the users of the stand. */
+/** PostgreSQL with the databases and the users of the stand. */
 public final class Database extends PostgreSQLContainer {
-    public Database(Map<String, String> passwords) {
+    public Database() {
         super(System.getProperty("postgres.image"));
-        withEnv(passwords);
-        withCopyFileToContainer(
-                MountableFile.forHostPath("../deploy/postgres/roles.sh"), "/docker-entrypoint-initdb.d/roles.sh");
+        withEnv(Map.of(
+                "GRANTS_DB_OWNER_PASSWORD", Passwords.of("grants_owner"),
+                "GRANTS_DB_PASSWORD", Passwords.of("grants_app"),
+                "LETTERS_DB_OWNER_PASSWORD", Passwords.of("letters_owner"),
+                "LETTERS_DB_PASSWORD", Passwords.of("letters_app")));
+        withCopyFileToContainer(MountableFile.forHostPath("../deploy/postgres/databases.sh"), "/deploy/databases.sh");
+    }
+
+    @Override
+    protected void containerIsStarted(InspectContainerResponse containerInfo) {
+        super.containerIsStarted(containerInfo);
+        makeDatabases();
+    }
+
+    /** The stand does it at every start. */
+    void makeDatabases() {
+        Commands.run(this, "sh", "/deploy/databases.sh");
     }
 
     /** As the services want it: with the port and without jdbc. */
