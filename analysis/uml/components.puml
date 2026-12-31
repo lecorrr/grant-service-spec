@@ -11,7 +11,8 @@ node "Агенція" {
     component "API\n<size:10>openapi.yaml" as api
     component "Заяви і рішення\n<size:10>правила, строки, доступ" as cases
     component "Рушій процесу\n<size:10>to-be.bpmn, *.dmn" as engine
-    component "Запити до ЄДР" as edr
+    component "Запити до реєстрів" as registries
+    component "Листи на відправлення" as outbox
     component "Cockpit\n<size:10>де зараз кожна заява" as cockpit
   }
   database "PostgreSQL 18" {
@@ -19,10 +20,21 @@ node "Агенція" {
     component "схема public\n<size:10>стан рушія" as public
   }
   node "Шлюз безпеки Трембіти\n<size:10>на стенді: контейнер registers" as gateway
+  queue "Брокер RabbitMQ\n<size:10>letters.asyncapi.yaml" as broker
+  node "Контейнер letters" {
+    component "Сервіс листів\n<size:10>спроби, паузи, підсумок" as letters
+  }
+  database "PostgreSQL 18,\nокрема база" as lettersdb
 }
 cloud "Трембіта" as trembita
 node "Мін'юст" as ministry {
   component "ЄДР" as registry
+}
+node "Мінрозвитку" as construction {
+  component "Реєстр будівель" as buildings
+}
+node "Область" as region {
+  component "Поштовий сервер\n<size:10>на стенді: контейнер mail" as mail
 }
 
 applicant --> api : HTTPS, JSON
@@ -31,11 +43,18 @@ duty --> cockpit : HTTPS
 api --> cases
 cases --> engine
 cockpit --> engine
-engine --> edr
+engine --> registries
+cases --> outbox
 cases -left-> grants : SQL
 engine -left-> public : SQL
 grants -[hidden]down-> public
-edr --> gateway : SOAP
-gateway -right-> trembita : підпис, шифрування
-trembita -up-> registry
+registries --> gateway : SOAP, REST
+gateway --> trembita : підпис, шифрування
+trembita --> registry
+trembita --> buildings
+outbox --> broker : AMQP
+broker <--> letters
+letters -down-> lettersdb : SQL
+letters --> mail : SMTP
+mail ..> applicant : лист
 @enduml

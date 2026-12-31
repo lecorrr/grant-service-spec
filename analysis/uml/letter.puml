@@ -1,0 +1,42 @@
+@startuml letter
+!include style.iuml
+autonumber
+participant "Сервіс заяв" as grants
+database "База заяв" as grantsdb
+queue "Брокер" as broker
+participant "Сервіс листів" as letters
+database "База листів" as lettersdb
+participant "Поштовий\nсервер" as mail
+
+grants -> grantsdb : крок процесу, повідомлення, лист
+note right of grantsdb : одна транзакція:\nповідомлення без листа не буває
+grants -> broker : LetterRequested
+broker --> grants : записано на диск
+grants -> grantsdb : коли передано
+
+broker -> letters : LetterRequested
+letters -> lettersdb : лист, якщо такого номера ще немає
+letters --> broker : можна забути
+
+loop доки не прийнято, не відмовлено або не минуло три доби
+  letters -> lettersdb : почато спробу, наступна через…
+  letters -> mail : лист з Message-ID
+  alt прийнято
+    mail --> letters : 250
+    letters -> lettersdb : прийнято
+  else відмовлено назавжди
+    mail --> letters : 550
+    letters -> lettersdb : відмовлено, чому
+  else тиша або «спробуйте пізніше»
+    mail --> letters : 4xx чи нічого
+    note right of letters : пауза росте від хвилини\nдо пів години
+  end
+end
+
+letters -> broker : LetterFinished
+broker --> letters : записано на диск
+letters -> lettersdb : коли сказано
+broker -> grants : LetterFinished
+grants -> grantsdb : у справі видно, чим скінчилося
+grants --> broker : можна забути
+@enduml

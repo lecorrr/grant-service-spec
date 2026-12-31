@@ -5,6 +5,7 @@ left to right direction
 actor "Голова правління" as applicant
 actor "Спеціаліст" as specialist
 actor "Керівник відділу" as head
+actor "Черговий" as duty
 actor "Час" as clock <<система>>
 
 rectangle "Сервіс «Дім із запасом»" {
@@ -16,10 +17,14 @@ rectangle "Сервіс «Дім із запасом»" {
   usecase "UC-03 Затвердити рішення\n<size:10>FR-11, FR-13" as decide
   usecase "Нагадати про строк\n<size:10>FR-12" as remind
   usecase "Закрити заяву без руху\n<size:10>FR-09" as close
-  usecase "Звірити з ЄДР, порахувати суму\n<size:10>FR-03, FR-04, FR-05, FR-06, FR-16" as check
+  usecase "Звірити з реєстрами, порахувати суму\n<size:10>FR-03 ... FR-06, FR-16, FR-20, FR-21" as check
+  usecase "Надіслати лист\n<size:10>FR-18, NFR-07" as write
+  usecase "Побачити, хто із сусідів мовчить\n<size:10>NFR-08" as watch
   usecase "Переглянути справу\n<size:10>FR-08, FR-15" as casefile
 }
 actor "ЄДР через Трембіту" as registry <<система>>
+actor "Реєстр будівель через Трембіту" as buildings <<система>>
+actor "Пошта" as mail <<система>>
 
 applicant -- submit
 applicant -- correct
@@ -34,4 +39,11 @@ correct ..> check : <<include>>
 review ..> casefile : <<include>>
 decide ..> casefile : <<include>>
 check -- registry
+check -- buildings
+write -- mail
+duty -- watch
+submit ..> write : <<include>>
+review ..> write : <<include>>
+decide ..> write : <<include>>
+close ..> write : <<include>>
 @enduml

@@ -28,6 +28,8 @@
 | [X-Road: Message Protocol v4.0](https://docs.x-road.global/Protocols/pr-mess_x-road_message_protocol.html) | ідентифікатори учасників, обов'язкові заголовки |
 | [X-Road: повідомлення про помилки шлюзу](https://nordic-institute.atlassian.net/wiki/spaces/XRDKB/pages/4915550) | що означають `Server.ClientProxy` і `Server.ServerProxy` |
 | [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) | формат помилок API |
+| [AsyncAPI 3.1.0](https://www.asyncapi.com/docs/reference/specification/v3.1.0) | як описувати події так само точно, як API |
+| [RFC 5321](https://www.rfc-editor.org/rfc/rfc5321), [RFC 3834](https://www.rfc-editor.org/rfc/rfc3834) | коди відповідей поштового сервера; заголовок `Auto-Submitted` |
 
 ## Довідники
 

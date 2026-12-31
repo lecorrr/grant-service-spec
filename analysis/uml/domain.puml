@@ -21,6 +21,7 @@ class "Контакт" as contact {
   телефон
 }
 class "Будинок" as building {
+  ідентифікатор [0..1]
   адреса
   поверхів, квартир, ліфтів
 }
@@ -41,7 +42,12 @@ class "Запит до реєстру" as request {
   ідентифікатор повідомлення
   операція, коли, чим скінчився
 }
+class "Перевірка будинку" as buildingcheck {
+  номер запиту, коли, чим скінчився
+  стан, адреса, поверхи
+}
 class "Розрахунок" as calculation {
+  поверхи і звідки вони
   ціна, частка, межа
   сума
 }
@@ -71,6 +77,13 @@ class "Повідомлення" as message {
   кому, коли, текст
   зробити до [0..1]
 }
+class "Лист" as letter {
+  адреса, тема
+  чекає | прийнято | відмовлено
+}
+class "Профінансований будинок" as funded {
+  ідентифікатор
+}
 class "Подія історії" as event {
   хто, коли, що зробив
 }
@@ -86,6 +99,9 @@ application "1" -- "*" message
 application "1" -- "*" check
 application "1" -- "*" review
 application "1" -- "0..1" decision
+application "1" -- "*" buildingcheck
+message "1" -- "0..1" letter
+decision "1" -- "0..1" funded
 check "1" -- "1..2" request
 check "1" -- "0..1" calculation
 review "1" -- "0..1" suspension

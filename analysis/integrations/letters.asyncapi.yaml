@@ -1,0 +1,147 @@
+asyncapi: 3.1.0
+info:
+  title: Сервіс листів
+  version: 1.0.0
+  description: |
+    Надсилає листи за програми агенції. Програма лишає в черзі прохання, сервіс надсилає лист і повідомляє, чим
+    скінчилося. Про заяви, справи й саму програму він нічого не знає.
+
+    Що стається під час збоїв і чому обрано чергу, пояснює [опис обміну](letters.md).
+  license:
+    name: MIT
+    url: https://opensource.org/license/mit
+defaultContentType: application/json
+
+servers:
+  stand:
+    host: broker:5672
+    protocol: amqp
+    protocolVersion: 0-9-1
+    description: RabbitMQ. На стенді його видно лише з мережі контейнерів.
+    security:
+      - $ref: '#/components/securitySchemes/password'
+
+channels:
+  requested:
+    address: requested
+    title: Прохання надіслати лист
+    description: Черга `letters.requested`, одна на всі програми.
+    messages:
+      letterRequested:
+        $ref: '#/components/messages/LetterRequested'
+    bindings:
+      amqp: &exchange
+        is: routingKey
+        exchange: {name: letters, type: topic, durable: true, autoDelete: false, vhost: /}
+        bindingVersion: 0.3.0
+  finished:
+    address: finished.{program}
+    title: З листом покінчено
+    description: Для кожної програми своя черга, `letters.finished.{program}`. Чужої вона прочитати не може.
+    parameters:
+      program:
+        description: Програма, яка просила лист. Це ім'я, під яким вона входить до брокера.
+        examples: [grants]
+    messages:
+      letterFinished:
+        $ref: '#/components/messages/LetterFinished'
+    bindings:
+      amqp: *exchange
+
+operations:
+  takeRequest:
+    action: receive
+    channel:
+      $ref: '#/channels/requested'
+    summary: Узяти прохання
+    description: Брокер забуває його лише тоді, коли сервіс листів записав його у свою базу.
+    bindings:
+      amqp: {ack: true, bindingVersion: 0.3.0}
+  reportOutcome:
+    action: send
+    channel:
+      $ref: '#/channels/finished'
+    summary: Сказати програмі, чим скінчилося
+    bindings:
+      amqp: {deliveryMode: 2, mandatory: true, bindingVersion: 0.3.0}
+
+components:
+  securitySchemes:
+    password:
+      type: userPassword
+      description: Кожна програма має власного користувача. Писати він може лише `requested`, читати лише свою чергу.
+
+  messages:
+    LetterRequested:
+      name: LetterRequested
+      title: Прохання надіслати лист
+      summary: Властивість `user-id` називає програму. Брокер відхиляє повідомлення, якщо вона чужа.
+      payload:
+        $ref: '#/components/schemas/LetterRequested'
+      bindings:
+        amqp: {messageType: LetterRequested, bindingVersion: 0.3.0}
+      x-example-files: [examples/letter-requested.json]
+    LetterFinished:
+      name: LetterFinished
+      title: З листом покінчено
+      summary: На кожен лист приходить рівно один підсумок, але та сама подія може прийти двічі.
+      payload:
+        $ref: '#/components/schemas/LetterFinished'
+      bindings:
+        amqp: {messageType: LetterFinished, bindingVersion: 0.3.0}
+      x-example-files:
+        - examples/letter-accepted.json
+        - examples/letter-refused.json
+        - examples/letter-given-up.json
+
+  schemas:
+    LetterRequested:
+      type: object
+      required: [letterId, requestedAt, to, subject, text]
+      properties:
+        letterId:
+          type: string
+          format: uuid
+          description: Номер листа. Скільки разів не проси з тим самим номером, лист буде один.
+        requestedAt:
+          type: string
+          format: date-time
+        to:
+          type: string
+          description: Одна адреса
+          minLength: 3
+          maxLength: 254
+          pattern: '^[^@\s]+@[^@\s]+$'
+        subject:
+          type: string
+          description: Один рядок
+          minLength: 1
+          maxLength: 200
+          pattern: '^[^\r\n]+$'
+        text:
+          type: string
+          description: Звичайний текст. Розмітки, посилань і вкладень немає.
+          minLength: 1
+          maxLength: 20000
+
+    LetterFinished:
+      type: object
+      required: [letterId, finishedAt, outcome]
+      properties:
+        letterId:
+          type: string
+          format: uuid
+        finishedAt:
+          type: string
+          format: date-time
+        outcome:
+          type: string
+          description: |
+            `ACCEPTED`: поштовий сервер прийняв лист. Чи прочитала його людина, не знає ніхто.
+            `REFUSED`: сервер відмовив назавжди, наприклад, такої скриньки немає.
+            `GIVEN_UP`: сервер не прийняв листа за три доби.
+          enum: [ACCEPTED, REFUSED, GIVEN_UP]
+        reason:
+          type: string
+          description: Остання відповідь поштового сервера. Поля немає, якщо лист прийнято.
+          maxLength: 500
