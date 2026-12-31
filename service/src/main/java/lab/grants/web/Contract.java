@@ -175,9 +175,12 @@ final class Contract {
     private static Letter letter(lab.grants.cases.Letter.Delivery letter) {
         lab.grants.cases.Letter.End end = letter.end();
         if (end == null) {
-            return new Letter(letter.to(), Letter.StatusEnum.WAITING);
+            return new Letter(letter.id(), letter.to(), Letter.StatusEnum.WAITING);
         }
-        return new Letter(letter.to(), Letter.StatusEnum.valueOf(end.outcome().name()))
+        return new Letter(
+                        letter.id(),
+                        letter.to(),
+                        Letter.StatusEnum.valueOf(end.outcome().name()))
                 .finishedAt(at(end.at()))
                 .reason(end.reason());
     }

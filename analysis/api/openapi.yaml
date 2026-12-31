@@ -727,8 +727,12 @@ components:
     Letter:
       type: object
       description: Лист, який повторює повідомлення. Його немає в повідомлень, написаних до версії 0.2.
-      required: [to, status]
+      required: [id, to, status]
       properties:
+        id:
+          type: string
+          format: uuid
+          description: Номер листа. Із нього починається `Message-ID`, за яким область шукає лист у журналі поштового сервера.
         to:
           type: string
           example: osbb.sokil@example.com

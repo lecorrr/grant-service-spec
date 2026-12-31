@@ -84,6 +84,7 @@ class LetterIT extends FullService {
         tell("LetterFinished", news);
 
         awaitLetter(filed, news.path("outcome").asString());
+        assertThat(letterIn(filed).path("id")).isEqualTo(news.path("letterId"));
         assertThat(letterIn(filed).path("finishedAt")).isEqualTo(news.path("finishedAt"));
         assertThat(letterIn(filed).path("reason")).isEqualTo(news.path("reason"));
     }

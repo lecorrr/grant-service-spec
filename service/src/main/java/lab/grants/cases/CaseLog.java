@@ -66,7 +66,7 @@ class CaseLog {
 
     List<Message> messages(UUID applicationId) {
         return db.sql("""
-                        select m.sent_at, m.text, m.act_by, v.email, l.finished_at, l.outcome, l.reason
+                        select m.sent_at, m.text, m.act_by, l.id, v.email, l.finished_at, l.outcome, l.reason
                         from messages m
                         left join letters l on l.message_id = m.id
                         left join application_versions v
@@ -83,8 +83,8 @@ class CaseLog {
     }
 
     private static Letter.@Nullable Delivery letter(ResultSet row) throws SQLException {
-        String email = row.getString("email");
-        if (email == null) {
+        UUID id = row.getObject("id", UUID.class);
+        if (id == null) {
             return null;
         }
         String outcome = row.getString("outcome");
@@ -92,6 +92,6 @@ class CaseLog {
                 ? null
                 : new Letter.End(
                         Rows.instant(row, "finished_at"), Letter.Outcome.valueOf(outcome), row.getString("reason"));
-        return new Letter.Delivery(email, end);
+        return new Letter.Delivery(id, row.getString("email"), end);
     }
 }

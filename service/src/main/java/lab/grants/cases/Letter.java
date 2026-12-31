@@ -16,5 +16,5 @@ public record Letter(UUID id, Instant requestedAt, String to, String subject, St
     public record End(Instant at, Outcome outcome, @Nullable String reason) {}
 
     /** What a case knows of it. Without an end the letter is still on its way. */
-    public record Delivery(String to, @Nullable End end) {}
+    public record Delivery(UUID id, String to, @Nullable End end) {}
 }
