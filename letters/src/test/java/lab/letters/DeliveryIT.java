@@ -12,7 +12,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import lab.testkit.LettersContract;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,13 +25,6 @@ import tools.jackson.databind.node.ObjectNode;
 @ExtendWith(OutputCaptureExtension.class)
 class DeliveryIT extends FullService {
     private static final Duration MINUTE = Duration.ofMinutes(1);
-
-    /** After a test without a mail server the courier would keep quiet for a minute. */
-    @BeforeEach
-    void mailServerIsThere() {
-        MAIL.behaveAgain();
-        clock.forward(MINUTE);
-    }
 
     @Test
     @DisplayName("AC-18.1 AC-18.3 A letter arrives once, and its program hears when the mail server took it")

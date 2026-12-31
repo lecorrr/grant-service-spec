@@ -139,6 +139,17 @@ class LetterStore {
                 .update();
     }
 
+    /** Leaves the numbers, the times and the outcomes. */
+    int erase(Instant finishedBefore) {
+        return db.sql("""
+                        update letters
+                        set recipient = null, subject = null, text = null, reason = null, erased_at = :now
+                        where finished_at <= :before and erased_at is null""")
+                .param("now", now())
+                .param("before", at(finishedBefore))
+                .update();
+    }
+
     private OffsetDateTime now() {
         return at(clock.instant());
     }

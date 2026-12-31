@@ -17,7 +17,7 @@ spring:
         socketTimeout: 30
   rabbitmq: {addresses: "${BROKER}", username: letters, password: "${LETTERS_BROKER_PASSWORD}"}
   # A thread for everything that is @Scheduled: a silent mail server must not hold up the news for the programs.
-  task.scheduling.pool.size: 2
+  task.scheduling.pool.size: 3
   mail:
     host: ${MAIL_HOST}
     port: ${MAIL_PORT:587}

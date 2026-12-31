@@ -6,6 +6,7 @@ import static org.awaitility.Awaitility.await;
 import com.rabbitmq.client.AMQP.BasicProperties;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -16,6 +17,7 @@ import lab.testkit.Database;
 import lab.testkit.LettersContract;
 import lab.testkit.OwnProcess;
 import lab.testkit.Passwords;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
@@ -79,6 +81,13 @@ abstract class FullService {
                 "MAIL_TLS", "false",
                 "MAIL_SENDER", "no-reply@agency.example",
                 "MAIL_SENDER_NAME", "Агенція");
+    }
+
+    /** After a test without a mail server the courier would keep quiet for a minute. */
+    @BeforeEach
+    void mailServerIsThere() {
+        MAIL.behaveAgain();
+        clock.forward(Duration.ofMinutes(1));
     }
 
     /** For whatever the service itself has no right to do. */
