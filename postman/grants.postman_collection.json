@@ -2151,6 +2151,40 @@
           }
         },
         {
+          "name": "Черговий бачить, що ЄДР мовчить",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { edr, buildings } = pm.response.json().components;",
+                  "pm.test('AC-N08.1 За однією адресою видно, хто із сусідів мовчить і відколи', () => {",
+                  "    pm.response.to.have.status(503);",
+                  "    pm.expect(edr.status).to.equal('DOWN');",
+                  "    pm.expect(Date.parse(edr.details.silentSince)).to.be.a('number').that.is.not.NaN;",
+                  "    pm.expect(buildings.status).to.not.equal('DOWN');",
+                  "});",
+                  "pm.test('AC-N08.2 Поруч номер запиту й помилка: з ними дзвонять черговому Мін\\'юсту', () => {",
+                  "    pm.expect(edr.details.request).to.match(/^[0-9a-f-]{36}$/);",
+                  "    pm.expect(edr.details.error).to.match(/^fault Server\\.ServerProxy/);",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/actuator/health/neighbours",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Цю адресу раз на хвилину питає Zabbix. Входити не треба, про людей тут нічого немає."
+          }
+        },
+        {
           "name": "ЄДР полагодили",
           "event": [
             {
@@ -2239,6 +2273,33 @@
               ]
             },
             "description": "Повторюється, доки заява не дійде до потрібного стану. Як саме, записано у скрипті колекції."
+          }
+        },
+        {
+          "name": "Черговий бачить, що ЄДР знову відповідає",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { edr } = pm.response.json().components;",
+                  "pm.test('AC-N08.1 ЄДР відповідає', () => {",
+                  "    pm.expect(edr.status).to.equal('UP');",
+                  "    pm.expect(edr.details).to.have.all.keys('lastAnswer');",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/actuator/health/neighbours",
+            "auth": {
+              "type": "noauth"
+            }
           }
         },
         {
