@@ -9,6 +9,9 @@ updates:
     ignore:
       - dependency-name: "org.springframework.boot:*"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # The libraries behind the decision tables are built and tested with Scala 2.13. The next one comes with them.
+      - dependency-name: "org.scala-lang:scala-library"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     groups:
       java:
         patterns: ["*"]
