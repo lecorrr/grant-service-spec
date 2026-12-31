@@ -156,12 +156,16 @@ services:
       <<: *healthcheck
       test: [CMD, wget, --quiet, --output-document=/dev/null, "http://127.0.0.1:8423/actuator/health/readiness"]
 
-  # In the place of the region's mail server. It keeps the last 500 letters until it stops, and on request it refuses them.
+  # In the place of the region's mail server. It keeps the last 500 letters, and on request it refuses them.
   mail:
     <<: *hardened
     image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
     user: "10001:10001"
+    # The only folder of the image that everybody may write to.
+    tmpfs: []
+    volumes: ["mail:/tmp"]
     environment:
+      MP_DATABASE: /tmp/mailpit.db
       MP_ENABLE_CHAOS: "true"
       MP_DISABLE_VERSION_CHECK: "true"
     ports: ["127.0.0.1:${MAILBOX_PORT:-8422}:8025"]
@@ -205,6 +209,7 @@ services:
 volumes:
   postgres:
   broker:
+  mail:
 
 networks:
   default:

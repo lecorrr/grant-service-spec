@@ -33,7 +33,7 @@ up: ## starts the stand with what is in its database
 	scripts/secrets.sh
 	docker compose up --detach --build --wait
 
-drill: ## kills the service in the middle of a question to ЄДР, then stops the database (a minute)
+drill: ## breaks the stand in five ways while applications and letters are on their way (two minutes)
 	scripts/drill.sh
 
 down: ## stops the stand and keeps its data
