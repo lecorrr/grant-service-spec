@@ -101,8 +101,14 @@
 
 | Вимога | Мета | Хто сказав | Версія |
 |---|---|---|---|
+| [FR-20](requirements/functional.md#fr-20-будинок-за-реєстром) Будинок за реєстром | BR-07 | INT-7.1, INT-7.3, INT-7.4, INT-7.5, INT-8.1, INT-8.7 | 0.2 |
+| [FR-21](requirements/functional.md#fr-21-реєстр-будівель-мовчить) Реєстр будівель мовчить | BR-06 | INT-7.6, INT-8.6 | 0.2 |
+| [FR-22](requirements/functional.md#fr-22-один-будинок-одна-виплата) Один будинок, одна виплата | BR-05 | INT-8.4 | 0.2 |
+| [FR-18](requirements/functional.md#fr-18-повідомлення-листом) Повідомлення листом | BR-03 | INT-3.3, INT-6.3, INT-6.9, INT-8.2, INT-8.3 | 0.2 |
 | [FR-17](requirements/functional.md#fr-17-відкликання-заяви) Відкликання заяви | BR-03 | INT-2.9 | 0.3 |
-| [FR-18](requirements/functional.md#fr-18-повідомлення-листом) Повідомлення листом | BR-03 | INT-3.3 | 0.2 |
 | [FR-19](requirements/functional.md#fr-19-підпис-заяви) Підпис заяви | BR-04 | INT-4.1 | 0.4 |
+| [NFR-07](requirements/non-functional.md#nfr-07-листи-після-збою) Листи після збою | BR-03 | INT-6.3, INT-6.4, INT-6.6 | 0.2 |
+| [NFR-08](requirements/non-functional.md#nfr-08-черговий-дізнається-першим) Черговий дізнається першим | BR-06 | INT-6.1, INT-6.2, INT-6.7, INT-6.8 | 0.2 |
+| [NFR-09](requirements/non-functional.md#nfr-09-скільки-живе-лист) Скільки живе лист | BR-04 | INT-5.7 | 0.2 |
 | [NFR-05](requirements/non-functional.md#nfr-05-навантаження) Навантаження | BR-06 | – | 1.0 |
 | [NFR-06](requirements/non-functional.md#nfr-06-сумісність-api) Сумісність API | BR-06 | INT-4.6 | 0.3 |
