@@ -27,6 +27,9 @@ insert into registry_findings (check_id, code) values ('00000000-0000-7000-8000-
 insert into calculations (check_id, price_kopecks, share_percent, cap_kopecks, amount_kopecks)
 values ('00000000-0000-7000-8000-00000000000a', 18500000, 70, 60000000, 12950000);
 
+insert into building_checks (id, application_id, version, asked_at) values ('00000000-0000-4000-8000-00000000000e',
+    '00000000-0000-7000-8000-000000000001', 1, '2099-03-02 10:01+02');
+
 insert into reviews (id, application_id, reviewed_at, reviewer, reviewer_name, outcome) overriding system value
 values (-1, '00000000-0000-7000-8000-000000000001', '2099-03-05 10:00+02', 'ilnytskyi', 'Тарас Ільницький', 'APPROVE');
 

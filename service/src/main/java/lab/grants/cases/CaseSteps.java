@@ -62,6 +62,11 @@ public class CaseSteps {
         log.add(applicationId, clock.instant(), Wording.SYSTEM, Wording.History.answered(findings));
     }
 
+    public void rememberBuildingFindings(UUID applicationId, BuildingOutcome outcome, List<Finding> findings) {
+        checks.addFindings(checks.latest(applicationId), findings);
+        log.add(applicationId, clock.instant(), Wording.SYSTEM, Wording.History.askedAboutBuilding(outcome, findings));
+    }
+
     public void rememberCalculation(UUID applicationId, Calculation calculation) {
         checks.addCalculation(checks.latest(applicationId), calculation);
     }

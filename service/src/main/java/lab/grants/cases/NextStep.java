@@ -17,7 +17,10 @@ public record NextStep(Actor actor, String text, @Nullable LocalDate by) {
         LocalDate decideBy = application.decideBy();
         return switch (application.status()) {
             case REGISTERED ->
-                new NextStep(Actor.REGISTRY, "Чекаємо на відповідь ЄДР. Від вас нічого не потрібно.", decideBy);
+                new NextStep(
+                        Actor.REGISTRY,
+                        "Чекаємо на відповідь державних реєстрів. Від вас нічого не потрібно.",
+                        decideBy);
             case IN_REVIEW -> new NextStep(Actor.AGENCY, "Заяву розглядає спеціаліст.", decideBy);
             case SUSPENDED -> new NextStep(Actor.APPLICANT, "Виправте недоліки й надішліть заяву ще раз.", respondBy);
             case HEARING -> new NextStep(Actor.APPLICANT, "Поясніть, чому не згодні з підставою відмови.", respondBy);

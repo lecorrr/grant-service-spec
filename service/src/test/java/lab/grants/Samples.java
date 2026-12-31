@@ -2,6 +2,7 @@ package lab.grants;
 
 import java.time.LocalDate;
 import java.util.concurrent.atomic.AtomicInteger;
+import lab.registers.Building;
 import lab.registers.Subject;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
@@ -15,6 +16,7 @@ final class Samples {
     static final String CONFIRM = "{\"outcome\": \"CONFIRM\"}";
 
     private static final AtomicInteger CODES = new AtomicInteger(10_000_000);
+    private static final AtomicInteger BUILDINGS = new AtomicInteger();
 
     private Samples() {}
 
@@ -24,15 +26,26 @@ final class Samples {
         return Subject.association(code, "ОСББ «ДІМ " + code + "»", HEAD_LAST_NAME, HEAD_FIRST_MIDDLE_NAME);
     }
 
+    /** For a building that no other test knows. */
     static ObjectNode application(LocalDate meeting) {
         return (ObjectNode) Client.JSON.readTree("""
                 {"head": {"lastName": "Гнатюк", "firstName": "Леся", "middleName": "Остапівна"},
                  "contact": {"email": "head@osbb.example.com", "phone": "+380671234567"},
-                 "building": {"address": "м. Київ, вул. Прикладна, 12", "floors": 9, "apartments": 144, "lifts": 4},
+                 "building": {"identifier": "990000000000000120260115%08d", "address": "м. Київ, вул. Прикладна, 12",
+                    "floors": 9, "apartments": 144, "lifts": 4},
                  "equipment": [
                     {"kind": "INVERTER", "name": "Гібридний інвертор 12 кВт", "quantity": 1, "price": "185000.00"},
                     {"kind": "BATTERY", "name": "Акумулятор LiFePO4 5 кВт·год", "quantity": 3, "price": "100000.15"}],
-                 "meeting": {"number": "3/2026", "heldOn": "%s"}}""".formatted(meeting));
+                 "meeting": {"number": "3/2026", "heldOn": "%s"}}""".formatted(BUILDINGS.incrementAndGet(), meeting));
+    }
+
+    /** The building of this application, as its register should know it. */
+    static Building building(JsonNode application) {
+        JsonNode building = application.path("building");
+        return Building.active(
+                building.path("identifier").asString(),
+                building.path("address").asString(),
+                building.path("floors").asInt());
     }
 
     static JsonNode suspend(String... defects) {

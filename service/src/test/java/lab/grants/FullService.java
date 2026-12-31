@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import lab.grants.rules.Kyiv;
 import lab.grants.stand.StandClock;
+import lab.registers.Building;
 import lab.registers.Mode;
 import lab.registers.Registers;
 import lab.registers.Subject;
@@ -87,7 +88,8 @@ abstract class FullService {
                 Map.entry(
                         "BUILDINGS_URL", REGISTERS.address().resolve("restapi").toString()),
                 Map.entry("grants.buildings.answer-timeout", "500ms"),
-                Map.entry("grants.buildings.interval", "1ms"));
+                Map.entry("grants.buildings.interval", "1ms"),
+                Map.entry("grants.buildings.poll", "100ms"));
     }
 
     static void migrate(String database, String observerPassword) {
@@ -162,15 +164,21 @@ abstract class FullService {
         clock.forward(Duration.between(clock.instant(), Kyiv.startOf(day)));
     }
 
+    /** Both registers know what the application says about its building. */
     Filed file(Subject association, JsonNode application) {
+        return file(association, application, Samples.building(application));
+    }
+
+    Filed file(Subject association, JsonNode application, Building building) {
         REGISTERS.edr().put(association);
+        REGISTERS.buildings().put(building);
         String token = client.association(association.code());
         Client.Answer answer = client.submit(token, application);
         assertThat(answer.status()).as(answer.response().body()).isEqualTo(201);
         return new Filed(token, answer.json());
     }
 
-    /** Filed, checked in the register and waiting for a specialist. */
+    /** Filed, checked in the registers and waiting for a specialist. */
     Filed inReview() {
         Filed filed = file(Samples.association(), Samples.application(today()));
         awaitStatus(filed, "IN_REVIEW");
@@ -239,7 +247,8 @@ abstract class FullService {
     }
 
     @AfterEach
-    void repairTheRegister() {
+    void repairTheRegisters() {
         REGISTERS.edr().set(Mode.UP);
+        REGISTERS.buildings().set(Mode.UP);
     }
 }

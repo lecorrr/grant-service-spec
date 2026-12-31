@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 import org.operaton.bpm.engine.ExternalTaskService;
+import org.operaton.bpm.engine.exception.NotFoundException;
 import org.operaton.bpm.engine.externaltask.LockedExternalTask;
 import org.operaton.bpm.engine.variable.VariableMap;
 import org.slf4j.Logger;
@@ -75,6 +76,8 @@ final class ExternalTaskQueue {
     private void attempt(Consumer<Waiting> work, LockedExternalTask task) {
         try {
             work.accept(new Waiting(task));
+        } catch (NotFoundException e) {
+            LOG.info("The answer for the step {} of {} came too late", topic, task.getBusinessKey());
         } catch (RuntimeException e) {
             giveBack(task, e);
         }

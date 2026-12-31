@@ -82,6 +82,8 @@ class PersonalDataIT extends FullService {
                         "state",
                         "legalFormCode",
                         "headMatches",
+                        "buildingOutcome",
+                        "registerFloors",
                         "reviewOutcome",
                         "applicantHeard",
                         "decisionConfirmed",

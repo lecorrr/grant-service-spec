@@ -20,6 +20,7 @@ public class AgencyDesk {
             Application application,
             Submission submission,
             @Nullable RegistryAnswer registry,
+            @Nullable BuildingAnswer building,
             List<Review.Entry> reviews,
             @Nullable String explanation,
             @Nullable Decision decision,
@@ -30,6 +31,7 @@ public class AgencyDesk {
 
     private final ApplicationStore applications;
     private final RegistryCheckStore checks;
+    private final BuildingCheckStore buildingChecks;
     private final ReviewStore reviews;
     private final DecisionStore decisions;
     private final CaseLog log;
@@ -39,6 +41,7 @@ public class AgencyDesk {
     AgencyDesk(
             ApplicationStore applications,
             RegistryCheckStore checks,
+            BuildingCheckStore buildingChecks,
             ReviewStore reviews,
             DecisionStore decisions,
             CaseLog log,
@@ -46,6 +49,7 @@ public class AgencyDesk {
             InstantSource clock) {
         this.applications = applications;
         this.checks = checks;
+        this.buildingChecks = buildingChecks;
         this.reviews = reviews;
         this.decisions = decisions;
         this.log = log;
@@ -66,10 +70,12 @@ public class AgencyDesk {
     @Transactional(readOnly = true)
     public CaseFile open(UUID id) {
         Application application = applications.find(id).orElseThrow(CaseException.NotFound::new);
+        int version = applications.currentVersion(id);
         return new CaseFile(
                 application,
-                applications.submission(id, applications.currentVersion(id)),
+                applications.submission(id, version),
                 checks.lastAnswer(id).orElse(null),
+                buildingChecks.answer(id, version).orElse(null),
                 reviews.all(id),
                 reviews.latestHearing(id).map(Hearing::explanation).orElse(null),
                 decisions.find(id).orElse(null),

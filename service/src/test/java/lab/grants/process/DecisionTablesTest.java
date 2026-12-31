@@ -8,15 +8,18 @@ import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import lab.grants.cases.BuildingOutcome;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.operaton.bpm.dmn.engine.DmnDecision;
 import org.operaton.bpm.dmn.engine.DmnDecisionResult;
 import org.operaton.bpm.dmn.engine.DmnDecisionResultEntries;
 import org.operaton.bpm.dmn.engine.DmnEngine;
 import org.operaton.bpm.dmn.engine.DmnEngineConfiguration;
+import org.operaton.bpm.engine.variable.VariableMap;
 import org.operaton.bpm.engine.variable.Variables;
 
 /** The analyst's tables, run without the process around them, for every combination that can come. */
@@ -24,6 +27,7 @@ class DecisionTablesTest {
     private static final DmnEngine ENGINE =
             DmnEngineConfiguration.createDefaultDmnEngineConfiguration().buildEngine();
     private static final DmnDecision FINDINGS = decision("registry-findings");
+    private static final DmnDecision BUILDING_FINDINGS = decision("building-findings");
     private static final DmnDecision AMOUNT = decision("grant-amount");
 
     @ParameterizedTest(name = "AC-03.3 AC-03.4 AC-03.5 AC-03.6 state {0}")
@@ -53,6 +57,25 @@ class DecisionTablesTest {
     @DisplayName("AC-03.2 Of a code that is not in the register nothing else is known, and nothing else is said")
     void unknownCodeIsTheOnlyFinding() {
         assertThat(findings(false, null, null, null)).containsExactly("NOT_FOUND");
+    }
+
+    @ParameterizedTest(name = "{3} {0}, {1} floors in the register, 9 in the application: {2}")
+    @CsvSource({
+        "NOT_ASKED, , FLOORS_NOT_CONFIRMED, AC-20.3",
+        "SILENT, , FLOORS_NOT_CONFIRMED, AC-21.1",
+        "FOUND, , FLOORS_NOT_CONFIRMED, AC-20.3",
+        "FOUND, 9, , AC-20.2",
+        "FOUND, 8, OTHER_FLOORS, AC-20.2",
+        "FOUND, 10, OTHER_FLOORS, AC-20.2",
+        "NOT_FOUND, , BUILDING_NOT_FOUND, AC-20.4",
+        "CANCELLED, , BUILDING_CANCELLED, AC-20.4",
+    })
+    void aBuildingHasAtMostOneFinding(
+            BuildingOutcome outcome, Integer registerFloors, String finding, String criterion) {
+        VariableMap variables = Vars.buildingAnswer(outcome, registerFloors).putValue("floors", 9);
+
+        assertThat(ENGINE.evaluateDecision(BUILDING_FINDINGS, variables).<String>collectEntries("finding"))
+                .isEqualTo(finding == null ? List.of() : List.of(finding));
     }
 
     @Test

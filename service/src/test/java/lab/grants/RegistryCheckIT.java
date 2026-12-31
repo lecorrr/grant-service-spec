@@ -88,7 +88,9 @@ class RegistryCheckIT extends FullService {
     @DisplayName("AC-03.2 AC-08.4 An unknown code is remarked, and a person decides what it means")
     void unknownCodeGoesToASpecialist() {
         String token = client.association("99000152");
-        Client.Answer answer = client.submit(token, Samples.application(today()));
+        JsonNode application = Samples.application(today());
+        REGISTERS.buildings().put(Samples.building(application));
+        Client.Answer answer = client.submit(token, application);
         Filed filed = new Filed(token, answer.json());
         awaitStatus(filed, "IN_REVIEW");
 
@@ -109,7 +111,8 @@ class RegistryCheckIT extends FullService {
 
         JsonNode next = card(filed).path("next");
         assertThat(next.path("actor").asString()).isEqualTo("REGISTRY");
-        assertThat(next.path("text").asString()).isEqualTo("Чекаємо на відповідь ЄДР. Від вас нічого не потрібно.");
+        assertThat(next.path("text").asString())
+                .isEqualTo("Чекаємо на відповідь державних реєстрів. Від вас нічого не потрібно.");
 
         clock.forward(Duration.ofMinutes(14));
         await().during(Duration.ofMillis(1500))

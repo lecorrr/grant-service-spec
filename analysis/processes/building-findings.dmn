@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:camunda="http://camunda.org/schema/1.0/dmn" id="building-findings-model" name="Зауваження за реєстром будівель" namespace="http://grant-service-spec/building-findings">
+  <decision id="building-findings" name="Зауваження за реєстром будівель" camunda:historyTimeToLive="P1825D">
+    <description>FR-20, FR-21, RULE-01. Якщо все збіглося, не спрацьовує жоден рядок.</description>
+    <decisionTable id="building-findings-table" hitPolicy="COLLECT">
+      <input id="input-outcome" label="Чим скінчився запит">
+        <inputExpression id="expression-outcome" typeRef="string" expressionLanguage="feel">
+          <text>buildingOutcome</text>
+        </inputExpression>
+        <inputValues id="outcomes">
+          <text>"NOT_ASKED","SILENT","NOT_FOUND","CANCELLED","FOUND"</text>
+        </inputValues>
+      </input>
+      <input id="input-register-floors" label="Поверхів у реєстрі">
+        <inputExpression id="expression-register-floors" typeRef="integer" expressionLanguage="feel">
+          <text>registerFloors</text>
+        </inputExpression>
+      </input>
+      <output id="output-finding" label="Зауваження" name="finding" typeRef="string" />
+      <rule id="rule-no-answer">
+        <description>ідентифікатора немає або реєстр мовчав добу</description>
+        <inputEntry id="no-answer-1"><text>"NOT_ASKED","SILENT"</text></inputEntry>
+        <inputEntry id="no-answer-2"><text></text></inputEntry>
+        <outputEntry id="no-answer-3" expressionLanguage="feel"><text>"FLOORS_NOT_CONFIRMED"</text></outputEntry>
+      </rule>
+      <rule id="rule-floors-unknown">
+        <description>громада не внесла поверхів</description>
+        <inputEntry id="floors-unknown-1"><text>"FOUND"</text></inputEntry>
+        <inputEntry id="floors-unknown-2"><text>null</text></inputEntry>
+        <outputEntry id="floors-unknown-3" expressionLanguage="feel"><text>"FLOORS_NOT_CONFIRMED"</text></outputEntry>
+      </rule>
+      <rule id="rule-other-floors">
+        <description>у заяві поверхів інша кількість</description>
+        <inputEntry id="other-floors-1"><text>"FOUND"</text></inputEntry>
+        <inputEntry id="other-floors-2"><text>not(null, floors)</text></inputEntry>
+        <outputEntry id="other-floors-3" expressionLanguage="feel"><text>"OTHER_FLOORS"</text></outputEntry>
+      </rule>
+      <rule id="rule-building-not-found">
+        <description>такого ідентифікатора немає</description>
+        <inputEntry id="building-not-found-1"><text>"NOT_FOUND"</text></inputEntry>
+        <inputEntry id="building-not-found-2"><text></text></inputEntry>
+        <outputEntry id="building-not-found-3" expressionLanguage="feel"><text>"BUILDING_NOT_FOUND"</text></outputEntry>
+      </rule>
+      <rule id="rule-building-cancelled">
+        <description>будинок поділили або об'єднали</description>
+        <inputEntry id="building-cancelled-1"><text>"CANCELLED"</text></inputEntry>
+        <inputEntry id="building-cancelled-2"><text></text></inputEntry>
+        <outputEntry id="building-cancelled-3" expressionLanguage="feel"><text>"BUILDING_CANCELLED"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram id="diagram">
+      <dmndi:DMNShape id="building-findings-shape" dmnElementRef="building-findings">
+        <dc:Bounds height="80" width="180" x="160" y="100" />
+      </dmndi:DMNShape>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>

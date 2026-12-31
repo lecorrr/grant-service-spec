@@ -96,6 +96,33 @@ insert into registry_findings (check_id, code) values ('00000000-0000-7000-8000-
 -- registry_findings_known_code
 insert into registry_findings (check_id, code) values ('00000000-0000-7000-8000-00000000000a', 'BAD_NAME')
 
+-- building_checks_of_a_version
+insert into building_checks (id, application_id, version, asked_at) values ('00000000-0000-4000-8000-00000000000f',
+    '00000000-0000-7000-8000-000000000001', 2, '2099-03-02 10:01+02')
+
+-- building_checks_known_outcome
+update building_checks set finished_at = asked_at, outcome = 'LOST' where asked_at > '2099-01-01'
+
+-- building_checks_end_with_an_outcome
+update building_checks set outcome = 'NOT_FOUND' where asked_at > '2099-01-01'
+
+-- building_checks_failure_of_no_answer
+update building_checks set finished_at = asked_at, outcome = 'UNAVAILABLE' where asked_at > '2099-01-01'
+
+-- building_checks_details_of_what_was_found
+update building_checks set finished_at = asked_at, outcome = 'FOUND', status = 'ACTIVE' where asked_at > '2099-01-01'
+
+-- building_checks_floors_of_what_was_found
+update building_checks set finished_at = asked_at, outcome = 'NOT_FOUND', floors = 9 where asked_at > '2099-01-01'
+
+-- building_checks_known_status
+update building_checks set finished_at = asked_at, outcome = 'FOUND', status = 'BURNT', address = 'м. Київ'
+where asked_at > '2099-01-01'
+
+-- building_checks_of_a_building
+update building_checks set finished_at = asked_at, outcome = 'FOUND', status = 'ACTIVE', address = 'м. Київ', floors = 0
+where asked_at > '2099-01-01'
+
 -- calculations_one_per_check
 insert into calculations (check_id, price_kopecks, share_percent, cap_kopecks, amount_kopecks)
 values ('00000000-0000-7000-8000-00000000000a', 100, 70, 100, 100)

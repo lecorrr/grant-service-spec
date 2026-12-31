@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import lab.grants.cases.BuildingReply;
 import lab.grants.cases.Finding;
 import lab.grants.cases.Review;
 import lab.grants.cases.Submission;
@@ -74,6 +75,7 @@ class DatabaseRulesIT extends FullService {
                 Arguments.of("applications_known_status", ApplicationStatus.values()),
                 Arguments.of("equipment_items_known_kind", Submission.EquipmentKind.values()),
                 Arguments.of("registry_findings_known_code", Finding.values()),
+                Arguments.of("building_checks_known_status", BuildingReply.Status.values()),
                 Arguments.of("reviews_known_outcome", Review.Outcome.values()),
                 Arguments.of("reviews_known_ground", Review.GroundCode.values()),
                 Arguments.of("defects_known_code", Review.DefectCode.values()));
@@ -127,6 +129,7 @@ class DatabaseRulesIT extends FullService {
                 "update reviews set comment = 'інше'",
                 "update application_versions set phone = '+380000000000'",
                 "delete from registry_requests",
+                "delete from building_checks",
                 "delete from applications",
                 "alter table decisions drop constraint decisions_confirmed_by_somebody_else",
                 "drop table history",
@@ -164,6 +167,12 @@ class DatabaseRulesIT extends FullService {
                         "registry_checks.legal_form_name",
                         "registry_requests.finished_at",
                         "registry_requests.failure",
+                        "building_checks.finished_at",
+                        "building_checks.outcome",
+                        "building_checks.failure",
+                        "building_checks.status",
+                        "building_checks.address",
+                        "building_checks.floors",
                         "hearings.explained_at",
                         "hearings.explanation");
     }

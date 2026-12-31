@@ -18,9 +18,13 @@ class ReviewIT extends FullService {
     @Test
     @DisplayName("AC-08.2 AC-06.3 The case has everything on one page, and the amount with all it was made of")
     void caseIsComplete() {
-        JsonNode file = caseFile(inReview());
+        JsonNode application = Samples.application(today());
+        Filed filed = file(Samples.association(), application);
+        awaitStatus(filed, "IN_REVIEW");
 
-        assertThat(file.path("data")).isEqualTo(Samples.application(today()));
+        JsonNode file = caseFile(filed);
+
+        assertThat(file.path("data")).isEqualTo(application);
         assertThat(file.path("registry").path("found").asBoolean()).isTrue();
         assertThat(file.path("findings").isArray()).isTrue();
         // 185,000.00 + 3 × 100,000.15, of which 70 % are 339,500.315.

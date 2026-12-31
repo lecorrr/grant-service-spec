@@ -9,6 +9,7 @@ import lab.grants.api.model.ApplicationCard;
 import lab.grants.api.model.ApplicationData;
 import lab.grants.api.model.ApplicationStatus;
 import lab.grants.api.model.Building;
+import lab.grants.api.model.BuildingAnswer;
 import lab.grants.api.model.Calculation;
 import lab.grants.api.model.CaseFile;
 import lab.grants.api.model.Contact;
@@ -31,6 +32,7 @@ import lab.grants.api.model.WorkItem;
 import lab.grants.cases.AgencyDesk;
 import lab.grants.cases.ApplicantDesk;
 import lab.grants.cases.Application;
+import lab.grants.cases.BuildingReply;
 import lab.grants.cases.RegistryReply;
 import lab.grants.cases.Submission;
 import lab.grants.cases.Wording;
@@ -149,6 +151,9 @@ final class Contract {
                 result.setCalculation(calculation(file.registry().calculation()));
             }
         }
+        if (file.building() != null) {
+            result.setBuilding(building(file.building()));
+        }
         if (file.explanation() != null) {
             result.setExplanation(new Explanation(file.explanation()));
         }
@@ -248,6 +253,18 @@ final class Contract {
                                 .map(head -> head.lastName() + " " + head.firstMiddleName())
                                 .toList());
             case RegistryReply.NotFound notFound -> new RegistryAnswer(answeredAt, false);
+        };
+    }
+
+    private static BuildingAnswer building(lab.grants.cases.BuildingAnswer answer) {
+        OffsetDateTime answeredAt = at(answer.answeredAt());
+        return switch (answer.reply()) {
+            case BuildingReply.Found found ->
+                new BuildingAnswer(answeredAt, true)
+                        .status(BuildingAnswer.StatusEnum.valueOf(found.status().name()))
+                        .address(found.address())
+                        .floors(found.floors());
+            case BuildingReply.NotFound notFound -> new BuildingAnswer(answeredAt, false);
         };
     }
 

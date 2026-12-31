@@ -47,6 +47,10 @@ public final class Wording {
             case NOT_ACTIVE -> "Об'єднання не діє: стан у ЄДР не «зареєстровано».";
             case OTHER_LEGAL_FORM -> "За правовою формою в ЄДР це не ОСББ.";
             case OTHER_HEAD -> "Керівник у заяві та в ЄДР різний.";
+            case FLOORS_NOT_CONFIRMED -> "Поверхи не підтверджено реєстром будівель.";
+            case OTHER_FLOORS -> "Поверхів у реєстрі будівель інша кількість.";
+            case BUILDING_NOT_FOUND -> "Такого ідентифікатора в реєстрі будівель немає.";
+            case BUILDING_CANCELLED -> "Ідентифікатор будинку анульовано.";
         };
     }
 
@@ -101,6 +105,8 @@ public final class Wording {
     /** What the history says. It is read by auditors, so it names no applicant by name. */
     static final class History {
         static final String NO_ANSWER = "ЄДР не відповів. Запит повторюємо кожні 15 хвилин.";
+        static final String NO_ANSWER_ABOUT_THE_BUILDING =
+                "Реєстр будівель не відповів. Запит повторюємо кожні 15 хвилин, але не довше доби.";
         static final String EXPLAINED = "Надіслано пояснення.";
         static final String NOT_EXPLAINED = "Строк для пояснень минув, заявник їх не надав.";
         static final String RETURNED = "Заяву повернуто спеціалістові.";
@@ -114,10 +120,23 @@ public final class Wording {
         }
 
         static String answered(List<Finding> findings) {
-            if (findings.isEmpty()) {
-                return "ЄДР відповів, зауважень немає.";
-            }
-            return "ЄДР відповів. " + findings.stream().map(Wording::finding).collect(Collectors.joining(" "));
+            return answered("ЄДР", findings);
+        }
+
+        static String askedAboutBuilding(BuildingOutcome outcome, List<Finding> findings) {
+            return switch (outcome) {
+                case NOT_ASKED -> "Ідентифікатора будинку в заяві немає. " + all(findings);
+                case SILENT -> "Реєстр будівель не відповідав добу. " + all(findings);
+                case NOT_FOUND, CANCELLED, FOUND -> answered("Реєстр будівель", findings);
+            };
+        }
+
+        private static String answered(String register, List<Finding> findings) {
+            return register + " відповів" + (findings.isEmpty() ? ", зауважень немає." : ". " + all(findings));
+        }
+
+        private static String all(List<Finding> findings) {
+            return findings.stream().map(Wording::finding).collect(Collectors.joining(" "));
         }
 
         static String reviewed(Review review) {

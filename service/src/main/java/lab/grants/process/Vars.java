@@ -5,9 +5,11 @@ import java.time.LocalDate;
 import java.util.Date;
 import java.util.UUID;
 import lab.grants.cases.Application;
+import lab.grants.cases.BuildingOutcome;
 import lab.grants.cases.Submission;
 import lab.grants.rules.Deadlines;
 import lab.grants.rules.Kyiv;
+import org.jspecify.annotations.Nullable;
 import org.operaton.bpm.engine.delegate.VariableScope;
 import org.operaton.bpm.engine.variable.VariableMap;
 import org.operaton.bpm.engine.variable.Variables;
@@ -27,6 +29,8 @@ final class Vars {
     static final String STATE = "state";
     static final String LEGAL_FORM_CODE = "legalFormCode";
     static final String HEAD_MATCHES = "headMatches";
+    static final String BUILDING_OUTCOME = "buildingOutcome";
+    static final String REGISTER_FLOORS = "registerFloors";
 
     static final String NEW_APPLICATION = "newApplication";
     static final String CONFIRMED_BY_LOGIN = "confirmedByLogin";
@@ -39,12 +43,23 @@ final class Vars {
 
     private Vars() {}
 
-    /** What the decision tables need, and the days for the timers. */
+    /** What the decision tables need, and the days for the timers. About a corrected building nothing is known yet. */
     static VariableMap of(Application application, Submission submission) {
-        return deadlines(application.decideBy())
+        Submission.Building building = submission.building();
+        BuildingOutcome outcome = building.identifier() == null ? BuildingOutcome.NOT_ASKED : BuildingOutcome.SILENT;
+        VariableMap variables = deadlines(application.decideBy())
                 .putValue(APPLICATION_ID, application.id().toString())
-                .putValue(FLOORS, submission.building().floors())
+                .putValue(FLOORS, building.floors())
                 .putValue(PRICE_KOPECKS, submission.price().kopecks());
+        variables.putAll(buildingAnswer(outcome, null));
+        return variables;
+    }
+
+    /** The floors are those that the money may be counted by. */
+    static VariableMap buildingAnswer(BuildingOutcome outcome, @Nullable Integer registerFloors) {
+        return Variables.createVariables()
+                .putValue(BUILDING_OUTCOME, outcome.name())
+                .putValue(REGISTER_FLOORS, registerFloors);
     }
 
     static VariableMap deadlines(LocalDate decideBy) {

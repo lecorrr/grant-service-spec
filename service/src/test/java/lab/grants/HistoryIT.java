@@ -17,7 +17,8 @@ class HistoryIT extends FullService {
         Filed filed = inReview();
         ObjectNode review = (ObjectNode) Samples.suspend("CONTACT");
         review(filed, review.put("comment", "Телефон не відповідає."));
-        accepted(client.post(filed.path() + "/corrections", filed.token(), Samples.application(today())));
+        accepted(client.post(
+                filed.path() + "/corrections", filed.token(), card(filed).path("data")));
         awaitStatus(filed, "IN_REVIEW");
         review(filed, Samples.APPROVE);
         decide(filed, Samples.returned("Перевірте кошторис."));
@@ -30,10 +31,12 @@ class HistoryIT extends FullService {
                 .containsExactly(
                         "заявник: Подано заяву.",
                         "система: ЄДР відповів, зауважень немає.",
+                        "система: Реєстр будівель відповів, зауважень немає.",
                         "Тарас Ільницький: Висновок: залишити без руху. (Телефон не відповідає.)",
                         "система: Заявника повідомлено про недоліки.",
                         "заявник: Заяву виправлено.",
                         "система: ЄДР відповів, зауважень немає.",
+                        "система: Реєстр будівель відповів, зауважень немає.",
                         "Тарас Ільницький: Висновок: погодити.",
                         "Роман Вербицький: Заяву повернуто спеціалістові. (Перевірте кошторис.)",
                         "Тарас Ільницький: Висновок: погодити.",

@@ -45,11 +45,12 @@ class RestartIT {
         int port = freePort();
         Client client = new Client(port);
         Subject association = Samples.association();
-        FullService.REGISTERS.edr().put(association);
         FullService.REGISTERS.edr().set(Mode.SILENT);
         int questions = FullService.REGISTERS.edr().requests();
         String key = UUID.randomUUID().toString();
         JsonNode application = Samples.application(Kyiv.dayOf(Instant.now()));
+        FullService.REGISTERS.edr().put(association);
+        FullService.REGISTERS.buildings().put(Samples.building(application));
 
         OwnProcess first = start(database, port, client);
         Client.Answer answer = client.submit(client.association(association.code()), key, application);
@@ -78,7 +79,7 @@ class RestartIT {
         assertThat(client.get(path, token).json().path("messages").size()).isEqualTo(1);
         JsonNode history =
                 client.get(path + "/case", client.staff("ilnytskyi")).json().path("history");
-        assertThat(FullService.texts(history, "actor")).containsExactly("заявник", "система");
+        assertThat(FullService.texts(history, "actor")).containsExactly("заявник", "система", "система");
     }
 
     private OwnProcess start(String database, int port, Client client) {

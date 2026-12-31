@@ -15,6 +15,8 @@ spring:
         socketTimeout: 30
   flyway:
     schemas: grants
+  # A thread for everything that is @Scheduled, so that one silent register does not hold up the other.
+  task.scheduling.pool.size: 2
   jackson:
     default-property-inclusion: non_null
     # A client that sends what the contract does not know gets an error instead of a surprise.
@@ -38,6 +40,7 @@ operaton.bpm:
   deployment-resource-pattern:
     - classpath:processes/to-be.bpmn
     - classpath:processes/registry-findings.dmn
+    - classpath:processes/building-findings.dmn
     - classpath:processes/grant-amount.dmn
   job-execution.enabled: true
   # Nothing listens to these events.
@@ -67,6 +70,7 @@ grants.buildings:
   url: ${BUILDINGS_URL}
   answer-timeout: 10s
   interval: 1s
+  poll: 1s
   client: *agency
   # Whose system it is on the test bed is invented until the owner of the register answers (Q-13).
   service: {instance: SEVDEIR-TEST, member-class: GOV, member-code: "99000005", subsystem-code: BUILDINGS}

@@ -3,6 +3,7 @@ package lab.grants.process;
 import java.util.List;
 import java.util.UUID;
 import lab.grants.cases.Application;
+import lab.grants.cases.BuildingOutcome;
 import lab.grants.cases.Calculation;
 import lab.grants.cases.CaseSteps;
 import lab.grants.cases.Finding;
@@ -38,10 +39,15 @@ class ProcessSteps {
     @Bean
     ExecutionListener rememberFindings(CaseSteps steps) {
         return execution -> {
-            List<Finding> findings = decisionResult(execution).stream()
-                    .map(rule -> Finding.valueOf(rule.<String>getSingleEntry()))
-                    .toList();
-            steps.rememberFindings(Vars.applicationId(execution), findings);
+            steps.rememberFindings(Vars.applicationId(execution), findings(execution));
+        };
+    }
+
+    @Bean
+    ExecutionListener rememberBuildingFindings(CaseSteps steps) {
+        return execution -> {
+            BuildingOutcome outcome = BuildingOutcome.valueOf((String) execution.getVariable(Vars.BUILDING_OUTCOME));
+            steps.rememberBuildingFindings(Vars.applicationId(execution), outcome, findings(execution));
         };
     }
 
@@ -103,6 +109,12 @@ class ProcessSteps {
     @Bean
     JavaDelegate remindResponsible(CaseSteps steps) {
         return execution -> steps.remind(Vars.applicationId(execution));
+    }
+
+    private static List<Finding> findings(DelegateExecution execution) {
+        return decisionResult(execution).stream()
+                .map(rule -> Finding.valueOf(rule.<String>getSingleEntry()))
+                .toList();
     }
 
     private static DmnDecisionResult decisionResult(DelegateExecution execution) {

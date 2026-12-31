@@ -761,9 +761,11 @@ components:
           $ref: '#/components/schemas/ApplicationData'
         registry:
           $ref: '#/components/schemas/RegistryAnswer'
+        building:
+          $ref: '#/components/schemas/BuildingAnswer'
         findings:
           type: array
-          description: Що не збіглося із ЄДР. Порожньо, якщо збіглося все.
+          description: Що не збіглося з реєстрами. Порожньо, якщо збіглося все.
           items:
             $ref: '#/components/schemas/Finding'
         calculation:
@@ -815,13 +817,45 @@ components:
             type: string
             example: ДЕМ’ЯНЧУК ОЛЕНА ПЕТРІВНА
 
+    BuildingAnswer:
+      type: object
+      description: |
+        Відповідь реєстру будівель про будинок із заяви. Її немає, якщо в заяві немає ідентифікатора або реєстр ще не
+        відповів.
+      required: [answeredAt, found]
+      properties:
+        answeredAt:
+          type: string
+          format: date-time
+        found:
+          type: boolean
+        status:
+          type: string
+          description: Чинний або анульований ідентифікатор
+          enum: [ACTIVE, CANCELLED]
+        address:
+          type: string
+          example: м. Київ, вул. Прикладна, 12
+        floors:
+          type: integer
+          description: Надземних поверхів. Немає, якщо громада їх не внесла.
+          example: 9
+
     Finding:
       type: object
       required: [code, text]
       properties:
         code:
           type: string
-          enum: [NOT_FOUND, NOT_ACTIVE, OTHER_LEGAL_FORM, OTHER_HEAD]
+          enum:
+            - NOT_FOUND
+            - NOT_ACTIVE
+            - OTHER_LEGAL_FORM
+            - OTHER_HEAD
+            - FLOORS_NOT_CONFIRMED
+            - OTHER_FLOORS
+            - BUILDING_NOT_FOUND
+            - BUILDING_CANCELLED
         text:
           type: string
           example: Керівник у заяві та в ЄДР різний.
