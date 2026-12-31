@@ -22,6 +22,10 @@ jobs:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    defaults:
+      run:
+        # Named, it comes with pipefail: a failure stays one behind the pipe.
+        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -32,10 +36,10 @@ jobs:
           java-version: 21
           cache: maven
       - run: shellcheck scripts/*.sh deploy/*/*.sh
-      - run: make check
-      - run: make drill
+      - run: make check 2>&1 | tee "$RUNNER_TEMP/run.log"
+      - run: make drill 2>&1 | tee "$RUNNER_TEMP/run.log"
       - if: failure()
-        run: docker compose logs --no-color --tail 200
+        run: scripts/what-failed.sh "$RUNNER_TEMP/run.log"
 
   audit:
     runs-on: ubuntu-24.04
