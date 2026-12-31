@@ -9,14 +9,17 @@ import java.nio.file.Path;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** What several files have to agree on, because no tool reads it from one place. */
 class BuildFilesTest {
-    @Test
-    void testsRunOnTheDatabaseOfTheStand() {
-        String image = find("<postgres.image>(.+)</postgres.image>", "pom.xml");
+    @ParameterizedTest
+    @ValueSource(strings = {"postgres", "rabbitmq"})
+    void testsRunOnWhatTheStandRunsOn(String name) {
+        String image = find("<%s.image>(.+)</%s.image>".formatted(name, name), "pom.xml");
 
-        assertThat(find("image: (postgres:.+)@sha256:", "compose.yaml")).isEqualTo(image);
+        assertThat(find("image: (" + name + ":.+)@sha256:", "compose.yaml")).isEqualTo(image);
     }
 
     @Test

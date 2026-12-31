@@ -1,0 +1,38 @@
+{
+  "vhosts": [{"name": "/"}],
+  "permissions": [
+    {"vhost": "/", "user": "grants", "configure": "^$", "write": "^letters$", "read": "^letters\\.finished\\.grants$"},
+    {"vhost": "/", "user": "letters", "configure": "^$", "write": "^letters$", "read": "^letters\\.requested$"}
+  ],
+  "topic_permissions": [
+    {"vhost": "/", "user": "grants", "exchange": "letters", "write": "^requested$", "read": "^$"},
+    {"vhost": "/", "user": "letters", "exchange": "letters", "write": "^finished\\.[a-z]+$", "read": "^$"}
+  ],
+  "exchanges": [
+    {"vhost": "/", "name": "letters", "type": "topic", "durable": true, "auto_delete": false, "internal": false, "arguments": {}}
+  ],
+  "queues": [
+    {
+      "vhost": "/", "name": "letters.requested", "durable": true, "auto_delete": false,
+      "arguments": {"x-dead-letter-exchange": "", "x-dead-letter-routing-key": "letters.dead"}
+    },
+    {
+      "vhost": "/", "name": "letters.finished.grants", "durable": true, "auto_delete": false,
+      "arguments": {"x-dead-letter-exchange": "", "x-dead-letter-routing-key": "letters.dead"}
+    },
+    {
+      "vhost": "/", "name": "letters.dead", "durable": true, "auto_delete": false,
+      "arguments": {"x-message-ttl": 2592000000}
+    }
+  ],
+  "bindings": [
+    {
+      "vhost": "/", "source": "letters", "routing_key": "requested",
+      "destination_type": "queue", "destination": "letters.requested", "arguments": {}
+    },
+    {
+      "vhost": "/", "source": "letters", "routing_key": "finished.grants",
+      "destination_type": "queue", "destination": "letters.finished.grants", "arguments": {}
+    }
+  ]
+}

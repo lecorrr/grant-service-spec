@@ -14,6 +14,11 @@
     <name>testkit</name>
     <description>The neighbours of a service in its tests, prepared by the same scripts as on the stand</description>
 
+    <properties>
+        <!-- Its lines run in the tests of the services. -->
+        <jacoco.skip>true</jacoco.skip>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>org.testcontainers</groupId>
@@ -22,6 +27,10 @@
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.rabbitmq</groupId>
+            <artifactId>amqp-client</artifactId>
         </dependency>
         <!-- Here they are not only for tests. -->
         <dependency>

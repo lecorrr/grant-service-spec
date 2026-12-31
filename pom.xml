@@ -38,8 +38,9 @@
         <archunit.version>1.5.1</archunit.version>
         <pitest.version>1.31.1</pitest.version>
         <pitest-junit5.version>1.2.3</pitest-junit5.version>
-        <!-- For Testcontainers; BuildFilesTest compares it with compose.yaml. -->
+        <!-- For Testcontainers; BuildFilesTest compares them with compose.yaml. -->
         <postgres.image>postgres:18-alpine</postgres.image>
+        <rabbitmq.image>rabbitmq:4-alpine</rabbitmq.image>
         <!-- By default the test classes run in the order of the disk, and that is another one on every machine. In this
              one CockpitIT comes after the tests that start a second service. -->
         <surefire.runOrder>reversealphabetical</surefire.runOrder>
@@ -222,6 +223,7 @@
                     </statelessTestsetReporter>
                     <systemPropertyVariables>
                         <postgres.image>${postgres.image}</postgres.image>
+                        <rabbitmq.image>${rabbitmq.image}</rabbitmq.image>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>
