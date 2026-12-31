@@ -1,0 +1,17 @@
+# Goes with BrokerConfiguration. A service adds its address, name and password.
+spring.rabbitmq:
+  # The queues belong to the broker (deploy/broker).
+  dynamic: false
+  connection-timeout: 5s
+  # EventPublisher waits for both.
+  publisher-confirm-type: correlated
+  publisher-returns: true
+  template.mandatory: true
+  # A queue that is not there yet, or no broker at all, does not keep a service from starting.
+  listener.simple.missing-queues-fatal: false
+
+# Without the broker events wait, and everything else goes on.
+management.health.rabbit.enabled: false
+
+# It would say every second that it tries to connect. EventPublisher says it once.
+logging.level.org.springframework.amqp.rabbit.connection.CachingConnectionFactory: warn

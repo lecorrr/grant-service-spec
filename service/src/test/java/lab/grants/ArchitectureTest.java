@@ -81,9 +81,11 @@ class ArchitectureTest {
     static final ArchRule BROKER_STAYS_IN_ITS_PLACE = noClasses()
             .that()
             .resideOutsideOfPackage("lab.grants.letters..")
+            .and()
+            .doNotBelongToAnyOf(GrantServiceApplication.class)
             .should()
             .dependOnClassesThat()
-            .resideInAnyPackage("org.springframework.amqp..", "com.rabbitmq..");
+            .resideInAnyPackage("lab.broker..", "org.springframework.amqp..", "com.rabbitmq..");
 
     @ArchTest
     static final ArchRule CASES_KNOW_NOTHING_OF_HTTP = noClasses()

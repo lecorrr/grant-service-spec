@@ -1,18 +1,21 @@
 package lab.grants;
 
 import java.time.InstantSource;
+import lab.broker.BrokerConfiguration;
 import org.flywaydb.core.Flyway;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 import org.springframework.boot.flyway.autoconfigure.FlywayMigrationStrategy;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Profile;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication
 @ConfigurationPropertiesScan
 @EnableScheduling
+@Import(BrokerConfiguration.class)
 public class GrantServiceApplication {
     public static void main(String[] args) {
         SpringApplication.run(GrantServiceApplication.class, args);

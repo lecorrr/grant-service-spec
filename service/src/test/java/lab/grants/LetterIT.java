@@ -123,7 +123,7 @@ class LetterIT extends FullService {
     void lettersWaitForTheirQueue(CapturedOutput log) {
         BROKER.rabbitmqctl("delete_queue", "letters.requested");
         Filed filed = inReview();
-        await().until(() -> log.getAll().contains("no queue for requested"));
+        await().until(() -> log.getAll().contains("The broker does not take \"requested\": there is no queue for it"));
 
         BROKER.rabbitmqctl("import_definitions", "/tmp/definitions/2-letters.json");
         LETTERS.listen();
@@ -161,6 +161,33 @@ class LetterIT extends FullService {
         }
 
         assertThat(requests(filed, 2)).extracting(LetterIT::letterId).containsExactly(id, id);
+    }
+
+    @Test
+    void newsThatCannotBeWrittenDownComesAgain(CapturedOutput log) throws SQLException {
+        Filed filed = inReview();
+        try (Connection superuser = superuser(database("grants"));
+                Statement statement = superuser.createStatement()) {
+            statement.execute("revoke update (finished_at) on letters from grants_app");
+            try {
+                tell(
+                        "LetterFinished",
+                        LettersContract.example("letter-accepted").put("letterId", letterId(filed)));
+                await().until(() -> refusals(log) > 0);
+            } finally {
+                statement.execute("grant update (finished_at) on letters to grants_app");
+            }
+        }
+
+        awaitLetter(filed, "ACCEPTED");
+        assertThat(refusals(log)).as("tries, one a second").isLessThan(5);
+    }
+
+    private static long refusals(CapturedOutput log) {
+        return log.getAll()
+                .lines()
+                .filter(line -> line.contains("An event was not taken"))
+                .count();
     }
 
     @Test

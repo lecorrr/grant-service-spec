@@ -48,10 +48,10 @@
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
         </dependency>
-        <!-- Letters are asked for through a broker. -->
+        <!-- Letters are asked for through it. -->
         <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-amqp</artifactId>
+            <groupId>lab.grants</groupId>
+            <artifactId>broker</artifactId>
         </dependency>
         <!-- The process engine, and Cockpit, which shows every application on the diagram. -->
         <dependency>

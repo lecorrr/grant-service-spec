@@ -1,5 +1,6 @@
 spring:
   application.name: grant-service
+  config.import: classpath:broker.yaml
   datasource:
     # The engine's tables are in public, the service's own in grants.
     url: jdbc:postgresql://${GRANTS_DB:localhost:5432/grants}?currentSchema=public,grants
@@ -15,18 +16,8 @@ spring:
         socketTimeout: 30
   flyway:
     schemas: grants
-  # The queues belong to the broker (deploy/broker). Letters are what goes through them: analysis/integrations/letters.md.
-  rabbitmq:
-    addresses: ${BROKER}
-    username: grants
-    password: ${GRANTS_BROKER_PASSWORD}
-    dynamic: false
-    connection-timeout: 5s
-    publisher-confirm-type: correlated
-    publisher-returns: true
-    template.mandatory: true
-    # A queue that is not there yet, or no broker at all, does not keep the service from starting.
-    listener.simple.missing-queues-fatal: false
+  # Letters go through it: analysis/integrations/letters.md.
+  rabbitmq: {addresses: "${BROKER}", username: grants, password: "${GRANTS_BROKER_PASSWORD}"}
   # A thread for everything that is @Scheduled, so that one silent register does not hold up the others.
   task.scheduling.pool.size: 3
   jackson:
@@ -65,12 +56,9 @@ server:
   port: 8420
   shutdown: graceful
 
-management:
-  endpoint.health:
-    probes.enabled: true
-    group.readiness.include: [readinessState, db]
-  # Without the broker letters wait, and everything else goes on.
-  health.rabbit.enabled: false
+management.endpoint.health:
+  probes.enabled: true
+  group.readiness.include: [readinessState, db]
 
 grants.edr:
   url: ${EDR_URL}
@@ -92,6 +80,3 @@ grants.buildings:
   operation: GetBuildingByIdentifier_v1
 
 grants.letters.poll: 1s
-
-# Without a broker it would say every second that it tries to connect. OutboxPublisher says it once.
-logging.level.org.springframework.amqp.rabbit.connection.CachingConnectionFactory: warn
