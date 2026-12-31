@@ -3,9 +3,14 @@ package lab.grants.cases;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 import lab.grants.cases.Review.Defect;
 import lab.grants.cases.Review.DefectCode;
+import lab.grants.cases.Review.Ground;
+import lab.grants.cases.Review.GroundCode;
+import lab.grants.rules.ApplicationStatus;
 import lab.grants.rules.Money;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -22,19 +27,49 @@ class WordingTest {
     @Test
     @DisplayName("AC-09.1 Every defect comes with the requirement and the way to correct it")
     void defectsAreNumbered() {
-        String text = Wording.defects(
+        Notice notice = Wording.defects(
                 "ДЗ-2027-000123",
                 List.of(
                         new Defect(DefectCode.HEAD, "Керівник інший.", "заяву подає керівник.", "оновіть дані в ЄДР."),
                         new Defect(DefectCode.MEETING, "Немає номера.", "протокол має номер.", "допишіть його.")),
                 LocalDate.of(2027, 3, 25));
 
-        assertThat(text).isEqualTo("""
+        assertThat(notice.text()).isEqualTo("""
                 Заяву ДЗ-2027-000123 залишено без руху, бо в ній є недоліки.
                 1. Керівник інший. Вимога: заяву подає керівник. Як виправити: оновіть дані в ЄДР.
                 2. Немає номера. Вимога: протокол має номер. Як виправити: допишіть його.
                 Виправити заяву можна до 25 березня 2027 включно, і доти строк рішення не йде. Якщо її не виправити, \
                 заяву буде закрито, але ви зможете подати нову.
                 """ + Wording.HOW_TO_APPEAL);
+    }
+
+    /** Every notice, with the longest words that openapi.yaml lets a specialist write. */
+    @Test
+    @DisplayName("AC-18.4 The agency's own words have no links, and all of them fit into a letter")
+    void noticesFitIntoLetters() {
+        String number = "ДЗ-2027-000123";
+        LocalDate day = LocalDate.of(2027, 9, 30);
+        List<Defect> defects = Arrays.stream(DefectCode.values())
+                .map(code -> new Defect(code, "щ".repeat(1000), "щ".repeat(1000), "щ".repeat(1000)))
+                .toList();
+        Ground ground = new Ground(GroundCode.FALSE_DATA, "щ".repeat(2000));
+
+        Application application =
+                new Application(new UUID(0, 1), number, "99000012", ApplicationStatus.REGISTERED, day, day, null);
+
+        assertThat(List.of(
+                        Wording.registered(application),
+                        Wording.defects(number, defects, day),
+                        Wording.invitation(number, ground, day, day),
+                        Wording.decision(number, new Decision.Approved("Р-2027-000123", day, new Money(100))),
+                        Wording.decision(number, new Decision.Refused("Р-2027-000124", day, ground)),
+                        Wording.closed(number, day)))
+                .allSatisfy(notice -> {
+                    assertThat(notice.text()).hasSizeLessThanOrEqualTo(20_000).doesNotContain("://", "www.");
+                    assertThat(notice.subject())
+                            .startsWith("Заява " + number)
+                            .hasSizeLessThanOrEqualTo(200)
+                            .doesNotContain("\n");
+                });
     }
 }

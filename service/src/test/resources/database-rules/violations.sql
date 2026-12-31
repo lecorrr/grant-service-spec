@@ -240,3 +240,22 @@ values ('00000000-0000-7000-8000-000000000009', '2099-03-02 10:00+02', 'сист
 -- messages_to_an_applicant
 insert into messages (application_id, sent_at, text)
 values ('00000000-0000-7000-8000-000000000009', '2099-03-02 10:00+02', 'Нікому.')
+
+-- letters_one_per_message
+insert into letters (message_id, application_id, version, subject)
+values (-1, '00000000-0000-7000-8000-000000000001', 1, 'Ще раз')
+
+-- letters_repeat_a_message
+update letters set message_id = -2 where message_id = -1
+
+-- letters_to_the_address_of_a_version
+update letters set version = 2 where message_id = -1
+
+-- letters_known_outcome
+update letters set finished_at = '2099-03-02 10:01+02', outcome = 'READ' where message_id = -1
+
+-- letters_end_with_an_outcome
+update letters set finished_at = '2099-03-02 10:01+02' where message_id = -1
+
+-- letters_reason_of_a_failure
+update letters set reason = '550 No such user' where message_id = -1

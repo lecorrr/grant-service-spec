@@ -53,7 +53,7 @@ public class CaseSteps {
         UUID id = applications.insert(number, submitted, today, Deadlines.decision(today), now);
         Application registered = applications.get(id);
         log.add(id, now, Wording.APPLICANT, Wording.History.registered(registered));
-        log.tell(id, now, Wording.registered(registered), null);
+        log.tell(id, now, Wording.registered(registered));
         return registered;
     }
 
@@ -100,7 +100,7 @@ public class CaseSteps {
         reviews.suspend(review.id(), today, correctBy);
         applications.move(application, ApplicationStatus.SUSPENDED);
         log.add(applicationId, now, Wording.SYSTEM, Wording.History.suspended(correctBy));
-        log.tell(applicationId, now, Wording.defects(application.number(), suspend.defects(), correctBy), correctBy);
+        log.tell(applicationId, now, Wording.defects(application.number(), suspend.defects(), correctBy));
         return correctBy;
     }
 
@@ -112,7 +112,7 @@ public class CaseSteps {
         Instant now = clock.instant();
         applications.move(application, ApplicationStatus.CLOSED);
         log.add(applicationId, now, Wording.SYSTEM, Wording.History.closed(correctBy));
-        log.tell(applicationId, now, Wording.closed(application.number(), correctBy), null);
+        log.tell(applicationId, now, Wording.closed(application.number(), correctBy));
     }
 
     public Invitation inviteToExplain(UUID applicationId) {
@@ -131,11 +131,7 @@ public class CaseSteps {
         reviews.invite(review.id(), explainBy);
         applications.move(application, ApplicationStatus.HEARING);
         log.add(applicationId, now, Wording.SYSTEM, Wording.History.invited(explainBy, decideBy));
-        log.tell(
-                applicationId,
-                now,
-                Wording.invitation(application.number(), refuse.ground(), explainBy, decideBy),
-                explainBy);
+        log.tell(applicationId, now, Wording.invitation(application.number(), refuse.ground(), explainBy, decideBy));
         return new Invitation(explainBy, decideBy);
     }
 
@@ -170,7 +166,7 @@ public class CaseSteps {
         Application application = applications.get(applicationId);
         Decision decision = decisions.find(applicationId).orElseThrow();
         Instant now = clock.instant();
-        log.tell(applicationId, now, Wording.decision(application.number(), decision), null);
+        log.tell(applicationId, now, Wording.decision(application.number(), decision));
         log.add(applicationId, now, Wording.SYSTEM, Wording.History.TOLD_THE_DECISION);
     }
 

@@ -1,14 +1,15 @@
 package lab.grants.cases;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** The history of a case and the messages to its applicant. Both only grow. */
+/** The history of a case, and the messages to its applicant with the letters that repeat them. */
 @Repository
 class CaseLog {
     private final JdbcClient db;
@@ -33,14 +34,22 @@ class CaseLog {
                 .update();
     }
 
-    void tell(UUID applicationId, Instant at, String text, @Nullable LocalDate actBy) {
+    /** The letter goes to the address of the latest version. */
+    void tell(UUID applicationId, Instant at, Notice notice) {
         db.sql("""
-                        insert into messages (application_id, sent_at, text, act_by)
-                        values (:application, :at, :text, :actBy)""")
+                        with message as (
+                            insert into messages (application_id, sent_at, text, act_by)
+                            values (:application, :at, :text, :actBy)
+                            returning id, application_id)
+                        insert into letters (message_id, application_id, version, subject)
+                        select message.id, application_id, version, :subject
+                        from message join application_versions using (application_id)
+                        order by version desc limit 1""")
                 .param("application", applicationId)
                 .param("at", Rows.at(at))
-                .param("text", text)
-                .param("actBy", actBy)
+                .param("text", notice.text())
+                .param("actBy", notice.actBy())
+                .param("subject", notice.subject())
                 .update();
     }
 
@@ -56,10 +65,33 @@ class CaseLog {
     }
 
     List<Message> messages(UUID applicationId) {
-        return db.sql("select sent_at, text, act_by from messages where application_id = :id order by id desc")
+        return db.sql("""
+                        select m.sent_at, m.text, m.act_by, v.email, l.finished_at, l.outcome, l.reason
+                        from messages m
+                        left join letters l on l.message_id = m.id
+                        left join application_versions v
+                            on v.application_id = l.application_id and v.version = l.version
+                        where m.application_id = :id
+                        order by m.id desc""")
                 .param("id", applicationId)
-                .query((row, index) ->
-                        new Message(Rows.instant(row, "sent_at"), row.getString("text"), Rows.dayOrNull(row, "act_by")))
+                .query((row, index) -> new Message(
+                        Rows.instant(row, "sent_at"),
+                        row.getString("text"),
+                        Rows.dayOrNull(row, "act_by"),
+                        letter(row)))
                 .list();
+    }
+
+    private static Letter.@Nullable Delivery letter(ResultSet row) throws SQLException {
+        String email = row.getString("email");
+        if (email == null) {
+            return null;
+        }
+        String outcome = row.getString("outcome");
+        Letter.End end = outcome == null
+                ? null
+                : new Letter.End(
+                        Rows.instant(row, "finished_at"), Letter.Outcome.valueOf(outcome), row.getString("reason"));
+        return new Letter.Delivery(email, end);
     }
 }

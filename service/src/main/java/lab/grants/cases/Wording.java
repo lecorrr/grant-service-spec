@@ -54,12 +54,15 @@ public final class Wording {
         };
     }
 
-    static String registered(Application application) {
-        return "Заяву %s зареєстровано. Рішення буде не пізніше %s."
-                .formatted(application.number(), day(application.decideBy()));
+    static Notice registered(Application application) {
+        String number = application.number();
+        return new Notice(
+                subject(number, "зареєстровано"),
+                "Заяву %s зареєстровано. Рішення буде не пізніше %s.".formatted(number, day(application.decideBy())),
+                null);
     }
 
-    static String defects(String number, List<Defect> defects, LocalDate correctBy) {
+    static Notice defects(String number, List<Defect> defects, LocalDate correctBy) {
         String list = IntStream.range(0, defects.size())
                 .mapToObj(i -> "%d. %s Вимога: %s Як виправити: %s"
                         .formatted(
@@ -68,25 +71,27 @@ public final class Wording {
                                 defects.get(i).requirement(),
                                 defects.get(i).howToFix()))
                 .collect(Collectors.joining("\n"));
-        return """
+        String text = """
                 Заяву %s залишено без руху, бо в ній є недоліки.
                 %s
                 Виправити заяву можна до %s включно, і доти строк рішення не йде. Якщо її не виправити, заяву буде \
                 закрито, але ви зможете подати нову.
                 %s""".formatted(number, list, day(correctBy), HOW_TO_APPEAL);
+        return new Notice(subject(number, "виправте недоліки"), text, correctBy);
     }
 
     /** Articles 17 and 34 want both: what silence means, and why the term is longer now. */
-    static String invitation(String number, Ground ground, LocalDate explainBy, LocalDate decideBy) {
-        return """
+    static Notice invitation(String number, Ground ground, LocalDate explainBy, LocalDate decideBy) {
+        String text = """
                 За заявою %s агенція має намір відмовити. Підстава: %s
                 Якщо ви не згодні або хочете щось додати, надішліть пояснення до %s включно. Якщо їх не буде, агенція \
                 вирішить за тим, що вже є у справі. Рішення буде не пізніше %s: строк подовжено, щоб ви встигли \
                 пояснити.""".formatted(number, ground.text(), day(explainBy), day(decideBy));
+        return new Notice(subject(number, "агенція має намір відмовити"), text, explainBy);
     }
 
-    static String decision(String number, Decision decision) {
-        return switch (decision) {
+    static Notice decision(String number, Decision decision) {
+        String text = switch (decision) {
             case Decision.Approved approved ->
                 "За заявою %s видано рішення %s: погодити кошти, %s."
                         .formatted(number, approved.number(), sum(approved.amount()));
@@ -95,11 +100,17 @@ public final class Wording {
                 За заявою %s видано рішення %s: відмовити. Підстава: %s
                 Ви можете подати нову заяву. %s""".formatted(number, refused.number(), refused.ground().text(), HOW_TO_APPEAL);
         };
+        return new Notice(subject(number, "видано рішення"), text, null);
     }
 
-    static String closed(String number, LocalDate correctBy) {
-        return "Заяву %s закрито, бо до %s недоліків не виправлено. Ви можете подати нову заяву. %s"
+    static Notice closed(String number, LocalDate correctBy) {
+        String text = "Заяву %s закрито, бо до %s недоліків не виправлено. Ви можете подати нову заяву. %s"
                 .formatted(number, day(correctBy), HOW_TO_APPEAL);
+        return new Notice(subject(number, "закрито"), text, null);
+    }
+
+    private static String subject(String number, String what) {
+        return "Заява %s: %s".formatted(number, what);
     }
 
     /** What the history says. It is read by auditors, so it names no applicant by name. */

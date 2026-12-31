@@ -25,6 +25,7 @@ public class AgencyDesk {
             List<Review.Entry> reviews,
             @Nullable String explanation,
             @Nullable Decision decision,
+            List<Message> messages,
             List<HistoryEvent> history) {}
 
     /** A page of a queue, and where the next one starts if there is more. */
@@ -83,6 +84,7 @@ public class AgencyDesk {
                 reviews.all(id),
                 reviews.latestHearing(id).map(Hearing::explanation).orElse(null),
                 decisions.find(id).orElse(null),
+                log.messages(id),
                 log.history(id));
     }
 

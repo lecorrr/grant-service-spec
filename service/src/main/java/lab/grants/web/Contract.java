@@ -19,6 +19,7 @@ import lab.grants.api.model.EquipmentItem;
 import lab.grants.api.model.Explanation;
 import lab.grants.api.model.Finding;
 import lab.grants.api.model.HistoryEvent;
+import lab.grants.api.model.Letter;
 import lab.grants.api.model.Meeting;
 import lab.grants.api.model.Message;
 import lab.grants.api.model.NextStep;
@@ -28,6 +29,7 @@ import lab.grants.api.model.RefusalGround;
 import lab.grants.api.model.RegistryAnswer;
 import lab.grants.api.model.Review;
 import lab.grants.api.model.ReviewOutcome;
+import lab.grants.api.model.SentMessage;
 import lab.grants.api.model.WorkItem;
 import lab.grants.cases.AgencyDesk;
 import lab.grants.cases.ApplicantDesk;
@@ -139,6 +141,7 @@ final class Contract {
                 file.sameBuilding(),
                 List.of(),
                 file.reviews().stream().map(Contract::review).toList(),
+                file.messages().stream().map(Contract::sentMessage).toList(),
                 file.history().stream()
                         .map(event ->
                                 new HistoryEvent(at(event.at()), event.actor(), event.what()).comment(event.comment()))
@@ -162,6 +165,21 @@ final class Contract {
             result.setDecision(decision(file.decision()));
         }
         return result;
+    }
+
+    private static SentMessage sentMessage(lab.grants.cases.Message message) {
+        SentMessage result = new SentMessage(at(message.sentAt()), message.text()).actBy(message.actBy());
+        return message.letter() == null ? result : result.letter(letter(message.letter()));
+    }
+
+    private static Letter letter(lab.grants.cases.Letter.Delivery letter) {
+        lab.grants.cases.Letter.End end = letter.end();
+        if (end == null) {
+            return new Letter(letter.to(), Letter.StatusEnum.WAITING);
+        }
+        return new Letter(letter.to(), Letter.StatusEnum.valueOf(end.outcome().name()))
+                .finishedAt(at(end.at()))
+                .reason(end.reason());
     }
 
     static WorkItem workItem(lab.grants.cases.WorkItem item, LocalDate today) {

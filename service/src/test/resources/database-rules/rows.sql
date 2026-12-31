@@ -44,3 +44,9 @@ insert into decisions (application_id, number, decided_on, outcome, amount_kopec
     reviewer, confirmed_by, confirmed_by_name)
 values ('00000000-0000-7000-8000-000000000001', 'Р-2099-000001', '2099-03-06', 'APPROVED', 12950000,
     '99000099000000012099030200000001', -1, 'ilnytskyi', 'verbytskyi', 'Роман Вербицький');
+
+insert into messages (id, application_id, sent_at, text) overriding system value
+values (-1, '00000000-0000-7000-8000-000000000001', '2099-03-02 10:00+02', 'Зареєстровано.');
+
+insert into letters (id, message_id, application_id, version, subject)
+values ('00000000-0000-7000-8000-00000000000f', -1, '00000000-0000-7000-8000-000000000001', 1, 'Заява');

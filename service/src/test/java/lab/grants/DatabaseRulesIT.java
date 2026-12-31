@@ -19,6 +19,7 @@ import java.util.stream.Stream;
 import lab.grants.cases.BuildingReply;
 import lab.grants.cases.Calculation;
 import lab.grants.cases.Finding;
+import lab.grants.cases.Letter;
 import lab.grants.cases.Review;
 import lab.grants.cases.Submission;
 import lab.grants.rules.ApplicationStatus;
@@ -80,7 +81,8 @@ class DatabaseRulesIT extends FullService {
                 Arguments.of("calculations_known_floors_source", Calculation.Source.values()),
                 Arguments.of("reviews_known_outcome", Review.Outcome.values()),
                 Arguments.of("reviews_known_ground", Review.GroundCode.values()),
-                Arguments.of("defects_known_code", Review.DefectCode.values()));
+                Arguments.of("defects_known_code", Review.DefectCode.values()),
+                Arguments.of("letters_known_outcome", Letter.Outcome.values()));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -126,6 +128,8 @@ class DatabaseRulesIT extends FullService {
                 "delete from history",
                 "truncate history",
                 "update messages set text = 'інше'",
+                "update letters set subject = 'інше'",
+                "delete from letters",
                 "update decisions set amount_kopecks = 100",
                 "delete from decisions",
                 "update reviews set comment = 'інше'",
@@ -176,7 +180,11 @@ class DatabaseRulesIT extends FullService {
                         "building_checks.address",
                         "building_checks.floors",
                         "hearings.explained_at",
-                        "hearings.explanation");
+                        "hearings.explanation",
+                        "letters.handed_over_at",
+                        "letters.finished_at",
+                        "letters.outcome",
+                        "letters.reason");
     }
 
     /** "-- constraint", then the statement that breaks it; one per paragraph. */

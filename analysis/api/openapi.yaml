@@ -708,6 +708,45 @@ components:
           format: date
           description: До якого дня треба діяти
 
+    SentMessage:
+      type: object
+      required: [sentAt, text]
+      properties:
+        sentAt:
+          type: string
+          format: date-time
+        text:
+          type: string
+        actBy:
+          type: string
+          format: date
+          description: До якого дня заявник має діяти
+        letter:
+          $ref: '#/components/schemas/Letter'
+
+    Letter:
+      type: object
+      description: Лист, який повторює повідомлення. Його немає в повідомлень, написаних до версії 0.2.
+      required: [to, status]
+      properties:
+        to:
+          type: string
+          example: osbb.sokil@example.com
+        status:
+          type: string
+          description: |
+            Ще в дорозі, поштовий сервер прийняв, сервер відмовив, сервер мовчав три доби. Чи прочитала лист людина, не
+            знає ніхто.
+          enum: [WAITING, ACCEPTED, REFUSED, GIVEN_UP]
+        finishedAt:
+          type: string
+          format: date-time
+          description: Немає, доки лист у дорозі
+        reason:
+          type: string
+          description: Що відповів сервер, якщо листа не прийняв
+          example: 550 5.1.1 No such user
+
     Explanation:
       type: object
       required: [text]
@@ -761,7 +800,18 @@ components:
       type: object
       description: Те, що бачить працівник
       required:
-        [id, number, associationCode, status, registeredOn, decideBy, data, sameBuilding, findings, reviews, history]
+        - id
+        - number
+        - associationCode
+        - status
+        - registeredOn
+        - decideBy
+        - data
+        - sameBuilding
+        - findings
+        - reviews
+        - messages
+        - history
       properties:
         id:
           type: string
@@ -806,6 +856,11 @@ components:
           $ref: '#/components/schemas/Explanation'
         decision:
           $ref: '#/components/schemas/Decision'
+        messages:
+          type: array
+          description: Повідомлення агенції заявникові, найновіше перше, і що сталося з листами
+          items:
+            $ref: '#/components/schemas/SentMessage'
         history:
           type: array
           description: Усе, що сталося із заявою, від першої події
