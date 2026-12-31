@@ -27,7 +27,7 @@
     <properties>
         <java.version>21</java.version>
         <operaton.version>2.2.3</operaton.version>
-        <scala-library.version>2.13.18</scala-library.version>
+        <scala-library.version>3.10.1</scala-library.version>
         <openapi-generator.version>7.28.0</openapi-generator.version>
         <errorprone.version>2.54.0</errorprone.version>
         <nullaway.version>0.14.4</nullaway.version>
