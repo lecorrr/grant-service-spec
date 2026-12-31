@@ -35,7 +35,7 @@
 | будинок поділили | [building-cancelled.json](examples/building-cancelled.json) |
 | ідентифікатора немає | [building-not-found.json](examples/building-not-found.json) |
 
-Саме їх читають тести сервісу та імітатора.
+Приклади перевіряє `make check`: вони відповідають контрактові, і саме їх читають тести сервісу та імітатора.
 
 ## Як читаємо відповідь
 

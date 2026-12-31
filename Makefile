@@ -42,11 +42,12 @@ down: ## stops the stand and keeps its data
 check: documents java demo ## what the pipeline runs: documents, code, scenarios, traceability (needs JDK 21 and Docker)
 	$(TOOLS) node tools/trace.ts --check
 
-documents: tools ## looks whether the models, the pictures, the tables and the links are in order
+documents: tools ## looks whether the models, the pictures, the tables, the contracts and the links are in order
 	$(TOOLS) tsc -p tools
 	$(TOOLS) bpmnlint -c tools/.bpmnlintrc analysis/processes/as-is.bpmn analysis/processes/to-be.bpmn
 	$(TOOLS) node tools/draw.ts --check
 	$(TOOLS) node tools/tables.ts --check
+	$(TOOLS) node tools/contracts.ts
 	$(TOOLS) node tools/links.ts
 
 # From scratch, because trace.ts reads the reports, and a test that is gone must not go on proving anything.
