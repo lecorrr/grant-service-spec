@@ -1,12 +1,17 @@
 package lab.letters;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** analysis/integrations/letters.asyncapi.yaml, from the side that sends the letters. */
 final class Events {
+    static final String EXCHANGE = "letters";
     static final String REQUESTED_QUEUE = "letters.requested";
+    /** With the name of the program behind it. */
+    static final String FINISHED = "finished.";
 
     private Events() {}
 
@@ -19,5 +24,18 @@ final class Events {
             Objects.requireNonNull(subject);
             Objects.requireNonNull(text);
         }
+    }
+
+    record LetterFinished(
+            UUID letterId,
+            Instant finishedAt,
+            Outcome outcome,
+
+            @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable String reason) {}
+
+    enum Outcome {
+        ACCEPTED,
+        REFUSED,
+        GIVEN_UP
     }
 }

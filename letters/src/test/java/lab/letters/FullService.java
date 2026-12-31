@@ -6,6 +6,7 @@ import static org.awaitility.Awaitility.await;
 import com.rabbitmq.client.AMQP.BasicProperties;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -33,11 +34,14 @@ import tools.jackson.databind.node.ObjectNode;
  * The whole service between a real broker, a real database and a mail server that does what it is told. All test classes
  * share them, so every test asks for letters of its own.
  */
-@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+        webEnvironment = WebEnvironment.RANDOM_PORT,
+        properties = {"letters.pace=20ms", "letters.poll=20ms"})
 @Import(FullService.MovableTime.class)
 abstract class FullService {
     static final Database POSTGRES = new Database();
     static final Broker BROKER = new Broker();
+    static final SmtpServer MAIL = new SmtpServer();
 
     static {
         CompletableFuture<Void> broker = Startables.deepStart(BROKER);
@@ -71,6 +75,8 @@ abstract class FullService {
                 "BROKER", BROKER.address(),
                 "LETTERS_BROKER_PASSWORD", Passwords.of("letters"),
                 "MAIL_HOST", "localhost",
+                "MAIL_PORT", String.valueOf(MAIL.port()),
+                "MAIL_TLS", "false",
                 "MAIL_SENDER", "no-reply@agency.example",
                 "MAIL_SENDER_NAME", "Агенція");
     }
@@ -104,6 +110,26 @@ abstract class FullService {
 
     static UUID id(JsonNode request) {
         return UUID.fromString(request.path("letterId").asString());
+    }
+
+    /** The copies of a letter that have come to the mail server. */
+    static List<SmtpServer.Mail> mails(JsonNode request) {
+        String messageId = "Message-ID: <" + id(request) + "@agency.example>";
+        return MAIL.mails().stream()
+                .filter(mail -> mail.content().contains(messageId))
+                .toList();
+    }
+
+    /** What the program has heard about a letter. */
+    static List<BrokerUser.Received> news(JsonNode request) {
+        return GRANTS.received().stream()
+                .filter(news -> news.event().path("letterId").equals(request.path("letterId")))
+                .toList();
+    }
+
+    static JsonNode awaitNews(JsonNode request) {
+        await().until(() -> !news(request).isEmpty());
+        return news(request).getFirst().event();
     }
 
     void awaitReceived(JsonNode request) {

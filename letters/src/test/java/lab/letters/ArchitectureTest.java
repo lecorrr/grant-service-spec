@@ -17,7 +17,7 @@ class ArchitectureTest {
     @ArchTest
     static final ArchRule BROKER_STAYS_IN_ITS_PLACE = noClasses()
             .that()
-            .doNotBelongToAnyOf(RequestListener.class, LettersApplication.class)
+            .doNotBelongToAnyOf(RequestListener.class, OutcomePublisher.class, LettersApplication.class)
             .should()
             .dependOnClassesThat()
             .resideInAnyPackage("lab.broker..", "org.springframework.amqp..", "com.rabbitmq..");

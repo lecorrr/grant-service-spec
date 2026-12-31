@@ -16,6 +16,8 @@ spring:
         # Seconds. A database that freezes would otherwise hold a worker for ever.
         socketTimeout: 30
   rabbitmq: {addresses: "${BROKER}", username: letters, password: "${LETTERS_BROKER_PASSWORD}"}
+  # A thread for everything that is @Scheduled: a silent mail server must not hold up the news for the programs.
+  task.scheduling.pool.size: 2
   mail:
     host: ${MAIL_HOST}
     port: ${MAIL_PORT:587}
@@ -32,9 +34,14 @@ spring:
       # Once the server has the letter, its goodbye does not matter.
       quitwait: false
 
-letters.sender:
-  address: ${MAIL_SENDER}
-  name: ${MAIL_SENDER_NAME}
+letters:
+  sender:
+    address: ${MAIL_SENDER}
+    name: ${MAIL_SENDER_NAME}
+  # Between two letters. What the region's server takes without suspicion.
+  pace: 1s
+  # Between two looks for letters whose programs have not heard of the end.
+  poll: 1s
 
 server:
   # A container has to say 0.0.0.0 itself.
