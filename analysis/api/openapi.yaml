@@ -619,7 +619,7 @@ components:
 
     Defect:
       type: object
-      description: Недолік заяви
+      description: Недолік заяви. Ці слова заявник отримає й листом, тому посилань у них бути не може.
       required: [code, what, requirement, howToFix]
       properties:
         code:
@@ -631,18 +631,21 @@ components:
           description: Що не так
           minLength: 10
           maxLength: 1000
+          pattern: '^(?![\s\S]*(?:://|[Ww][Ww][Ww]\.))[\s\S]*$'
           example: У заяві вказано іншого керівника, ніж у ЄДР.
         requirement:
           type: string
           description: Яку вимогу порушено
           minLength: 10
           maxLength: 1000
+          pattern: '^(?![\s\S]*(?:://|[Ww][Ww][Ww]\.))[\s\S]*$'
           example: Заяву подає керівник ОСББ, записаний у ЄДР (пункт 4 порядку програми).
         howToFix:
           type: string
           description: Як виправити
           minLength: 10
           maxLength: 1000
+          pattern: '^(?![\s\S]*(?:://|[Ww][Ww][Ww]\.))[\s\S]*$'
           example: Вкажіть чинного керівника або оновіть відомості в ЄДР.
 
     RefusalGround:
@@ -663,8 +666,10 @@ components:
             - EQUIPMENT_NOT_ELIGIBLE
         text:
           type: string
+          description: Заявник отримає ці слова й листом, тому посилань у них бути не може
           minLength: 10
           maxLength: 2000
+          pattern: '^(?![\s\S]*(?:://|[Ww][Ww][Ww]\.))[\s\S]*$'
           example: За даними ЄДР об'єднання перебуває в стані припинення.
 
     Decision:

@@ -12,12 +12,26 @@ import org.springframework.context.MessageSourceResolvable;
 
 /** Turns the violations of the contract into words for the applicant. */
 final class FieldErrors {
+    private static final String NO_LINKS = "Приберіть посилання: ці слова підуть і листом, а в листах їх не буває";
+
     /** What a field has to look like, by the last part of its path. */
     private static final Map<String, String> FORMATS = Map.of(
-            "phone", "Вкажіть телефон у вигляді +380671234567",
-            "email", "Вкажіть адресу пошти, наприклад osbb@example.com",
-            "price", "Вкажіть ціну більшу за нуль, у гривнях з копійками, наприклад 185000.00",
-            "identifier", "Вкажіть усі 32 цифри ідентифікатора, крапки між ними можна лишити");
+            "phone",
+            "Вкажіть телефон у вигляді +380671234567",
+            "email",
+            "Вкажіть адресу пошти, наприклад osbb@example.com",
+            "price",
+            "Вкажіть ціну більшу за нуль, у гривнях з копійками, наприклад 185000.00",
+            "identifier",
+            "Вкажіть усі 32 цифри ідентифікатора, крапки між ними можна лишити",
+            "what",
+            NO_LINKS,
+            "requirement",
+            NO_LINKS,
+            "howToFix",
+            NO_LINKS,
+            "text",
+            NO_LINKS);
 
     private FieldErrors() {}
 

@@ -11,6 +11,8 @@ import java.util.concurrent.Future;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -112,6 +114,25 @@ class ReviewIT extends FullService {
             next = page.has("next") ? "&after=" + page.path("next").asString() : null;
         } while (next != null);
         return numbers;
+    }
+
+    @ParameterizedTest(
+            name = "AC-18.4 What the specialist writes for the applicant goes by mail, so it has no links: {0}")
+    @ValueSource(strings = {"https://osbb.example.com", "HTTP://OSBB.EXAMPLE.COM", "www.osbb.example.com"})
+    void applicantsGetNoLinks(String link) {
+        Filed filed = inReview();
+        JsonNode suspend = Samples.suspend("CONTACT");
+        ObjectNode defect = (ObjectNode) suspend.path("defects").path(0);
+        for (String text : List.of("what", "requirement", "howToFix")) {
+            defect.put(text, "Дивіться:\n" + link + ", там є все.");
+        }
+        JsonNode refuse = Samples.refuse("NOT_ACTIVE");
+        ((ObjectNode) refuse.path("refusalGround")).put("text", "Дивіться:\n" + link + ", там є все.");
+
+        assertThat(errors(filed, suspend))
+                .containsExactly(
+                        "defects[0].howToFix FORMAT", "defects[0].requirement FORMAT", "defects[0].what FORMAT");
+        assertThat(errors(filed, refuse)).containsExactly("refusalGround.text FORMAT");
     }
 
     private List<String> errors(Filed filed, Object review) {
