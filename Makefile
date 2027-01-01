@@ -10,7 +10,7 @@ ME := --user "$$(id -u):$$(id -g)"
 IN_REPO := docker run --rm --network none $(ME) --volume "$$PWD:/repo"
 TOOLS := $(IN_REPO) grant-service-spec/tools
 
-.PHONY: help demo up drill down check documents java trace tables pictures audit tools
+.PHONY: help demo up drill down check documents java impact trace tables pictures audit tools
 
 help: ## this list
 	@awk -F ':.*## ' '/^[a-z]+:.*## / {printf "  %-12s%s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -67,7 +67,12 @@ audit: tools ## asks whether a library has a known serious hole (needs the netwo
 			sbom --quiet --severity HIGH,CRITICAL --exit-code 1 /sbom/application.cdx.json; \
 	done
 
-# --- what the tools write into the documents
+# --- what the tools find in the documents and write into them
+
+# A commit names the request that it belongs to in its last line: "Change: CR-03".
+impact: tools ## what rests on a number (OF=RULE-05), or how well a finished change was foreseen (OF=CR-03)
+	git log --format= --name-only --grep '^Change: $(OF)$$' | \
+		$(IN_REPO) --interactive grant-service-spec/tools node tools/impact.ts $(OF)
 
 trace: tools ## writes analysis/traceability.md from the last run of the tests and the scenarios
 	$(TOOLS) node tools/trace.ts

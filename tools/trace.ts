@@ -1,33 +1,25 @@
 // Follows every requirement from its goal to the runs that proved it, and writes analysis/traceability.md. With --check
 // it only says whether the page is still true. The tests and the scenarios have to run first: this reads their reports.
-import { existsSync, globSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, globSync, writeFileSync } from "node:fs";
 import { XMLParser } from "fast-xml-parser";
-import { parse } from "yaml";
 import project from "./package.json" with { type: "json" };
+import { ids, type Part, read, readModels, readOperations, readRequirements } from "./project.ts";
 
 type Criterion = { id: string; text: string; tests: Set<string>; scenarios: Set<string> };
-type Requirement = {
-  id: string;
-  title: string;
-  link: string;
-  goals: string[];
-  sources: string[];
-  version: string;
-  steps: string[];
-  operations: string[];
-  criteria: Criterion[];
-};
 type Case = { name: string; classname: string; failure?: unknown; error?: unknown; skipped?: unknown };
 
 const page = "analysis/traceability.md";
 const version = project.version.split(".").slice(0, 2).join(".");
 const problems: string[] = [];
-const read = (file: string) => readFileSync(file, "utf8");
-const ids = (text: string, pattern: RegExp) => [...new Set(text.match(pattern) ?? [])];
 
 const goals = new Set(ids(read("analysis/vision.md"), /(?<=^### )BR-\d\d/gm));
 const statements = new Set(globSync("analysis/interviews/*.md").flatMap((file) => ids(read(file), /(?<=^\| )INT-\d+\.\d+/gm)));
-const requirements = ["functional", "non-functional"].flatMap((name) => readRequirements(`requirements/${name}.md`));
+const requirements = readRequirements().map((each) => ({
+  ...each,
+  steps: [] as string[],
+  operations: [] as string[],
+  criteria: each.criteria.map((criterion): Criterion => ({ ...criterion, tests: new Set(), scenarios: new Set() })),
+}));
 const criteria = new Map(requirements.flatMap((each) => each.criteria.map((criterion) => [criterion.id, criterion])));
 
 for (const { id, goals: aims, sources, criteria: checks } of requirements) {
@@ -38,8 +30,11 @@ for (const { id, goals: aims, sources, criteria: checks } of requirements) {
 }
 for (const goal of goals) if (!requirements.some((each) => each.goals.includes(goal))) problems.push(`nothing serves ${goal}`);
 
-readModels();
-readContract();
+for (const step of readModels()) askedBy(step).forEach((each) => each.steps.push(step.name));
+for (const operation of readOperations()) {
+  if (operation.reasons.length === 0) problems.push(`no requirement asks for ${operation.name}`);
+  askedBy(operation).forEach((each) => each.operations.push(operation.name));
+}
 readTests();
 readScenarios();
 
@@ -66,71 +61,14 @@ function isProven({ tests, scenarios }: Criterion): boolean {
   return tests.size + scenarios.size > 0;
 }
 
-function readRequirements(file: string): Requirement[] {
-  return read(`analysis/${file}`)
-    .split(/^### /m)
-    .slice(1)
-    .map((section) => {
-      const [heading = "", ...rest] = section.split("\n");
-      const body = rest.join("\n");
-      const [, id = "", title = ""] = /^(N?FR-\d\d)\. (.+)$/.exec(heading) ?? [];
-      const [, since = ""] = /Версія: (\d+\.\d+)/.exec(body) ?? [];
-      if (!id || !since) throw new Error(`${file}: "${heading}" has no id or no version`);
-      const anchor = heading.toLowerCase().replace(/[^\p{L}\p{N}\p{M} _-]/gu, "").replaceAll(" ", "-");
-      return {
-        id,
-        title,
-        link: `${file}#${anchor}`,
-        goals: ids(body, /BR-\d\d/g),
-        sources: ids(body, /INT-\d+\.\d+/g),
-        version: since,
-        steps: [],
-        operations: [],
-        criteria: [...body.matchAll(/^- \*\*(AC-N?\d\d\.\d+)\*\* ([^]*?)(?=\n- |\n\n|$(?![^]))/gm)].map(([, criterion = "", words = ""]) => ({
-          id: criterion,
-          text: words.replace(/\s+/g, " ").replace(/\]\((?=[\w-]+\.md)/g, "](requirements/").trim(),
-          tests: new Set<string>(),
-          scenarios: new Set<string>(),
-        })),
-      };
+function askedBy({ place, reasons }: Part) {
+  return reasons
+    .filter((id) => !id.startsWith("RULE"))
+    .flatMap((id) => {
+      const requirement = requirements.find((each) => each.id === id);
+      if (!requirement) problems.push(`${place} names ${id}, which is not a requirement`);
+      return requirement ?? [];
     });
-}
-
-function find(id: string, place: string): Requirement | undefined {
-  const requirement = requirements.find((each) => each.id === id);
-  if (!requirement) problems.push(`${place} names ${id}, which is not a requirement`);
-  return requirement;
-}
-
-/** Every step and every decision table says in its description which requirements it is there for. */
-function readModels(): void {
-  const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "", removeNSPrefix: true });
-  for (const file of ["analysis/processes/to-be.bpmn", ...globSync("analysis/processes/*.dmn").sort()]) {
-    visit(parser.parse(read(file)), (element) => {
-      const about = element.documentation ?? element.description;
-      if (typeof about !== "string" || typeof element.name !== "string") return;
-      for (const id of ids(about, /N?FR-\d\d/g)) find(id, `${file}: "${element.name}"`)?.steps.push(element.name);
-    });
-  }
-}
-
-function visit(node: unknown, act: (element: Record<string, unknown>) => void): void {
-  if (Array.isArray(node)) for (const each of node) visit(each, act);
-  else if (typeof node === "object" && node !== null) {
-    act(node as Record<string, unknown>);
-    for (const child of Object.values(node)) visit(child, act);
-  }
-}
-
-function readContract(): void {
-  type Operation = { operationId?: string; "x-requirements"?: string[] };
-  const { paths } = parse(read("analysis/api/openapi.yaml")) as { paths: Record<string, Record<string, Operation>> };
-  for (const operation of Object.values(paths).flatMap((path) => Object.values(path))) {
-    if (!operation.operationId) continue;
-    const reasons = operation["x-requirements"] ?? [];
-    if (reasons.length === 0) problems.push(`no requirement asks for ${operation.operationId}`);
-    for (const id of reasons) find(id, operation.operationId)?.operations.push(operation.operationId);
-  }
 }
 
 function readTests(): void {
@@ -172,6 +110,8 @@ function write(): string {
   const list = (items: Iterable<string>) => [...new Set(items)].join(", ") || "–";
   const code = (items: Iterable<string>) => list([...items].sort().map((item) => `\`${item}\``));
   const later = requirements.filter((each) => each.version > version);
+  // The requirements link to their neighbours, and this page lies one folder above them.
+  const fromHere = (words: string) => words.replace(/\]\((?=[\w-]+\.md)/g, "](requirements/");
   return [
     "# Простежуваність",
     "",
@@ -199,7 +139,7 @@ function write(): string {
     "",
     row("Критерій", "Тести", "Сценарії Postman"),
     "|---|---|---|",
-    ...checks.map(({ id, text: words, tests, scenarios }) => row(`**${id}** ${words}`, code(tests), list(scenarios))),
+    ...checks.map(({ id, text: words, tests, scenarios }) => row(`**${id}** ${fromHere(words)}`, code(tests), list(scenarios))),
     "",
     "## Заплановано на пізніше",
     "",
