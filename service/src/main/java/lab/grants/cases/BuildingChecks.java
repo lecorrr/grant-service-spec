@@ -30,8 +30,11 @@ public class BuildingChecks {
     @Transactional
     public Check begin(UUID applicationId) {
         int version = applications.currentVersion(applicationId);
-        String identifier =
-                applications.submission(applicationId, version).building().identifier();
+        String identifier = applications
+                .submission(applicationId, version)
+                .buildings()
+                .getFirst()
+                .identifier();
         if (identifier == null) {
             throw new IllegalStateException("Nothing to ask about: application " + applicationId);
         }

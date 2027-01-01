@@ -8,22 +8,14 @@ import lab.grants.rules.PersonName;
 import org.jspecify.annotations.Nullable;
 
 /** What an applicant filled in. */
-public record Submission(
-        PersonName head, Contact contact, Building building, List<Equipment> equipment, Meeting meeting)
+public record Submission(PersonName head, Contact contact, List<Building> buildings, Meeting meeting)
         implements Serializable {
 
     public Submission {
-        equipment = List.copyOf(equipment);
-    }
-
-    public Money price() {
-        return equipment.stream()
-                .map(item -> item.price().times(item.quantity()))
-                .reduce(new Money(0), Money::plus);
-    }
-
-    public boolean hasGenerator() {
-        return equipment.stream().anyMatch(item -> item.kind() == EquipmentKind.GENERATOR);
+        buildings = List.copyOf(buildings);
+        if (buildings.isEmpty()) {
+            throw new IllegalArgumentException("An application is about a building");
+        }
     }
 
     public record Contact(String email, String phone) implements Serializable {
@@ -35,8 +27,29 @@ public record Submission(
     }
 
     /** The identifier is absent where the community has not entered the building into the register. */
-    public record Building(@Nullable String identifier, String address, int floors, int apartments, int lifts)
-            implements Serializable {}
+    public record Building(
+            @Nullable String identifier,
+            String address,
+            int floors,
+            int apartments,
+            int lifts,
+            List<Equipment> equipment)
+            implements Serializable {
+
+        public Building {
+            equipment = List.copyOf(equipment);
+        }
+
+        public Money price() {
+            return equipment.stream()
+                    .map(item -> item.price().times(item.quantity()))
+                    .reduce(new Money(0), Money::plus);
+        }
+
+        public boolean hasGenerator() {
+            return equipment.stream().anyMatch(item -> item.kind() == EquipmentKind.GENERATOR);
+        }
+    }
 
     public record Equipment(EquipmentKind kind, String name, int quantity, Money price) implements Serializable {}
 

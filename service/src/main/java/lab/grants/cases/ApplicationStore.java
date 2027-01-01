@@ -1,11 +1,16 @@
 package lab.grants.cases;
 
+import static java.util.stream.Collectors.groupingBy;
+import static java.util.stream.Collectors.mapping;
+import static java.util.stream.Collectors.toList;
+
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import lab.grants.cases.Submission.Building;
@@ -23,6 +28,8 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 class ApplicationStore {
+    private record Item(int building, Equipment equipment) {}
+
     private static final String APPLICATIONS = """
             select id, number, association_code, status, registered_on, decide_by, extended_on, reminded_on
             from applications
@@ -133,19 +140,19 @@ class ApplicationStore {
     /** As the latest version names it, if it does. */
     Optional<String> buildingOf(UUID id) {
         return db.sql("""
-                        select building_identifier from application_versions
+                        select identifier from application_buildings
                         where application_id = :id order by version desc limit 1""")
                 .param("id", id)
-                .query((row, index) -> Optional.ofNullable(row.getString("building_identifier")))
+                .query((row, index) -> Optional.ofNullable(row.getString("identifier")))
                 .single();
     }
 
     /** The numbers of the other applications for this building that got the money or still may. */
     List<String> othersFor(String buildingIdentifier, UUID id) {
         return db.sql("""
-                        select a.number from application_versions v join applications a on a.id = v.application_id
-                        where v.building_identifier = :building and a.id <> :id
-                            and v.version = (select max(version) from application_versions where application_id = a.id)
+                        select a.number from application_buildings b join applications a on a.id = b.application_id
+                        where b.identifier = :building and a.id <> :id
+                            and b.version = (select max(version) from application_versions where application_id = a.id)
                             and""" + LIVE + " order by a.number")
                 .param("building", buildingIdentifier)
                 .param("id", id)
@@ -154,20 +161,10 @@ class ApplicationStore {
     }
 
     Submission submission(UUID id, int version) {
-        List<Equipment> equipment = db.sql("""
-                        select kind, name, quantity, price_kopecks from equipment_items
-                        where application_id = :id and version = :version order by position""")
-                .param("id", id)
-                .param("version", version)
-                .query((row, index) -> new Equipment(
-                        EquipmentKind.valueOf(row.getString("kind")),
-                        row.getString("name"),
-                        row.getInt("quantity"),
-                        new Money(row.getLong("price_kopecks"))))
-                .list();
+        List<Building> buildings = buildings(id, version);
         return db.sql("""
-                        select head_last_name, head_first_name, head_middle_name, email, phone, building_identifier,
-                               address, floors, apartments, lifts, meeting_number, meeting_held_on
+                        select head_last_name, head_first_name, head_middle_name, email, phone, meeting_number,
+                               meeting_held_on
                         from application_versions where application_id = :id and version = :version""")
                 .param("id", id)
                 .param("version", version)
@@ -177,15 +174,41 @@ class ApplicationStore {
                                 row.getString("head_first_name"),
                                 row.getString("head_middle_name")),
                         new Contact(row.getString("email"), row.getString("phone")),
-                        new Building(
-                                row.getString("building_identifier"),
-                                row.getString("address"),
-                                row.getInt("floors"),
-                                row.getInt("apartments"),
-                                row.getInt("lifts")),
-                        equipment,
+                        buildings,
                         new Meeting(row.getString("meeting_number"), Rows.day(row, "meeting_held_on"))))
                 .single();
+    }
+
+    private List<Building> buildings(UUID id, int version) {
+        Map<Integer, List<Equipment>> equipment = db
+                .sql("""
+                        select building, kind, name, quantity, price_kopecks from equipment_items
+                        where application_id = :id and version = :version order by building, position""")
+                .param("id", id)
+                .param("version", version)
+                .query((row, index) -> new Item(
+                        row.getInt("building"),
+                        new Equipment(
+                                EquipmentKind.valueOf(row.getString("kind")),
+                                row.getString("name"),
+                                row.getInt("quantity"),
+                                new Money(row.getLong("price_kopecks")))))
+                .list()
+                .stream()
+                .collect(groupingBy(Item::building, mapping(Item::equipment, toList())));
+        return db.sql("""
+                        select position, identifier, address, floors, apartments, lifts from application_buildings
+                        where application_id = :id and version = :version order by position""")
+                .param("id", id)
+                .param("version", version)
+                .query((row, index) -> new Building(
+                        row.getString("identifier"),
+                        row.getString("address"),
+                        row.getInt("floors"),
+                        row.getInt("apartments"),
+                        row.getInt("lifts"),
+                        equipment.getOrDefault(row.getInt("position"), List.of())))
+                .list();
     }
 
     /** Whoever has the application next was not reminded yet. */
@@ -252,10 +275,9 @@ class ApplicationStore {
         db.sql("""
                         insert into application_versions
                             (application_id, version, submitted_at, head_last_name, head_first_name, head_middle_name,
-                             email, phone, building_identifier, address, floors, apartments, lifts, meeting_number,
-                             meeting_held_on)
-                        values (:id, :version, :at, :lastName, :firstName, :middleName, :email, :phone,
-                                :identifier, :address, :floors, :apartments, :lifts, :meeting, :heldOn)""")
+                             email, phone, meeting_number, meeting_held_on)
+                        values (:id, :version, :at, :lastName, :firstName, :middleName, :email, :phone, :meeting,
+                                :heldOn)""")
                 .param("id", id)
                 .param("version", version)
                 .param("at", Rows.at(at))
@@ -264,23 +286,40 @@ class ApplicationStore {
                 .param("middleName", submission.head().middleName())
                 .param("email", submission.contact().email())
                 .param("phone", submission.contact().phone())
-                .param("identifier", submission.building().identifier())
-                .param("address", submission.building().address())
-                .param("floors", submission.building().floors())
-                .param("apartments", submission.building().apartments())
-                .param("lifts", submission.building().lifts())
                 .param("meeting", submission.meeting().number())
                 .param("heldOn", submission.meeting().heldOn())
                 .update();
         int position = 0;
-        for (Equipment item : submission.equipment()) {
+        for (Building building : submission.buildings()) {
+            position++;
+            insertBuilding(id, version, position, building);
+        }
+    }
+
+    private void insertBuilding(UUID id, int version, int number, Building building) {
+        db.sql("""
+                        insert into application_buildings
+                            (application_id, version, position, identifier, address, floors, apartments, lifts)
+                        values (:id, :version, :number, :identifier, :address, :floors, :apartments, :lifts)""")
+                .param("id", id)
+                .param("version", version)
+                .param("number", number)
+                .param("identifier", building.identifier())
+                .param("address", building.address())
+                .param("floors", building.floors())
+                .param("apartments", building.apartments())
+                .param("lifts", building.lifts())
+                .update();
+        int position = 0;
+        for (Equipment item : building.equipment()) {
             position++;
             db.sql("""
                             insert into equipment_items
-                                (application_id, version, position, kind, name, quantity, price_kopecks)
-                            values (:id, :version, :position, :kind, :name, :quantity, :price)""")
+                                (application_id, version, building, position, kind, name, quantity, price_kopecks)
+                            values (:id, :version, :building, :position, :kind, :name, :quantity, :price)""")
                     .param("id", id)
                     .param("version", version)
+                    .param("building", number)
                     .param("position", position)
                     .param("kind", item.kind().name())
                     .param("name", item.name())

@@ -37,6 +37,11 @@ class UpgradeFrom02IT {
         assertThat(upgrade.leftBehind()).isZero();
     }
 
+    @Test
+    void everyBuildingIsStillWhatTheApplicantSent() {
+        assertThat(upgrade.kept()).isNotEmpty().isEqualTo(upgrade.sent());
+    }
+
     /** Two associations wait at each step. Only the last digit of their codes differs. */
     static Stream<Arguments> steps() {
         return Stream.of(

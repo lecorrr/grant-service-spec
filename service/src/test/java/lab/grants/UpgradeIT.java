@@ -36,6 +36,11 @@ class UpgradeIT {
         assertThat(upgrade.leftBehind()).isZero();
     }
 
+    @Test
+    void everyBuildingIsStillWhatTheApplicantSent() {
+        assertThat(upgrade.kept()).isNotEmpty().isEqualTo(upgrade.sent());
+    }
+
     /**
      * ЄДР was down. Version 0.1 did not know the identifier of a building, so there is nothing to ask its register about,
      * and the money is counted by the floors of the application.

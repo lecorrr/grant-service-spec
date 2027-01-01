@@ -32,9 +32,9 @@ values ('ДЗ-2099-000003', '00000001', 'another key', 'REGISTERED', '2099-03-02
 
 -- application_versions_of_an_application
 insert into application_versions (application_id, version, submitted_at, head_last_name, head_first_name, email, phone,
-    address, floors, apartments, lifts, meeting_number, meeting_held_on)
+    meeting_number, meeting_held_on)
 values ('00000000-0000-7000-8000-000000000009', 1, '2099-03-02 10:00+02', 'Гнатюк', 'Леся', 'head@osbb.example.com',
-    '+380671234567', 'м. Київ', 9, 144, 4, '3/2099', '2099-02-18')
+    '+380671234567', '3/2099', '2099-02-18')
 
 -- application_versions_counted_from_one
 update application_versions set version = 0 where submitted_at > '2099-01-01'
@@ -42,23 +42,37 @@ update application_versions set version = 0 where submitted_at > '2099-01-01'
 -- application_versions_phone_in_ukraine
 update application_versions set phone = '0671234567' where submitted_at > '2099-01-01'
 
--- application_versions_of_a_building
-update application_versions set floors = 0 where submitted_at > '2099-01-01'
+-- application_buildings_of_a_version
+insert into application_buildings (application_id, version, position, address, floors, apartments, lifts)
+values ('00000000-0000-7000-8000-000000000001', 2, 1, 'м. Київ', 9, 144, 4)
 
--- application_versions_building_identifier_of_32_digits
-update application_versions set building_identifier = '9900000280' where submitted_at > '2099-01-01'
+-- application_buildings_counted_from_one
+insert into application_buildings (application_id, version, position, address, floors, apartments, lifts)
+values ('00000000-0000-7000-8000-000000000001', 1, 0, 'м. Київ', 9, 144, 4)
 
--- equipment_items_of_a_version
-insert into equipment_items (application_id, version, position, kind, name, quantity, price_kopecks)
-values ('00000000-0000-7000-8000-000000000001', 2, 1, 'INVERTER', 'Інвертор', 1, 100)
+-- application_buildings_named_once
+insert into application_buildings (application_id, version, position, identifier, address, floors, apartments, lifts)
+values ('00000000-0000-7000-8000-000000000001', 1, 2, '99000099000000012099030200000001', 'м. Київ', 9, 144, 4)
+
+-- application_buildings_identifier_of_32_digits
+insert into application_buildings (application_id, version, position, identifier, address, floors, apartments, lifts)
+values ('00000000-0000-7000-8000-000000000001', 1, 2, '9900009900', 'м. Київ', 9, 144, 4)
+
+-- application_buildings_of_a_real_size
+insert into application_buildings (application_id, version, position, address, floors, apartments, lifts)
+values ('00000000-0000-7000-8000-000000000001', 1, 2, 'м. Київ', 0, 144, 4)
+
+-- equipment_items_of_a_building
+insert into equipment_items (application_id, version, building, position, kind, name, quantity, price_kopecks)
+values ('00000000-0000-7000-8000-000000000001', 1, 2, 1, 'INVERTER', 'Інвертор', 1, 100)
 
 -- equipment_items_known_kind
-insert into equipment_items (application_id, version, position, kind, name, quantity, price_kopecks)
-values ('00000000-0000-7000-8000-000000000001', 1, 2, 'WINDMILL', 'Вітряк', 1, 100)
+insert into equipment_items (application_id, version, building, position, kind, name, quantity, price_kopecks)
+values ('00000000-0000-7000-8000-000000000001', 1, 1, 2, 'WINDMILL', 'Вітряк', 1, 100)
 
 -- equipment_items_cost_something
-insert into equipment_items (application_id, version, position, kind, name, quantity, price_kopecks)
-values ('00000000-0000-7000-8000-000000000001', 1, 2, 'INVERTER', 'Інвертор', 1, 0)
+insert into equipment_items (application_id, version, building, position, kind, name, quantity, price_kopecks)
+values ('00000000-0000-7000-8000-000000000001', 1, 1, 2, 'INVERTER', 'Інвертор', 1, 0)
 
 -- registry_checks_of_a_version
 insert into registry_checks (application_id, version, started_at)

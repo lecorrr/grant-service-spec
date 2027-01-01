@@ -6,12 +6,16 @@ insert into applications (id, number, association_code, submission_key, status, 
     ('00000000-0000-7000-8000-000000000002', 'ДЗ-2099-000002', '00000002', 'key of the second', 'IN_REVIEW', '2099-03-02', '2099-04-01');
 
 insert into application_versions (application_id, version, submitted_at, head_last_name, head_first_name, email, phone,
-    address, floors, apartments, lifts, meeting_number, meeting_held_on)
+    meeting_number, meeting_held_on)
 values ('00000000-0000-7000-8000-000000000001', 1, '2099-03-02 10:00+02', 'Гнатюк', 'Леся', 'head@osbb.example.com',
-    '+380671234567', 'м. Київ, вул. Прикладна, 12', 9, 144, 4, '3/2099', '2099-02-18');
+    '+380671234567', '3/2099', '2099-02-18');
 
-insert into equipment_items (application_id, version, position, kind, name, quantity, price_kopecks)
-values ('00000000-0000-7000-8000-000000000001', 1, 1, 'INVERTER', 'Гібридний інвертор 12 кВт', 1, 18500000);
+insert into application_buildings (application_id, version, position, identifier, address, floors, apartments, lifts)
+values ('00000000-0000-7000-8000-000000000001', 1, 1, '99000099000000012099030200000001', 'м. Київ, вул. Прикладна, 12',
+    9, 144, 4);
+
+insert into equipment_items (application_id, version, building, position, kind, name, quantity, price_kopecks)
+values ('00000000-0000-7000-8000-000000000001', 1, 1, 1, 'INVERTER', 'Гібридний інвертор 12 кВт', 1, 18500000);
 
 insert into registry_checks (id, application_id, version, started_at)
 values ('00000000-0000-7000-8000-00000000000a', '00000000-0000-7000-8000-000000000001', 1, '2099-03-02 10:00+02');

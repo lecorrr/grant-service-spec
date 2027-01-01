@@ -81,7 +81,7 @@ public class AgencyDesk {
         Application application = applications.find(id).orElseThrow(CaseException.NotFound::new);
         int version = applications.currentVersion(id);
         Submission submission = applications.submission(id, version);
-        String building = submission.building().identifier();
+        String building = submission.buildings().getFirst().identifier();
         return new CaseFile(
                 application,
                 NoticeDays.of(application, applications.receivedOn(id), terms.deadlines()),

@@ -55,32 +55,33 @@ final class Contract {
                         data.getHead().getMiddleName()),
                 new Submission.Contact(
                         data.getContact().getEmail(), data.getContact().getPhone()),
-                new Submission.Building(
+                List.of(new Submission.Building(
                         digits(data.getBuilding().getIdentifier()),
                         data.getBuilding().getAddress(),
                         data.getBuilding().getFloors(),
                         data.getBuilding().getApartments(),
-                        data.getBuilding().getLifts()),
-                data.getEquipment().stream()
-                        .map(item -> new Submission.Equipment(
-                                Submission.EquipmentKind.valueOf(item.getKind().name()),
-                                item.getName(),
-                                item.getQuantity(),
-                                Money.parse(item.getPrice())))
-                        .toList(),
+                        data.getBuilding().getLifts(),
+                        data.getEquipment().stream()
+                                .map(item -> new Submission.Equipment(
+                                        Submission.EquipmentKind.valueOf(
+                                                item.getKind().name()),
+                                        item.getName(),
+                                        item.getQuantity(),
+                                        Money.parse(item.getPrice())))
+                                .toList())),
                 new Submission.Meeting(
                         data.getMeeting().getNumber(), data.getMeeting().getHeldOn()));
     }
 
     static ApplicationData data(Submission submission) {
         lab.grants.rules.PersonName head = submission.head();
-        Submission.Building building = submission.building();
+        Submission.Building building = submission.buildings().getFirst();
         return new ApplicationData(
                 new PersonName(head.lastName(), head.firstName()).middleName(head.middleName()),
                 new Contact(submission.contact().email(), submission.contact().phone()),
                 new Building(building.address(), building.floors(), building.apartments(), building.lifts())
                         .identifier(building.identifier()),
-                submission.equipment().stream()
+                building.equipment().stream()
                         .map(item -> new EquipmentItem(
                                 EquipmentItem.KindEnum.valueOf(item.kind().name()),
                                 item.name(),

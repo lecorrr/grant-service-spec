@@ -5,13 +5,24 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Map;
+import java.util.TreeMap;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 
-/** A database that an older version has left behind, and this version at work on it. */
-record Upgrade(String database, OwnService service) implements AutoCloseable {
+/**
+ * A database that an older version has left behind, and this version at work on it.
+ *
+ * @param sent what the applications are about, as the older version had it in its tables
+ * @param kept the same, as this version told it right after its start
+ */
+record Upgrade(String database, OwnService service, Map<String, JsonNode> sent, Map<String, JsonNode> kept)
+        implements AutoCloseable {
     static Upgrade from(String version) throws SQLException {
         String database = FullService.databaseOfVersion(version);
+        Map<String, JsonNode> sent = sent(database);
         FullService.migrate(database, FullService.OBSERVER_PASSWORD);
-        return new Upgrade(database, OwnService.start(database, Map.of()));
+        OwnService service = OwnService.start(database, Map.of());
+        return new Upgrade(database, service, sent, kept(service.client(), sent));
     }
 
     Applicant applicant(String associationCode) {
@@ -35,5 +46,46 @@ record Upgrade(String database, OwnService service) implements AutoCloseable {
     @Override
     public void close() {
         service.close();
+    }
+
+    /** By the applications. Before version 0.2 a building had no identifier. */
+    private static Map<String, JsonNode> sent(String database) throws SQLException {
+        Map<String, JsonNode> sent = new TreeMap<>();
+        try (Connection superuser = FullService.superuser(database);
+                Statement statement = superuser.createStatement();
+                ResultSet rows = statement.executeQuery("""
+                        select v.application_id, jsonb_build_object(
+                            'building', jsonb_strip_nulls(jsonb_build_object(
+                                'identifier', to_jsonb(v) -> 'building_identifier', 'address', v.address,
+                                'floors', v.floors, 'apartments', v.apartments, 'lifts', v.lifts)),
+                            'equipment', (
+                                select jsonb_agg(jsonb_build_object('kind', kind, 'name', name, 'quantity', quantity,
+                                    'price', to_char(price_kopecks / 100.0, 'FM999999999990.00')) order by position)
+                                from grants.equipment_items
+                                where application_id = v.application_id and version = v.version))
+                        from grants.application_versions v
+                        where version = (
+                            select max(version) from grants.application_versions
+                            where application_id = v.application_id)""")) {
+            while (rows.next()) {
+                sent.put(rows.getString(1), Client.JSON.readTree(rows.getString(2)));
+            }
+        }
+        return sent;
+    }
+
+    private static Map<String, JsonNode> kept(Client client, Map<String, JsonNode> sent) {
+        String specialist = client.staff("ilnytskyi");
+        Map<String, JsonNode> kept = new TreeMap<>();
+        for (String id : sent.keySet()) {
+            JsonNode data = client.get("/api/v1/applications/" + id + "/case", specialist)
+                    .json()
+                    .path("data");
+            ObjectNode about = Client.JSON.createObjectNode();
+            about.set("building", data.path("building"));
+            about.set("equipment", data.path("equipment"));
+            kept.put(id, about);
+        }
+        return kept;
     }
 }

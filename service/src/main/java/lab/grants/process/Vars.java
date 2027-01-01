@@ -48,14 +48,14 @@ final class Vars {
 
     /** What the decision tables need, and the days for the timers. About a corrected building nothing is known yet. */
     static VariableMap of(Application application, Submission submission, Deadlines deadlines) {
-        Submission.Building building = submission.building();
+        Submission.Building building = submission.buildings().getFirst();
         BuildingOutcome outcome = building.identifier() == null ? BuildingOutcome.NOT_ASKED : BuildingOutcome.SILENT;
         VariableMap variables = decision(application.decideBy(), deadlines)
                 .putValue(APPLICATION_ID, application.id().toString())
                 .putValue(REGISTERED_ON, application.registeredOn().toString())
                 .putValue(FLOORS, building.floors())
-                .putValue(GENERATOR, submission.hasGenerator())
-                .putValue(PRICE_KOPECKS, submission.price().kopecks());
+                .putValue(GENERATOR, building.hasGenerator())
+                .putValue(PRICE_KOPECKS, building.price().kopecks());
         variables.putAll(buildingAnswer(outcome, null));
         return variables;
     }
