@@ -17,4 +17,7 @@ public interface ApplicationProcess {
     void confirmed(Application application, Staff head);
 
     void returned(Application application);
+
+    /** From now on it waits as long as the applicant has been told. */
+    void termsMoved(Application application, LaterTerms later);
 }

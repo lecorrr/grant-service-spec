@@ -113,6 +113,12 @@ class ApplicationStore {
                 .optional();
     }
 
+    List<UUID> underWay() {
+        return db.sql("select id from applications where status not in ('APPROVED', 'REFUSED', 'CLOSED') order by id")
+                .query(UUID.class)
+                .list();
+    }
+
     /** One association has a handful of them, so there are no pages. */
     List<Application> allOf(String associationCode) {
         return db.sql(APPLICATIONS + "where association_code = :code order by id desc")

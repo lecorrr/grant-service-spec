@@ -26,7 +26,7 @@ import org.springframework.stereotype.Repository;
 /** Reviews with what followed from them: time to correct, or a chance to explain. */
 @Repository
 class ReviewStore {
-    record Suspension(LocalDate suspendedOn, LocalDate correctBy) {}
+    record Suspension(long reviewId, LocalDate suspendedOn, LocalDate correctBy) {}
 
     /** A suspension that ended with a correction. */
     record Pause(LocalDate suspendedOn, LocalDate correctedOn) {
@@ -35,8 +35,12 @@ class ReviewStore {
         }
     }
 
+    /** The applicant is invited in the moment of the review. */
     record Hearing(
-            long reviewId, LocalDate explainBy, @Nullable String explanation) {}
+            long reviewId,
+            LocalDate invitedOn,
+            LocalDate explainBy,
+            @Nullable String explanation) {}
 
     private record DefectRow(long reviewId, Defect defect) {}
 
@@ -120,11 +124,20 @@ class ReviewStore {
 
     Optional<Suspension> latestSuspension(UUID applicationId) {
         return db.sql("""
-                        select s.suspended_on, s.correct_by from suspensions s join reviews r on r.id = s.review_id
+                        select s.review_id, s.suspended_on, s.correct_by
+                        from suspensions s join reviews r on r.id = s.review_id
                         where r.application_id = :application order by s.review_id desc limit 1""")
                 .param("application", applicationId)
-                .query((row, index) -> new Suspension(Rows.day(row, "suspended_on"), Rows.day(row, "correct_by")))
+                .query((row, index) -> new Suspension(
+                        row.getLong("review_id"), Rows.day(row, "suspended_on"), Rows.day(row, "correct_by")))
                 .optional();
+    }
+
+    void correctBy(long reviewId, LocalDate day) {
+        db.sql("update suspensions set correct_by = :day where review_id = :review")
+                .param("day", day)
+                .param("review", reviewId)
+                .update();
     }
 
     /** Every correction is a new version, and nothing else is, so the first suspension ends with the second version. */
@@ -152,12 +165,23 @@ class ReviewStore {
 
     Optional<Hearing> latestHearing(UUID applicationId) {
         return db.sql("""
-                        select h.review_id, h.explain_by, h.explanation from hearings h join reviews r on r.id = h.review_id
+                        select h.review_id, r.reviewed_at, h.explain_by, h.explanation
+                        from hearings h join reviews r on r.id = h.review_id
                         where r.application_id = :application order by h.review_id desc limit 1""")
                 .param("application", applicationId)
                 .query((row, index) -> new Hearing(
-                        row.getLong("review_id"), Rows.day(row, "explain_by"), row.getString("explanation")))
+                        row.getLong("review_id"),
+                        Kyiv.dayOf(Rows.instant(row, "reviewed_at")),
+                        Rows.day(row, "explain_by"),
+                        row.getString("explanation")))
                 .optional();
+    }
+
+    void explainBy(long reviewId, LocalDate day) {
+        db.sql("update hearings set explain_by = :day where review_id = :review")
+                .param("day", day)
+                .param("review", reviewId)
+                .update();
     }
 
     boolean wasHeardAbout(UUID applicationId, GroundCode ground) {

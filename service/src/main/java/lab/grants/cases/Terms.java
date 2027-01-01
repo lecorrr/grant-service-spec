@@ -21,13 +21,16 @@ public class Terms {
 
     /**
      * Always counted from what has happened to the application. A term that was moved before is no place to count from:
-     * every rule that moves it once more would add to the others.
+     * every rule that moves it once more would add to the others. But it never goes back behind the day that the
+     * applicant has been told.
      */
     LocalDate decideBy(Application application) {
         long pausedDays = reviews.pauses(application.id()).stream()
                 .mapToLong(ReviewStore.Pause::days)
                 .sum();
-        return deadlines().decision(application.registeredOn(), pausedDays, application.extendedOn() != null);
+        LocalDate counted =
+                deadlines().decision(application.registeredOn(), pausedDays, application.extendedOn() != null);
+        return counted.isAfter(application.decideBy()) ? counted : application.decideBy();
     }
 
     Extension extensionFor(Application application, LocalDate invitedOn) {

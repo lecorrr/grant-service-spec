@@ -6,12 +6,15 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import lab.grants.cases.Review.Defect;
 import lab.grants.cases.Review.Ground;
 import lab.grants.rules.ApplicationStatus;
 import lab.grants.rules.Money;
+import org.jspecify.annotations.Nullable;
 
 /** Every sentence the service writes to people, in one place. */
 public final class Wording {
@@ -120,6 +123,26 @@ public final class Wording {
         return new Notice(subject(number, "закрито"), text, null);
     }
 
+    static Notice countedAgain(String number, LaterTerms later) {
+        String text = "Ми ще раз порахували строки за заявою %s за календарем робочих днів. %s"
+                .formatted(number, sentences(later));
+        LocalDate actBy = later.correctBy() == null ? later.explainBy() : later.correctBy();
+        return new Notice(subject(number, "строк став довшим"), text, actBy);
+    }
+
+    private static String sentences(LaterTerms later) {
+        return Stream.of(
+                        sentence("Виправити заяву можна до %s включно.", later.correctBy()),
+                        sentence("Надіслати пояснення можна до %s включно.", later.explainBy()),
+                        sentence("Рішення буде не пізніше %s.", later.decideBy()))
+                .flatMap(Optional::stream)
+                .collect(Collectors.joining(" "));
+    }
+
+    private static Optional<String> sentence(String text, @Nullable LocalDate day) {
+        return Optional.ofNullable(day).map(given -> text.formatted(day(given)));
+    }
+
     private static String subject(String number, String what) {
         return "Заява %s: %s".formatted(number, what);
     }
@@ -205,6 +228,10 @@ public final class Wording {
                     "Затверджено рішення %s: погодити %s.".formatted(approved.number(), sum(approved.amount()));
                 case Decision.Refused refused -> "Затверджено рішення %s: відмовити.".formatted(refused.number());
             };
+        }
+
+        static String countedAgain(LaterTerms later) {
+            return "Строки пораховано ще раз. " + sentences(later);
         }
 
         static String reminded(LocalDate decideBy) {

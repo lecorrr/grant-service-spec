@@ -1,15 +1,20 @@
 package lab.grants.process;
 
+import java.util.Date;
 import lab.grants.cases.Application;
 import lab.grants.cases.ApplicationProcess;
+import lab.grants.cases.LaterTerms;
 import lab.grants.cases.NewApplication;
 import lab.grants.cases.Review;
 import lab.grants.cases.Staff;
 import lab.grants.cases.Submission;
 import lab.grants.cases.Terms;
+import lab.grants.rules.Kyiv;
+import org.operaton.bpm.engine.ManagementService;
 import org.operaton.bpm.engine.RuntimeService;
 import org.operaton.bpm.engine.TaskService;
 import org.operaton.bpm.engine.runtime.MessageCorrelationBuilder;
+import org.operaton.bpm.engine.runtime.ProcessInstance;
 import org.operaton.bpm.engine.task.Task;
 import org.operaton.bpm.engine.variable.VariableMap;
 import org.operaton.bpm.engine.variable.Variables;
@@ -23,11 +28,13 @@ import org.springframework.transaction.annotation.Transactional;
 class OperatonProcess implements ApplicationProcess {
     private final RuntimeService runtime;
     private final TaskService tasks;
+    private final ManagementService timers;
     private final Terms terms;
 
-    OperatonProcess(RuntimeService runtime, TaskService tasks, Terms terms) {
+    OperatonProcess(RuntimeService runtime, TaskService tasks, ManagementService timers, Terms terms) {
         this.runtime = runtime;
         this.tasks = tasks;
+        this.timers = timers;
         this.terms = terms;
     }
 
@@ -74,6 +81,31 @@ class OperatonProcess implements ApplicationProcess {
     @Override
     public void returned(Application application) {
         complete("confirm-decision", application, Variables.createVariables().putValue(Vars.DECISION_CONFIRMED, false));
+    }
+
+    /** Each timer and each task has read its day once, when the application came to them, so they are told again. */
+    @Override
+    public void termsMoved(Application application, LaterTerms later) {
+        ProcessInstance instance = runtime.createProcessInstanceQuery()
+                .processInstanceBusinessKey(application.number())
+                .singleResult();
+        if (instance == null) {
+            throw new IllegalStateException(application.number() + " has no process");
+        }
+        String id = instance.getProcessInstanceId();
+        runtime.setVariables(id, Vars.later(later, terms.deadlines()));
+        timers.createJobQuery()
+                .processInstanceId(id)
+                .timers()
+                .list()
+                .forEach(timer -> timers.recalculateJobDuedate(timer.getId(), true));
+        if (later.decideBy() != null) {
+            Date dueDate = Vars.date(Kyiv.endOf(later.decideBy()));
+            tasks.createTaskQuery()
+                    .processInstanceId(id)
+                    .list()
+                    .forEach(task -> tasks.setDueDate(task.getId(), dueDate));
+        }
     }
 
     private MessageCorrelationBuilder message(String name, Application application) {

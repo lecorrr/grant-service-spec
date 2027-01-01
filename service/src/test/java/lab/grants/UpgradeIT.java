@@ -6,12 +6,12 @@ import static org.awaitility.Awaitility.await;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.sql.SQLException;
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Map;
 import lab.registers.Building;
 import lab.registers.Subject;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
@@ -49,7 +49,7 @@ class UpgradeIT {
         accepted(service.client()
                 .send(service.client().request("/stand/clock").POST(BodyPublishers.ofString("{\"days\": 1}"))));
 
-        svitanok.await("IN_REVIEW");
+        svitanok.awaitStatus("IN_REVIEW");
         JsonNode file = svitanok.caseFile();
         assertThat(file.has("building")).isFalse();
         assertThat(file.path("calculation").path("floorsSource").asString()).isEqualTo("APPLICATION");
@@ -82,7 +82,7 @@ class UpgradeIT {
         accepted(service.client()
                 .post(yavir.path() + "/corrections", yavir.token(), Samples.application(LAST_DAY_OF_THE_OLD_VERSION)));
 
-        yavir.await("IN_REVIEW");
+        yavir.awaitStatus("IN_REVIEW");
         approve(yavir);
     }
 
@@ -97,12 +97,34 @@ class UpgradeIT {
                         obrii.token(),
                         Samples.explanation("Генератор живить лише насоси.")));
 
-        obrii.await("IN_REVIEW");
+        obrii.awaitStatus("IN_REVIEW");
         assertThat(obrii.caseInVersion2().has("suspendBy")).isTrue();
         assertThat(obrii.caseInVersion2().has("inviteBy"))
                 .as("its term was extended before")
                 .isFalse();
         approve(obrii);
+    }
+
+    /** These were filed on the twenty-eighth of January, and version 0.1 had their term end on a Saturday. */
+    @Test
+    @DisplayName("AC-25.4 The terms that the old version had counted too short are longer, and their applicants know")
+    void termsAreCountedAgain() {
+        assertThat(applicant("99000063").messages())
+                .filteredOn(text -> text.contains("ще раз порахували"))
+                .singleElement()
+                .asString()
+                .endsWith("Рішення буде не пізніше 1 березня 2027.");
+        assertThat(applicant("99000100").messages())
+                .filteredOn(text -> text.contains("ще раз порахували"))
+                .singleElement()
+                .asString()
+                .endsWith("Виправити заяву можна до 22 березня 2027 включно.");
+        assertThat(applicant("99000117").messages())
+                .filteredOn(text -> text.contains("ще раз порахували"))
+                .singleElement()
+                .asString()
+                .endsWith("Надіслати пояснення можна до 12 березня 2027 включно.");
+        assertThat(applicant("99000092").messages()).noneMatch(text -> text.contains("ще раз порахували"));
     }
 
     /** What was written before there were letters has none, and nobody gets them all at once. */
@@ -130,63 +152,22 @@ class UpgradeIT {
         accepted(service.client().submit(token, application));
 
         Applicant applicant = applicant(association.code());
-        applicant.await("IN_REVIEW");
+        applicant.awaitStatus("IN_REVIEW");
         assertThat(applicant.caseFile().path("building").path("floors").asInt()).isEqualTo(9);
     }
 
-    /** With the only application that still lives, or the latest. */
-    private record Applicant(String token, String path) {
-        JsonNode card() {
-            return service.client().get(path, token).json();
-        }
-
-        String status() {
-            return card().path("status").asString();
-        }
-
-        JsonNode caseFile() {
-            return service.client()
-                    .get(path + "/case", service.client().staff("ilnytskyi"))
-                    .json();
-        }
-
-        JsonNode caseInVersion2() {
-            return service.client()
-                    .get(
-                            path.replace("/v1/", "/v2/") + "/case",
-                            service.client().staff("ilnytskyi"))
-                    .json();
-        }
-
-        void await(String status) {
-            org.awaitility.Awaitility.await().until(this::status, status::equals);
-        }
-    }
-
     private static Applicant applicant(String associationCode) {
-        String token = service.client().association(associationCode);
-        List<JsonNode> own = service.client()
-                .get("/api/v1/applications", token)
-                .json()
-                .path("items")
-                .valueStream()
-                .filter(item -> !item.path("status").asString().equals("CLOSED"))
-                .toList();
-        assertThat(own).hasSize(1);
-        return new Applicant(
-                token, "/api/v1/applications/" + own.getFirst().path("id").asString());
+        return Applicant.of(service, associationCode);
     }
 
     private static void approve(Applicant applicant) {
         assertThat(applicant.status()).isEqualTo("IN_REVIEW");
-        accepted(service.client()
-                .post(applicant.path() + "/reviews", service.client().staff("ilnytskyi"), Samples.APPROVE));
+        applicant.review(Samples.APPROVE);
         decide(applicant);
     }
 
     private static void decide(Applicant applicant) {
-        accepted(service.client()
-                .post(applicant.path() + "/decisions", service.client().staff("verbytskyi"), Samples.CONFIRM));
+        applicant.decide(Samples.CONFIRM);
         assertThat(applicant.status()).isEqualTo("APPROVED");
         await().untilAsserted(() -> assertThat(applicant
                         .caseFile()

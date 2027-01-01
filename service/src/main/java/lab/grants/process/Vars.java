@@ -6,6 +6,7 @@ import java.util.Date;
 import java.util.UUID;
 import lab.grants.cases.Application;
 import lab.grants.cases.BuildingOutcome;
+import lab.grants.cases.LaterTerms;
 import lab.grants.cases.Submission;
 import lab.grants.rules.Deadlines;
 import lab.grants.rules.Kyiv;
@@ -66,6 +67,20 @@ final class Vars {
         return Variables.createVariables()
                 .putValue(DECIDE_BY, date(Kyiv.endOf(decideBy)))
                 .putValue(REMIND_AT, date(Kyiv.startOf(deadlines.reminder(decideBy))));
+    }
+
+    static VariableMap later(LaterTerms later, Deadlines deadlines) {
+        VariableMap variables = Variables.createVariables();
+        if (later.correctBy() != null) {
+            variables.putValue(CORRECTION_ENDS_AT, date(Kyiv.endOf(later.correctBy())));
+        }
+        if (later.explainBy() != null) {
+            variables.putValue(EXPLANATION_ENDS_AT, date(Kyiv.endOf(later.explainBy())));
+        }
+        if (later.decideBy() != null) {
+            variables.putAll(decision(later.decideBy(), deadlines));
+        }
+        return variables;
     }
 
     static UUID applicationId(VariableScope scope) {

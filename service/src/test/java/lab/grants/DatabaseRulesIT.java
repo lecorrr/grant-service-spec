@@ -115,6 +115,8 @@ class DatabaseRulesIT extends FullService implements DatabaseRules {
                         "building_checks.status",
                         "building_checks.address",
                         "building_checks.floors",
+                        "suspensions.correct_by",
+                        "hearings.explain_by",
                         "hearings.explained_at",
                         "hearings.explanation",
                         "letters.handed_over_at",

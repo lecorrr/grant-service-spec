@@ -84,7 +84,8 @@ class WordingTest {
                         Wording.invitation(number, ground, day, day, Extension.TOO_LATE),
                         Wording.decision(number, new Decision.Approved("Р-2027-000123", day, new Money(100))),
                         Wording.decision(number, new Decision.Refused("Р-2027-000124", day, ground)),
-                        Wording.closed(number, day)))
+                        Wording.closed(number, day),
+                        Wording.countedAgain(number, new LaterTerms(day, day, day))))
                 .allSatisfy(notice -> {
                     assertThat(notice.text()).hasSizeLessThanOrEqualTo(20_000).doesNotContain("://", "www.");
                     assertThat(notice.subject())

@@ -125,7 +125,11 @@ abstract class FullService {
     }
 
     static void asSuperuser(String statement) throws SQLException {
-        try (Connection superuser = superuser(database("grants"));
+        asSuperuser(database("grants"), statement);
+    }
+
+    static void asSuperuser(String database, String statement) throws SQLException {
+        try (Connection superuser = superuser(database);
                 Statement sql = superuser.createStatement()) {
             sql.execute(statement);
         }
