@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 import org.operaton.bpm.engine.ExternalTaskService;
-import org.operaton.bpm.engine.exception.NotFoundException;
 import org.operaton.bpm.engine.externaltask.LockedExternalTask;
 import org.operaton.bpm.engine.variable.VariableMap;
 import org.slf4j.Logger;
@@ -76,11 +75,22 @@ final class ExternalTaskQueue {
     private void attempt(Consumer<Waiting> work, LockedExternalTask task) {
         try {
             work.accept(new Waiting(task));
-        } catch (NotFoundException e) {
-            LOG.info("The answer for the step {} of {} came too late", topic, task.getBusinessKey());
         } catch (RuntimeException e) {
-            giveBack(task, e);
+            if (waitsNoMore(task)) {
+                LOG.info(
+                        "The answer for the step {} of {} came too late: {}",
+                        topic,
+                        task.getBusinessKey(),
+                        e.toString());
+            } else {
+                giveBack(task, e);
+            }
         }
+    }
+
+    /** A timer or the applicant was faster. Then the answer has no place to go to, and nothing has failed. */
+    private boolean waitsNoMore(LockedExternalTask task) {
+        return tasks.createExternalTaskQuery().externalTaskId(task.getId()).count() == 0;
     }
 
     /** One application that breaks the worker must not stop the others. After the last attempt it waits for a new start. */

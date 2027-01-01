@@ -12,12 +12,16 @@ import lab.registers.Mode;
 import lab.registers.Subject;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.operaton.bpm.engine.RuntimeService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import tools.jackson.databind.JsonNode;
 
+@ExtendWith(OutputCaptureExtension.class)
 class WithdrawalIT extends FullService {
     @Autowired
     RuntimeService engine;
@@ -108,6 +112,25 @@ class WithdrawalIT extends FullService {
         assertThat(last.path("text").asString()).isEqualTo("Заяву відкликано.");
         assertThat(Instant.parse(last.path("at").asString())).isCloseTo(clock.instant(), within(1, MINUTES));
         refused(client.post(filed.path() + "/reviews", specialist, Samples.APPROVE), 409, "WRONG_STATUS");
+    }
+
+    @Test
+    @DisplayName("AC-17.1 The answer of a register that comes in the same moment changes nothing and alarms nobody")
+    void answerComesTooLate(CapturedOutput output) throws SQLException {
+        Filed filed;
+        try (Barrier whileTheAnswerIsWrittenDown = Barrier.at("registry_findings")) {
+            filed = file(Samples.association().inState(3, "припинено"), Samples.application(today()));
+            whileTheAnswerIsWrittenDown.awaitWaiting(1);
+            accepted(withdraw(filed));
+        }
+
+        Filed next = inReview();
+        assertThat(texts(caseFile(filed).path("history"), "text")).last().isEqualTo("Заяву відкликано.");
+        assertThat(caseFile(filed).path("findings").isEmpty()).isTrue();
+        assertThat(output)
+                .contains(filed.number() + " came too late")
+                .doesNotContain("attempts left")
+                .doesNotContain(next.number() + " came too late");
     }
 
     private Client.Answer withdraw(Filed filed) {

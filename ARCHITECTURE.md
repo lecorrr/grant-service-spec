@@ -55,6 +55,8 @@ queue `letters.dead`, and the next one gets its turn.
 **Two in the same moment.** An application waits for whoever has it first. When a person meets a timer of the engine, the
 engine lets one of them pass and turns the other one back. The service then tries the person's action again, up to three
 times. What it finds there is what the first has left: either the action still fits, or the answer is `WRONG_STATUS`.
+The worker with the answer of a register does not try again. When the application has been withdrawn meanwhile, nobody
+waits for the answer: it is thrown away, and the log has one line about it.
 
 `make drill` breaks the running stand: the service is killed in the middle of a question to a silent register, the
 database stops, and at last the mail server, the letters service and the broker, while letters are on their way.
