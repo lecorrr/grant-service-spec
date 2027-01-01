@@ -11,7 +11,7 @@ package lab.grants.cases;
 public interface ApplicationProcess {
     void submitted(NewApplication application);
 
-    void corrected(Application application, Submission submission);
+    void corrected(Application application);
 
     void explained(Application application);
 

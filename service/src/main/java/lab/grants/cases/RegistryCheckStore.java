@@ -3,7 +3,6 @@ package lab.grants.cases;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -11,7 +10,6 @@ import lab.grants.cases.RegistryReply.Found;
 import lab.grants.cases.RegistryReply.Head;
 import lab.grants.cases.RegistryReply.NotFound;
 import lab.grants.cases.RegistryReply.Unavailable;
-import lab.grants.rules.Money;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -92,22 +90,6 @@ class RegistryCheckStore {
         }
     }
 
-    void addCalculation(UUID checkId, Calculation calculation) {
-        db.sql("""
-                        insert into calculations (check_id, floors, floors_source, edition, price_kopecks,
-                            share_percent, cap_kopecks, amount_kopecks)
-                        values (:check, :floors, :source, :edition, :price, :share, :cap, :amount)""")
-                .param("check", checkId)
-                .param("floors", calculation.floors().number())
-                .param("source", calculation.floors().source().name())
-                .param("edition", calculation.edition())
-                .param("price", calculation.price().kopecks())
-                .param("share", calculation.sharePercent())
-                .param("cap", calculation.cap().kopecks())
-                .param("amount", calculation.amount().kopecks())
-                .update();
-    }
-
     Optional<RegistryAnswer> lastAnswer(UUID applicationId) {
         return db.sql("""
                         select id, finished_at, outcome, name, state, state_text, legal_form_code, legal_form_name
@@ -117,11 +99,7 @@ class RegistryCheckStore {
                 .query((row, index) -> new Answered(
                         row.getObject("id", UUID.class), Rows.instant(row, "finished_at"), withoutHeads(row)))
                 .optional()
-                .map(answered -> new RegistryAnswer(
-                        answered.at(),
-                        withHeads(answered),
-                        findings(answered.checkId()),
-                        calculation(answered.checkId()).orElse(null)));
+                .map(answered -> new RegistryAnswer(answered.at(), withHeads(answered), findings(answered.checkId())));
     }
 
     private void finishEmpty(UUID checkId, Instant at, String outcome) {
@@ -193,21 +171,5 @@ class RegistryCheckStore {
                 .stream()
                 .sorted()
                 .toList();
-    }
-
-    private Optional<Calculation> calculation(UUID checkId) {
-        return db.sql("""
-                        select floors, floors_source, edition, price_kopecks, share_percent, cap_kopecks, amount_kopecks
-                        from calculations where check_id = :id""")
-                .param("id", checkId)
-                .query((row, index) -> new Calculation(
-                        new Calculation.Floors(
-                                row.getInt("floors"), Calculation.Source.valueOf(row.getString("floors_source"))),
-                        row.getObject("edition", LocalDate.class),
-                        new Money(row.getLong("price_kopecks")),
-                        row.getInt("share_percent"),
-                        new Money(row.getLong("cap_kopecks")),
-                        new Money(row.getLong("amount_kopecks"))))
-                .optional();
     }
 }

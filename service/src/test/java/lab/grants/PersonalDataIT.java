@@ -73,22 +73,28 @@ class PersonalDataIT extends FullService {
                 .containsExactlyInAnyOrder(
                         "applicationId",
                         "registeredOn",
-                        "floors",
-                        "generator",
-                        "priceKopecks",
                         "decideBy",
                         "remindAt",
                         "found",
                         "state",
                         "legalFormCode",
                         "headMatches",
+                        "building",
                         "buildingOutcome",
                         "registerFloors",
+                        "floors",
+                        "generator",
+                        "priceKopecks",
                         "reviewOutcome",
                         "applicantHeard",
                         "decisionConfirmed",
                         "correctionEndsAt",
-                        "explanationEndsAt");
+                        "explanationEndsAt",
+                        // How the engine counts the turns of a loop.
+                        "nrOfInstances",
+                        "nrOfCompletedInstances",
+                        "nrOfActiveInstances",
+                        "loopCounter");
     }
 
     /** Through every step that a case can go. */

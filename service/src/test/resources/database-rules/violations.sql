@@ -110,9 +110,9 @@ insert into registry_findings (check_id, code) values ('00000000-0000-7000-8000-
 -- registry_findings_known_code
 insert into registry_findings (check_id, code) values ('00000000-0000-7000-8000-00000000000a', 'BAD_NAME')
 
--- building_checks_of_a_version
-insert into building_checks (id, application_id, version, asked_at) values ('00000000-0000-4000-8000-00000000000f',
-    '00000000-0000-7000-8000-000000000001', 2, '2099-03-02 10:01+02')
+-- building_checks_about_a_building
+insert into building_checks (id, application_id, version, building, asked_at)
+values ('00000000-0000-4000-8000-00000000000f', '00000000-0000-7000-8000-000000000001', 1, 2, '2099-03-02 10:01+02')
 
 -- building_checks_known_outcome
 update building_checks set finished_at = asked_at, outcome = 'LOST' where asked_at > '2099-01-01'
@@ -137,30 +137,43 @@ where asked_at > '2099-01-01'
 update building_checks set finished_at = asked_at, outcome = 'FOUND', status = 'ACTIVE', address = 'м. Київ', floors = 0
 where asked_at > '2099-01-01'
 
--- calculations_one_per_check
-insert into calculations
-    (check_id, floors, floors_source, edition, price_kopecks, share_percent, cap_kopecks, amount_kopecks)
-values ('00000000-0000-7000-8000-00000000000a', 9, 'REGISTER', '2026-01-01', 100, 70, 100, 100)
+-- building_findings_once_per_building
+insert into building_findings (application_id, version, building, code)
+values ('00000000-0000-7000-8000-000000000001', 1, 1, 'OTHER_FLOORS')
 
--- calculations_of_a_check
-insert into calculations
-    (check_id, floors, floors_source, edition, price_kopecks, share_percent, cap_kopecks, amount_kopecks)
-values ('00000000-0000-7000-8000-00000000000d', 9, 'REGISTER', '2026-01-01', 100, 70, 100, 100)
+-- building_findings_about_a_building
+insert into building_findings (application_id, version, building, code)
+values ('00000000-0000-7000-8000-000000000001', 1, 2, 'OTHER_FLOORS')
+
+-- building_findings_known_code
+insert into building_findings (application_id, version, building, code)
+values ('00000000-0000-7000-8000-000000000001', 1, 1, 'OTHER_HEAD')
+
+-- calculations_one_per_building
+insert into calculations (application_id, version, building, floors, floors_source, edition, price_kopecks,
+    share_percent, cap_kopecks, amount_kopecks)
+values ('00000000-0000-7000-8000-000000000001', 1, 1, 9, 'REGISTER', '2026-01-01', 100, 70, 100, 100)
+
+-- calculations_about_a_building
+insert into calculations (application_id, version, building, floors, floors_source, edition, price_kopecks,
+    share_percent, cap_kopecks, amount_kopecks)
+values ('00000000-0000-7000-8000-000000000001', 1, 2, 9, 'REGISTER', '2026-01-01', 100, 70, 100, 100)
 
 -- calculations_known_floors_source
-update calculations set floors_source = 'NEIGHBOURS' where check_id = '00000000-0000-7000-8000-00000000000a'
+update calculations set floors_source = 'NEIGHBOURS' where application_id = '00000000-0000-7000-8000-000000000001'
 
 -- calculations_of_a_building
-update calculations set floors = 0 where check_id = '00000000-0000-7000-8000-00000000000a'
+update calculations set floors = 0 where application_id = '00000000-0000-7000-8000-000000000001'
 
 -- calculations_share_of_a_whole
-update calculations set share_percent = 101 where check_id = '00000000-0000-7000-8000-00000000000a'
+update calculations set share_percent = 101 where application_id = '00000000-0000-7000-8000-000000000001'
 
 -- calculations_never_above_cap_or_price
-update calculations set amount_kopecks = price_kopecks + 100 where check_id = '00000000-0000-7000-8000-00000000000a'
+update calculations set amount_kopecks = price_kopecks + 100
+where application_id = '00000000-0000-7000-8000-000000000001'
 
 -- calculations_in_whole_hryvnias
-update calculations set amount_kopecks = 12950050 where check_id = '00000000-0000-7000-8000-00000000000a'
+update calculations set amount_kopecks = 12950050 where application_id = '00000000-0000-7000-8000-000000000001'
 
 -- reviews_of_an_application
 insert into reviews (application_id, reviewed_at, reviewer, reviewer_name, outcome)

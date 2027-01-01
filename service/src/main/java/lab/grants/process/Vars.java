@@ -5,12 +5,10 @@ import java.time.LocalDate;
 import java.util.Date;
 import java.util.UUID;
 import lab.grants.cases.Application;
-import lab.grants.cases.BuildingOutcome;
+import lab.grants.cases.CaseSteps;
 import lab.grants.cases.LaterTerms;
-import lab.grants.cases.Submission;
 import lab.grants.rules.Deadlines;
 import lab.grants.rules.Kyiv;
-import org.jspecify.annotations.Nullable;
 import org.operaton.bpm.engine.delegate.VariableScope;
 import org.operaton.bpm.engine.variable.VariableMap;
 import org.operaton.bpm.engine.variable.Variables;
@@ -22,7 +20,6 @@ import org.operaton.bpm.engine.variable.Variables;
 final class Vars {
     static final String APPLICATION_ID = "applicationId";
     static final String REGISTERED_ON = "registeredOn";
-    static final String GENERATOR = "generator";
     static final String REVIEW_OUTCOME = "reviewOutcome";
     static final String APPLICANT_HEARD = "applicantHeard";
     static final String DECISION_CONFIRMED = "decisionConfirmed";
@@ -32,39 +29,41 @@ final class Vars {
     static final String STATE = "state";
     static final String LEGAL_FORM_CODE = "legalFormCode";
     static final String HEAD_MATCHES = "headMatches";
+
+    /** These belong to one turn of the loop over the buildings. */
+    static final String BUILDING = "building";
+
     static final String BUILDING_OUTCOME = "buildingOutcome";
     static final String REGISTER_FLOORS = "registerFloors";
+    static final String GENERATOR = "generator";
+    static final String PRICE_KOPECKS = "priceKopecks";
 
     static final String NEW_APPLICATION = "newApplication";
     static final String CONFIRMED_BY_LOGIN = "confirmedByLogin";
     static final String CONFIRMED_BY_NAME = "confirmedByName";
 
     private static final String FLOORS = "floors";
-    private static final String PRICE_KOPECKS = "priceKopecks";
     private static final String DECIDE_BY = "decideBy";
     private static final String REMIND_AT = "remindAt";
 
     private Vars() {}
 
-    /** What the decision tables need, and the days for the timers. About a corrected building nothing is known yet. */
-    static VariableMap of(Application application, Submission submission, Deadlines deadlines) {
-        Submission.Building building = submission.buildings().getFirst();
-        BuildingOutcome outcome = building.identifier() == null ? BuildingOutcome.NOT_ASKED : BuildingOutcome.SILENT;
-        VariableMap variables = decision(application.decideBy(), deadlines)
+    /** What the process goes by, and the days for its timers. */
+    static VariableMap of(Application application, Deadlines deadlines) {
+        return decision(application.decideBy(), deadlines)
                 .putValue(APPLICATION_ID, application.id().toString())
-                .putValue(REGISTERED_ON, application.registeredOn().toString())
-                .putValue(FLOORS, building.floors())
-                .putValue(GENERATOR, building.hasGenerator())
-                .putValue(PRICE_KOPECKS, building.price().kopecks());
-        variables.putAll(buildingAnswer(outcome, null));
-        return variables;
+                .putValue(REGISTERED_ON, application.registeredOn().toString());
     }
 
-    /** The floors are those that the money may be counted by. */
-    static VariableMap buildingAnswer(BuildingOutcome outcome, @Nullable Integer registerFloors) {
+    /** What the decision tables have to know about a building. */
+    static VariableMap of(int place, CaseSteps.Asked asked) {
         return Variables.createVariables()
-                .putValue(BUILDING_OUTCOME, outcome.name())
-                .putValue(REGISTER_FLOORS, registerFloors);
+                .putValue(BUILDING, place)
+                .putValue(BUILDING_OUTCOME, asked.outcome().name())
+                .putValue(REGISTER_FLOORS, asked.registerFloors())
+                .putValue(FLOORS, asked.building().floors())
+                .putValue(GENERATOR, asked.building().hasGenerator())
+                .putValue(PRICE_KOPECKS, asked.building().price().kopecks());
     }
 
     static VariableMap decision(LocalDate decideBy, Deadlines deadlines) {

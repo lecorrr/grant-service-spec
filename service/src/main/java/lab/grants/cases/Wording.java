@@ -51,6 +51,11 @@ public final class Wording {
             case NOT_ACTIVE -> "Об'єднання не діє: стан у ЄДР не «зареєстровано».";
             case OTHER_LEGAL_FORM -> "За правовою формою в ЄДР це не ОСББ.";
             case OTHER_HEAD -> "Керівник у заяві та в ЄДР різний.";
+        };
+    }
+
+    public static String finding(BuildingFinding finding) {
+        return switch (finding) {
             case FLOORS_NOT_CONFIRMED -> "Поверхи не підтверджено реєстром будівель.";
             case OTHER_FLOORS -> "Поверхів у реєстрі будівель інша кількість.";
             case BUILDING_NOT_FOUND -> "Такого ідентифікатора в реєстрі будівель немає.";
@@ -175,23 +180,28 @@ public final class Wording {
         }
 
         static String answered(List<Finding> findings) {
-            return answered("ЄДР", findings);
+            return answered("ЄДР", findings.stream().map(Wording::finding));
         }
 
-        static String askedAboutBuilding(BuildingOutcome outcome, List<Finding> findings) {
-            return switch (outcome) {
-                case NOT_ASKED -> "Ідентифікатора будинку в заяві немає. " + all(findings);
-                case SILENT -> "Реєстр будівель не відповідав добу. " + all(findings);
-                case NOT_FOUND, CANCELLED, FOUND -> answered("Реєстр будівель", findings);
+        /** @param address is there if the application has more than one building */
+        static String askedAboutBuilding(
+                @Nullable String address, BuildingOutcome outcome, List<BuildingFinding> findings) {
+            Stream<String> remarks = findings.stream().map(Wording::finding);
+            String text = switch (outcome) {
+                case NOT_ASKED -> "Ідентифікатора будинку в заяві немає. " + all(remarks);
+                case SILENT -> "Реєстр будівель не відповідав добу. " + all(remarks);
+                case NOT_FOUND, CANCELLED, FOUND -> answered("Реєстр будівель", remarks);
             };
+            return address == null ? text : address + ". " + text;
         }
 
-        private static String answered(String register, List<Finding> findings) {
-            return register + " відповів" + (findings.isEmpty() ? ", зауважень немає." : ". " + all(findings));
+        private static String answered(String register, Stream<String> remarks) {
+            String all = all(remarks);
+            return register + " відповів" + (all.isEmpty() ? ", зауважень немає." : ". " + all);
         }
 
-        private static String all(List<Finding> findings) {
-            return findings.stream().map(Wording::finding).collect(Collectors.joining(" "));
+        private static String all(Stream<String> remarks) {
+            return remarks.collect(Collectors.joining(" "));
         }
 
         static String reviewed(Review review) {

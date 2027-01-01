@@ -46,6 +46,10 @@ final class ExternalTaskQueue {
             return UUID.fromString((String) task.getVariables().get(Vars.APPLICATION_ID));
         }
 
+        void goOn() {
+            tasks.complete(task.getId(), worker);
+        }
+
         void goOn(VariableMap answer) {
             tasks.complete(task.getId(), worker, answer);
         }

@@ -2,7 +2,6 @@ package lab.grants.process;
 
 import lab.grants.cases.BuildingChecks;
 import lab.grants.cases.BuildingChecks.Check;
-import lab.grants.cases.BuildingOutcome;
 import lab.grants.cases.BuildingRegistry;
 import lab.grants.cases.BuildingReply;
 import org.operaton.bpm.engine.ExternalTaskService;
@@ -10,7 +9,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** Asks the buildings register about the applications that wait for it. */
+/** Asks the buildings register about the applications that wait for it, one building after the other. */
 @Component
 class BuildingWorker {
     private static final String BUILDINGS_UNAVAILABLE = "BUILDINGS_UNAVAILABLE";
@@ -38,25 +37,13 @@ class BuildingWorker {
 
     private void check(ExternalTaskQueue.Waiting application) {
         Check check = checks.begin(application.applicationId());
-        BuildingReply reply = registry.ask(check.buildingIdentifier(), check.id());
+        BuildingReply reply = registry.ask(check.building().identifier(), check.id());
         transaction.executeWithoutResult(status -> {
             checks.finish(check, reply);
-            goOn(application, reply);
+            switch (reply) {
+                case BuildingReply.Answer answer -> application.goOn();
+                case BuildingReply.Unavailable unavailable -> application.goOnWithError(BUILDINGS_UNAVAILABLE);
+            }
         });
-    }
-
-    private static void goOn(ExternalTaskQueue.Waiting application, BuildingReply reply) {
-        switch (reply) {
-            case BuildingReply.Found found ->
-                application.goOn(
-                        switch (found.status()) {
-                            case ACTIVE -> Vars.buildingAnswer(BuildingOutcome.FOUND, found.floors());
-                            // The number described a building that is another one now.
-                            case CANCELLED -> Vars.buildingAnswer(BuildingOutcome.CANCELLED, null);
-                        });
-            case BuildingReply.NotFound notFound ->
-                application.goOn(Vars.buildingAnswer(BuildingOutcome.NOT_FOUND, null));
-            case BuildingReply.Unavailable unavailable -> application.goOnWithError(BUILDINGS_UNAVAILABLE);
-        }
     }
 }

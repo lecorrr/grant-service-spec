@@ -6,6 +6,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Stream;
 import lab.grants.api.model.ApplicationCard;
 import lab.grants.api.model.ApplicationData;
 import lab.grants.api.model.ApplicationStatus;
@@ -37,6 +38,7 @@ import lab.grants.cases.AgencyDesk;
 import lab.grants.cases.ApplicantDesk;
 import lab.grants.cases.Application;
 import lab.grants.cases.BuildingReply;
+import lab.grants.cases.BuildingReport;
 import lab.grants.cases.RegistryReply;
 import lab.grants.cases.Submission;
 import lab.grants.cases.Wording;
@@ -141,8 +143,8 @@ final class Contract {
                 application.registeredOn(),
                 application.decideBy(),
                 data(file.submission()),
-                file.sameBuilding(),
-                List.of(),
+                file.buildings().getFirst().sameBuilding(),
+                findings(file),
                 file.reviews().stream().map(Contract::review).toList(),
                 file.messages().stream().map(Contract::sentMessage).toList(),
                 file.history().stream()
@@ -153,15 +155,13 @@ final class Contract {
         result.setInviteBy(file.noticeDays().inviteBy());
         if (file.registry() != null) {
             result.setRegistry(registry(file.registry()));
-            result.setFindings(file.registry().findings().stream()
-                    .map(finding -> new Finding(Finding.CodeEnum.valueOf(finding.name()), Wording.finding(finding)))
-                    .toList());
-            if (file.registry().calculation() != null) {
-                result.setCalculation(calculation(file.registry().calculation()));
-            }
         }
-        if (file.building() != null) {
-            result.setBuilding(building(file.building()));
+        BuildingReport report = file.buildings().getFirst();
+        if (report.answer() != null) {
+            result.setBuilding(building(report.answer()));
+        }
+        if (report.calculation() != null) {
+            result.setCalculation(calculation(report.calculation()));
         }
         if (file.explanation() != null) {
             result.setExplanation(new Explanation(file.explanation()));
@@ -170,6 +170,18 @@ final class Contract {
             result.setDecision(decision(file.decision()));
         }
         return result;
+    }
+
+    /** Those about the association come first. */
+    private static List<Finding> findings(AgencyDesk.CaseFile file) {
+        Stream<Finding> association = file.registry() == null
+                ? Stream.of()
+                : file.registry().findings().stream()
+                        .map(finding ->
+                                new Finding(Finding.CodeEnum.valueOf(finding.name()), Wording.finding(finding)));
+        Stream<Finding> building = file.buildings().getFirst().findings().stream()
+                .map(finding -> new Finding(Finding.CodeEnum.valueOf(finding.name()), Wording.finding(finding)));
+        return Stream.concat(association, building).toList();
     }
 
     private static SentMessage sentMessage(lab.grants.cases.Message message) {

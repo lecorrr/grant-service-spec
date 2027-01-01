@@ -8,6 +8,7 @@ import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
+import lab.grants.cases.BuildingFinding;
 import lab.grants.cases.BuildingReply;
 import lab.grants.cases.Calculation;
 import lab.grants.cases.Finding;
@@ -39,6 +40,7 @@ class DatabaseRulesIT extends FullService implements DatabaseRules {
                 Arguments.of("applications_known_status", ApplicationStatus.values()),
                 Arguments.of("equipment_items_known_kind", Submission.EquipmentKind.values()),
                 Arguments.of("registry_findings_known_code", Finding.values()),
+                Arguments.of("building_findings_known_code", BuildingFinding.values()),
                 Arguments.of("building_checks_known_status", BuildingReply.Status.values()),
                 Arguments.of("calculations_known_floors_source", Calculation.Source.values()),
                 Arguments.of("reviews_known_outcome", Review.Outcome.values()),

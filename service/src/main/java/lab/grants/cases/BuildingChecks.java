@@ -12,8 +12,11 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class BuildingChecks {
+    /** A building that the register has not said anything about yet, and its place in the application. */
+    public record Unanswered(int position, String identifier) {}
+
     /** What to ask about. The identifier of the check goes with the message. */
-    public record Check(UUID id, UUID applicationId, int version, String buildingIdentifier) {}
+    public record Check(UUID id, UUID applicationId, int version, Unanswered building) {}
 
     private final ApplicationStore applications;
     private final BuildingCheckStore checks;
@@ -30,15 +33,10 @@ public class BuildingChecks {
     @Transactional
     public Check begin(UUID applicationId) {
         int version = applications.currentVersion(applicationId);
-        String identifier = applications
-                .submission(applicationId, version)
-                .buildings()
-                .getFirst()
-                .identifier();
-        if (identifier == null) {
-            throw new IllegalStateException("Nothing to ask about: application " + applicationId);
-        }
-        Check check = new Check(UUID.randomUUID(), applicationId, version, identifier);
+        Unanswered next = checks.unanswered(applicationId, version).stream()
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("Nothing to ask about: application " + applicationId));
+        Check check = new Check(UUID.randomUUID(), applicationId, version, next);
         checks.begin(check, clock.instant());
         return check;
     }

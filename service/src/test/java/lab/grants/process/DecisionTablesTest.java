@@ -72,7 +72,10 @@ class DecisionTablesTest {
     })
     void aBuildingHasAtMostOneFinding(
             BuildingOutcome outcome, Integer registerFloors, String finding, String criterion) {
-        VariableMap variables = Vars.buildingAnswer(outcome, registerFloors).putValue("floors", 9);
+        VariableMap variables = Variables.createVariables()
+                .putValue(Vars.BUILDING_OUTCOME, outcome.name())
+                .putValue(Vars.REGISTER_FLOORS, registerFloors)
+                .putValue("floors", 9);
 
         assertThat(ENGINE.evaluateDecision(BUILDING_FINDINGS, variables).<String>collectEntries("finding"))
                 .isEqualTo(finding == null ? List.of() : List.of(finding));
@@ -110,7 +113,7 @@ class DecisionTablesTest {
                                             .putValue(Vars.GENERATOR, generator)
                                             .putValue("floors", registerKnows ? 101 - floors : floors)
                                             .putValue(Vars.REGISTER_FLOORS, registerKnows ? floors : null)
-                                            .putValue("priceKopecks", kopecks))
+                                            .putValue(Vars.PRICE_KOPECKS, kopecks))
                             .getSingleResult();
 
                     assertThat(answer.getEntryMap())

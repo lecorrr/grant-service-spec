@@ -11,6 +11,8 @@ import lab.grants.cases.ReviewStore.Suspension;
 import lab.grants.rules.ApplicationStatus;
 import lab.grants.rules.Deadlines;
 import lab.grants.rules.Kyiv;
+import lab.grants.rules.Money;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,10 +23,22 @@ import org.springframework.transaction.annotation.Transactional;
 public class CaseSteps {
     public record Invitation(LocalDate explainBy, LocalDate decideBy) {}
 
+    /**
+     * A building, and how asking the register about it ended.
+     *
+     * @param registerFloors those that the money may be counted by
+     */
+    public record Asked(
+            Submission.Building building,
+            BuildingOutcome outcome,
+            @Nullable Integer registerFloors) {}
+
     private final ApplicationStore applications;
     private final NumberStore numbers;
     private final ReviewStore reviews;
     private final RegistryCheckStore checks;
+    private final BuildingCheckStore buildingChecks;
+    private final WeighingStore weighings;
     private final DecisionStore decisions;
     private final Terms terms;
     private final CaseLog log;
@@ -35,6 +49,8 @@ public class CaseSteps {
             NumberStore numbers,
             ReviewStore reviews,
             RegistryCheckStore checks,
+            BuildingCheckStore buildingChecks,
+            WeighingStore weighings,
             DecisionStore decisions,
             Terms terms,
             CaseLog log,
@@ -43,6 +59,8 @@ public class CaseSteps {
         this.numbers = numbers;
         this.reviews = reviews;
         this.checks = checks;
+        this.buildingChecks = buildingChecks;
+        this.weighings = weighings;
         this.decisions = decisions;
         this.terms = terms;
         this.log = log;
@@ -54,9 +72,41 @@ public class CaseSteps {
         return applications.lock(applicationId).orElseThrow();
     }
 
-    /** What the applicant has sent last. */
-    public Submission submission(UUID applicationId) {
-        return applications.submission(applicationId, applications.currentVersion(applicationId));
+    public int countBuildings(UUID applicationId) {
+        return submission(applicationId).buildings().size();
+    }
+
+    /** How many buildings of the application the register has said nothing about. */
+    public int countUnansweredBuildings(UUID applicationId) {
+        return buildingChecks
+                .unanswered(applicationId, applications.currentVersion(applicationId))
+                .size();
+    }
+
+    /**
+     * What is known about a building when its turn comes.
+     *
+     * @param place of the building in the application, from one on
+     */
+    public Asked building(UUID applicationId, int place) {
+        int version = applications.currentVersion(applicationId);
+        Submission.Building building =
+                applications.submission(applicationId, version).buildings().get(place - 1);
+        BuildingAnswer answer = buildingChecks.answers(applicationId, version).get(place);
+        if (answer == null) {
+            BuildingOutcome outcome =
+                    building.identifier() == null ? BuildingOutcome.NOT_ASKED : BuildingOutcome.SILENT;
+            return new Asked(building, outcome, null);
+        }
+        return switch (answer.reply()) {
+            case BuildingReply.NotFound notFound -> new Asked(building, BuildingOutcome.NOT_FOUND, null);
+            case BuildingReply.Found found ->
+                switch (found.status()) {
+                    case ACTIVE -> new Asked(building, BuildingOutcome.FOUND, found.floors());
+                    // The number described a building that is another one now.
+                    case CANCELLED -> new Asked(building, BuildingOutcome.CANCELLED, null);
+                };
+        };
     }
 
     public Application register(NewApplication submitted) {
@@ -76,13 +126,20 @@ public class CaseSteps {
         log.add(applicationId, clock.instant(), Wording.SYSTEM, Wording.History.answered(findings));
     }
 
-    public void rememberBuildingFindings(UUID applicationId, BuildingOutcome outcome, List<Finding> findings) {
-        checks.addFindings(checks.latest(applicationId), findings);
-        log.add(applicationId, clock.instant(), Wording.SYSTEM, Wording.History.askedAboutBuilding(outcome, findings));
+    public void rememberBuildingFindings(
+            UUID applicationId, int place, BuildingOutcome outcome, List<BuildingFinding> findings) {
+        weighings.addFindings(applicationId, applications.currentVersion(applicationId), place, findings);
+        List<Submission.Building> buildings = submission(applicationId).buildings();
+        String address = buildings.size() == 1 ? null : buildings.get(place - 1).address();
+        log.add(
+                applicationId,
+                clock.instant(),
+                Wording.SYSTEM,
+                Wording.History.askedAboutBuilding(address, outcome, findings));
     }
 
-    public void rememberCalculation(UUID applicationId, Calculation calculation) {
-        checks.addCalculation(checks.latest(applicationId), calculation);
+    public void rememberCalculation(UUID applicationId, int place, Calculation calculation) {
+        weighings.addCalculation(applicationId, applications.currentVersion(applicationId), place, calculation);
     }
 
     public void reachSpecialist(UUID applicationId) {
@@ -175,9 +232,7 @@ public class CaseSteps {
         Decision decision = switch (review.review()) {
             case Review.Approve approve ->
                 new Decision.Approved(
-                        numbers.next(NumberStore.Kind.DECISION, today.getYear()),
-                        today,
-                        calculationOf(applicationId).amount());
+                        numbers.next(NumberStore.Kind.DECISION, today.getYear()), today, amountOf(applicationId));
             case Review.Refuse refuse ->
                 new Decision.Refused(numbers.next(NumberStore.Kind.DECISION, today.getYear()), today, refuse.ground());
             case Review.Suspend suspend ->
@@ -209,9 +264,15 @@ public class CaseSteps {
         log.add(applicationId, now, Wording.SYSTEM, Wording.History.reminded(application.decideBy()));
     }
 
-    private Calculation calculationOf(UUID applicationId) {
-        return checks.lastAnswer(applicationId)
-                .flatMap(answer -> Optional.ofNullable(answer.calculation()))
+    private Money amountOf(UUID applicationId) {
+        return weighings.calculations(applicationId, applications.currentVersion(applicationId)).values().stream()
+                .map(Calculation::amount)
+                .reduce(Money::plus)
                 .orElseThrow();
+    }
+
+    /** What the applicant has sent last. */
+    private Submission submission(UUID applicationId) {
+        return applications.submission(applicationId, applications.currentVersion(applicationId));
     }
 }

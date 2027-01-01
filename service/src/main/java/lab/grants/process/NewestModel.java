@@ -72,7 +72,7 @@ class NewestModel implements ApplicationRunner {
     private void move(ProcessInstance instance, String newest) {
         String id = instance.getProcessInstanceId();
         UUID applicationId = UUID.fromString((String) runtime.getVariable(id, Vars.APPLICATION_ID));
-        VariableMap variables = Vars.of(steps.lock(applicationId), steps.submission(applicationId), terms.deadlines());
+        VariableMap variables = Vars.of(steps.lock(applicationId), terms.deadlines());
         MigrationPlan plan = runtime.createMigrationPlan(instance.getProcessDefinitionId(), newest)
                 .mapEqualActivities()
                 .build();

@@ -2,7 +2,9 @@ package lab.grants.cases;
 
 import java.time.Instant;
 import java.time.InstantSource;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import lab.grants.cases.Review.DefectCode;
@@ -18,14 +20,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Retryable(includes = ConcurrencyFailureException.class, delay = 50)
 public class AgencyDesk {
-    /** Everything about an application on one page. */
+    /** Everything about an application on one page. The buildings are in the order of the submission. */
     public record CaseFile(
             Application application,
             NoticeDays noticeDays,
             Submission submission,
             @Nullable RegistryAnswer registry,
-            @Nullable BuildingAnswer building,
-            List<String> sameBuilding,
+            List<BuildingReport> buildings,
             List<Review.Entry> reviews,
             @Nullable String explanation,
             @Nullable Decision decision,
@@ -38,6 +39,7 @@ public class AgencyDesk {
     private final ApplicationStore applications;
     private final RegistryCheckStore checks;
     private final BuildingCheckStore buildingChecks;
+    private final WeighingStore weighings;
     private final ReviewStore reviews;
     private final DecisionStore decisions;
     private final Terms terms;
@@ -49,6 +51,7 @@ public class AgencyDesk {
             ApplicationStore applications,
             RegistryCheckStore checks,
             BuildingCheckStore buildingChecks,
+            WeighingStore weighings,
             ReviewStore reviews,
             DecisionStore decisions,
             Terms terms,
@@ -58,6 +61,7 @@ public class AgencyDesk {
         this.applications = applications;
         this.checks = checks;
         this.buildingChecks = buildingChecks;
+        this.weighings = weighings;
         this.reviews = reviews;
         this.decisions = decisions;
         this.terms = terms;
@@ -81,19 +85,35 @@ public class AgencyDesk {
         Application application = applications.find(id).orElseThrow(CaseException.NotFound::new);
         int version = applications.currentVersion(id);
         Submission submission = applications.submission(id, version);
-        String building = submission.buildings().getFirst().identifier();
         return new CaseFile(
                 application,
                 NoticeDays.of(application, applications.receivedOn(id), terms.deadlines()),
                 submission,
                 checks.lastAnswer(id).orElse(null),
-                buildingChecks.answer(id, version).orElse(null),
-                building == null ? List.of() : applications.othersFor(building, id),
+                reports(id, version, submission.buildings()),
                 reviews.all(id),
                 reviews.latestHearing(id).map(Hearing::explanation).orElse(null),
                 decisions.find(id).orElse(null),
                 log.messages(id),
                 log.history(id));
+    }
+
+    /** In the order of the buildings. */
+    private List<BuildingReport> reports(UUID id, int version, List<Submission.Building> buildings) {
+        Map<Integer, BuildingAnswer> answers = buildingChecks.answers(id, version);
+        Map<Integer, List<BuildingFinding>> findings = weighings.findings(id, version);
+        Map<Integer, Calculation> calculations = weighings.calculations(id, version);
+        List<BuildingReport> reports = new ArrayList<>();
+        for (Submission.Building building : buildings) {
+            int place = reports.size() + 1;
+            String identifier = building.identifier();
+            reports.add(new BuildingReport(
+                    answers.get(place),
+                    identifier == null ? List.of() : applications.othersFor(identifier, id),
+                    findings.getOrDefault(place, List.of()),
+                    calculations.get(place)));
+        }
+        return reports;
     }
 
     @Transactional

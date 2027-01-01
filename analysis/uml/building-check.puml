@@ -8,12 +8,11 @@ participant "Шлюз безпеки\nагенції" as gateway
 participant "Реєстр\nбудівель" as registry
 
 process -> process : ЄДР уже відповів
-alt у заяві немає ідентифікатора будинку
-  process -> process : рахувати за заявою\n<size:10>поверхи не підтверджено
-else є
-  loop кожні 15 хвилин, але не довше доби
+opt є будинок з ідентифікатором
+  loop поки реєстр відповів не про всі, але не довше доби
     process -> service : завдання «запитати реєстр»
-    service -> db : номер запиту, час
+    service -> db : про який будинок питали\nбез успіху найменше разів?
+    service -> db : номер запиту, будинок, час
     note right of db : записано до запиту: якщо сервіс\nзупиниться, слід лишиться
     service -> gateway : GET /restapi?identifier=…\n<size:10>Uxp-Client, Uxp-Service, Uxp-QueryID
     gateway -> registry : підписане повідомлення
@@ -21,14 +20,19 @@ else є
       registry --> gateway : знайдено чи ні, стан, адреса, поверхи
       gateway --> service : 200
       service -> db : відповідь і час
-      service --> process : поверхи з реєстру або їх відсутність
+      service --> process : взятися за наступний будинок
     else помилка, тиша, інший будинок
       gateway --> service : 4xx, 5xx, тиша чи щось незрозуміле
       service -> db : чому відповіді немає
-      service --> process : спробувати через 15 хвилин
+      service --> process : продовжити через 15 хвилин
     end
   end
-  process -> process : порівняти із заявою, порахувати суму
+end
+loop для кожного будинку
+  process -> service : що про нього відомо?
+  service -> db : заява й відповідь реєстру
+  service --> process : поверхи із заяви та з реєстру, ціна
+  process -> process : порівняти, порахувати суму\n<size:10>без відповіді поверхи беруть із заяви
 end
 process -> process : віддати спеціалістові
 @enduml

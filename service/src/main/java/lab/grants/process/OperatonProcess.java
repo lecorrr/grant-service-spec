@@ -7,7 +7,6 @@ import lab.grants.cases.LaterTerms;
 import lab.grants.cases.NewApplication;
 import lab.grants.cases.Review;
 import lab.grants.cases.Staff;
-import lab.grants.cases.Submission;
 import lab.grants.cases.Terms;
 import lab.grants.rules.Kyiv;
 import org.operaton.bpm.engine.ManagementService;
@@ -48,9 +47,8 @@ class OperatonProcess implements ApplicationProcess {
     }
 
     @Override
-    public void corrected(Application application, Submission submission) {
-        send(message("application-corrected", application)
-                .setVariables(Vars.of(application, submission, terms.deadlines())));
+    public void corrected(Application application) {
+        send(message("application-corrected", application).setVariables(Vars.of(application, terms.deadlines())));
     }
 
     @Override

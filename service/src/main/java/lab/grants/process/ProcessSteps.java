@@ -3,7 +3,9 @@ package lab.grants.process;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Function;
 import lab.grants.cases.Application;
+import lab.grants.cases.BuildingFinding;
 import lab.grants.cases.BuildingOutcome;
 import lab.grants.cases.Calculation;
 import lab.grants.cases.CaseSteps;
@@ -34,14 +36,29 @@ class ProcessSteps {
             NewApplication submitted = (NewApplication) execution.getVariable(Vars.NEW_APPLICATION);
             Application application = steps.register(submitted);
             execution.setProcessBusinessKey(application.number());
-            execution.setVariables(Vars.of(application, submitted.submission(), terms.deadlines()));
+            execution.setVariables(Vars.of(application, terms.deadlines()));
         };
     }
 
     @Bean
     ExecutionListener rememberFindings(CaseSteps steps) {
         return execution -> {
-            steps.rememberFindings(Vars.applicationId(execution), findings(execution));
+            steps.rememberFindings(Vars.applicationId(execution), findings(execution, Finding::valueOf));
+        };
+    }
+
+    /** What the model asks about the buildings of an application. */
+    @Bean
+    CaseBuildings caseBuildings(CaseSteps steps) {
+        return new CaseBuildings(steps);
+    }
+
+    /** The engine counts the turns of a loop from zero. */
+    @Bean
+    ExecutionListener takeBuilding(CaseSteps steps) {
+        return execution -> {
+            int place = (Integer) execution.getVariable("loopCounter") + 1;
+            execution.setVariablesLocal(Vars.of(place, steps.building(Vars.applicationId(execution), place)));
         };
     }
 
@@ -49,7 +66,11 @@ class ProcessSteps {
     ExecutionListener rememberBuildingFindings(CaseSteps steps) {
         return execution -> {
             BuildingOutcome outcome = BuildingOutcome.valueOf((String) execution.getVariable(Vars.BUILDING_OUTCOME));
-            steps.rememberBuildingFindings(Vars.applicationId(execution), outcome, findings(execution));
+            steps.rememberBuildingFindings(
+                    Vars.applicationId(execution),
+                    place(execution),
+                    outcome,
+                    findings(execution, BuildingFinding::valueOf));
         };
     }
 
@@ -57,9 +78,10 @@ class ProcessSteps {
     ExecutionListener rememberAmount(CaseSteps steps) {
         return execution -> {
             DmnDecisionResultEntries amount = decisionResult(execution).getSingleResult();
-            Money price = new Money((Long) execution.getVariable("priceKopecks"));
+            Money price = new Money((Long) execution.getVariable(Vars.PRICE_KOPECKS));
             steps.rememberCalculation(
                     Vars.applicationId(execution),
+                    place(execution),
                     new Calculation(
                             new Calculation.Floors(
                                     amount.<Integer>getEntry("countedFloors"),
@@ -122,9 +144,13 @@ class ProcessSteps {
         return execution -> steps.remind(Vars.applicationId(execution));
     }
 
-    private static List<Finding> findings(DelegateExecution execution) {
+    private static int place(DelegateExecution execution) {
+        return (Integer) execution.getVariable(Vars.BUILDING);
+    }
+
+    private static <T> List<T> findings(DelegateExecution execution, Function<String, T> named) {
         return decisionResult(execution).stream()
-                .map(rule -> Finding.valueOf(rule.<String>getSingleEntry()))
+                .map(rule -> named.apply(rule.getSingleEntry()))
                 .toList();
     }
 
