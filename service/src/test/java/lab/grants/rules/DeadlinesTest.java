@@ -15,25 +15,23 @@ class DeadlinesTest {
     @Test
     @DisplayName("AC-02.3 the decision is due on the thirtieth calendar day after registration")
     void decision() {
-        assertThat(Deadlines.decision(MARCH_2)).isEqualTo("2026-04-01");
+        assertThat(Deadlines.decision(MARCH_2, 0, false)).isEqualTo("2026-04-01");
     }
 
     @Test
     @DisplayName("AC-09.3 the example of RULE-05: six days of waiting move the decision by six days")
     void pause() {
-        assertThat(Deadlines.afterPause(LocalDate.of(2026, 4, 1), LocalDate.of(2026, 3, 12), LocalDate.of(2026, 3, 18)))
-                .isEqualTo("2026-04-07");
+        assertThat(Deadlines.decision(MARCH_2, 6, false)).isEqualTo("2026-04-07");
     }
 
     @Test
-    void anApplicationCorrectedOnTheSameDayGainsNothing() {
-        assertThat(Deadlines.afterPause(LocalDate.of(2026, 4, 1), MARCH_2, MARCH_2))
-                .isEqualTo("2026-04-01");
+    void aHearingAddsToTheDaysOfAPause() {
+        assertThat(Deadlines.decision(MARCH_2, 0, true)).isEqualTo("2026-04-16");
+        assertThat(Deadlines.decision(MARCH_2, 6, true)).isEqualTo("2026-04-22");
     }
 
     @Test
     void theOtherTerms() {
-        assertThat(Deadlines.afterHearing(LocalDate.of(2026, 4, 1))).isEqualTo("2026-04-16");
         assertThat(Deadlines.correction(MARCH_2)).isEqualTo("2026-03-22");
         assertThat(Deadlines.explanation(MARCH_2)).isEqualTo("2026-03-12");
         assertThat(Deadlines.reminder(LocalDate.of(2026, 4, 1))).isEqualTo("2026-03-27");

@@ -11,7 +11,6 @@ import lab.grants.cases.Review.Ground;
 import lab.grants.cases.ReviewStore.Hearing;
 import lab.grants.cases.ReviewStore.Suspension;
 import lab.grants.rules.ApplicationStatus;
-import lab.grants.rules.Deadlines;
 import lab.grants.rules.Kyiv;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -33,6 +32,7 @@ public class ApplicantDesk {
     private final ApplicationStore applications;
     private final ReviewStore reviews;
     private final DecisionStore decisions;
+    private final Terms terms;
     private final CaseLog log;
     private final ApplicationProcess process;
     private final InstantSource clock;
@@ -41,12 +41,14 @@ public class ApplicantDesk {
             ApplicationStore applications,
             ReviewStore reviews,
             DecisionStore decisions,
+            Terms terms,
             CaseLog log,
             ApplicationProcess process,
             InstantSource clock) {
         this.applications = applications;
         this.reviews = reviews;
         this.decisions = decisions;
+        this.terms = terms;
         this.log = log;
         this.process = process;
         this.clock = clock;
@@ -85,8 +87,8 @@ public class ApplicantDesk {
         LocalDate today = Kyiv.dayOf(now);
         LocalDate suspendedOn =
                 reviews.latestSuspension(id).map(Suspension::suspendedOn).orElseThrow();
-        LocalDate decideBy = Deadlines.afterPause(application.decideBy(), suspendedOn, today);
         applications.addVersion(id, submission, now);
+        LocalDate decideBy = terms.decideBy(application);
         applications.decideBy(id, decideBy);
         applications.move(application, ApplicationStatus.REGISTERED);
         log.add(id, now, Wording.APPLICANT, Wording.History.corrected(suspendedOn, today, decideBy));

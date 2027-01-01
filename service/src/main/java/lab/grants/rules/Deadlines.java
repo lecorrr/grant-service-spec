@@ -1,7 +1,6 @@
 package lab.grants.rules;
 
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 
 /** RULE-05. Calendar days, and the first one is the day after the event. */
 public final class Deadlines {
@@ -13,18 +12,12 @@ public final class Deadlines {
 
     private Deadlines() {}
 
-    public static LocalDate decision(LocalDate registeredOn) {
-        return registeredOn.plusDays(DECISION_DAYS);
-    }
-
-    /** While the applicant corrects the application, the agency's time stands still. */
-    public static LocalDate afterPause(LocalDate decideBy, LocalDate suspendedOn, LocalDate correctedOn) {
-        return decideBy.plusDays(ChronoUnit.DAYS.between(suspendedOn, correctedOn));
-    }
-
-    /** The law allows this once for each application. */
-    public static LocalDate afterHearing(LocalDate decideBy) {
-        return decideBy.plusDays(HEARING_EXTENSION_DAYS);
+    /**
+     * While the applicant corrects the application, the agency's time stands still. The law lets a hearing extend it, but
+     * only once.
+     */
+    public static LocalDate decision(LocalDate registeredOn, long pausedDays, boolean heard) {
+        return registeredOn.plusDays(DECISION_DAYS + pausedDays + (heard ? HEARING_EXTENSION_DAYS : 0));
     }
 
     public static LocalDate correction(LocalDate suspendedOn) {

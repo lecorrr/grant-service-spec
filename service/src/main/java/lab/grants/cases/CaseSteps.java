@@ -26,6 +26,7 @@ public class CaseSteps {
     private final ReviewStore reviews;
     private final RegistryCheckStore checks;
     private final DecisionStore decisions;
+    private final Terms terms;
     private final CaseLog log;
     private final InstantSource clock;
 
@@ -35,6 +36,7 @@ public class CaseSteps {
             ReviewStore reviews,
             RegistryCheckStore checks,
             DecisionStore decisions,
+            Terms terms,
             CaseLog log,
             InstantSource clock) {
         this.applications = applications;
@@ -42,6 +44,7 @@ public class CaseSteps {
         this.reviews = reviews;
         this.checks = checks;
         this.decisions = decisions;
+        this.terms = terms;
         this.log = log;
         this.clock = clock;
     }
@@ -50,7 +53,7 @@ public class CaseSteps {
         Instant now = clock.instant();
         LocalDate today = Kyiv.dayOf(now);
         String number = numbers.next(NumberStore.Kind.APPLICATION, today.getYear());
-        UUID id = applications.insert(number, submitted, today, Deadlines.decision(today), now);
+        UUID id = applications.insert(number, submitted, today, Deadlines.decision(today, 0, false), now);
         Application registered = applications.get(id);
         log.add(id, now, Wording.APPLICANT, Wording.History.registered(registered));
         log.tell(id, now, Wording.registered(registered));
@@ -123,12 +126,9 @@ public class CaseSteps {
         }
         Instant now = clock.instant();
         LocalDate explainBy = Deadlines.explanation(Kyiv.dayOf(now));
-        LocalDate decideBy = application.decideBy();
-        if (reviews.latestHearing(applicationId).isEmpty()) {
-            decideBy = Deadlines.afterHearing(decideBy);
-            applications.decideBy(applicationId, decideBy);
-        }
         reviews.invite(review.id(), explainBy);
+        LocalDate decideBy = terms.decideBy(application);
+        applications.decideBy(applicationId, decideBy);
         applications.move(application, ApplicationStatus.HEARING);
         log.add(applicationId, now, Wording.SYSTEM, Wording.History.invited(explainBy, decideBy));
         log.tell(applicationId, now, Wording.invitation(application.number(), refuse.ground(), explainBy, decideBy));

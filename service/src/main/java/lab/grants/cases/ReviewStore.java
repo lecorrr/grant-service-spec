@@ -8,6 +8,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -17,6 +18,7 @@ import lab.grants.cases.Review.Defect;
 import lab.grants.cases.Review.DefectCode;
 import lab.grants.cases.Review.Ground;
 import lab.grants.cases.Review.GroundCode;
+import lab.grants.rules.Kyiv;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -25,6 +27,13 @@ import org.springframework.stereotype.Repository;
 @Repository
 class ReviewStore {
     record Suspension(LocalDate suspendedOn, LocalDate correctBy) {}
+
+    /** A suspension that ended with a correction. */
+    record Pause(LocalDate suspendedOn, LocalDate correctedOn) {
+        long days() {
+            return ChronoUnit.DAYS.between(suspendedOn, correctedOn);
+        }
+    }
 
     record Hearing(
             long reviewId, LocalDate explainBy, @Nullable String explanation) {}
@@ -116,6 +125,22 @@ class ReviewStore {
                 .param("application", applicationId)
                 .query((row, index) -> new Suspension(Rows.day(row, "suspended_on"), Rows.day(row, "correct_by")))
                 .optional();
+    }
+
+    /** Every correction is a new version, and nothing else is, so the first suspension ends with the second version. */
+    List<Pause> pauses(UUID applicationId) {
+        return db.sql("""
+                        select s.suspended_on, v.submitted_at
+                        from (
+                            select s.suspended_on, row_number() over (order by s.review_id) as number
+                            from suspensions s join reviews r on r.id = s.review_id
+                            where r.application_id = :application) s
+                        join application_versions v
+                            on v.application_id = :application and v.version = s.number + 1""")
+                .param("application", applicationId)
+                .query((row, index) ->
+                        new Pause(Rows.day(row, "suspended_on"), Kyiv.dayOf(Rows.instant(row, "submitted_at"))))
+                .list();
     }
 
     void invite(long reviewId, LocalDate explainBy) {

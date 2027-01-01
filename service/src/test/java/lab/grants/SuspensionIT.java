@@ -60,6 +60,21 @@ class SuspensionIT extends FullService {
     }
 
     @Test
+    @DisplayName("AC-09.3 AC-10.4 Two pauses and a hearing between them add up")
+    void pausesAndAHearingAddUp() {
+        Filed filed = inReview();
+        correctAfter(6, filed, "BUILDING");
+        review(filed, Samples.refuse("NOT_ACTIVE"));
+        accepted(client.post(
+                filed.path() + "/explanations", filed.token(), Samples.explanation("Запис у реєстрі вже виправлено.")));
+
+        correctAfter(3, filed, "MEETING");
+
+        assertThat(card(filed).path("decideBy").asString())
+                .isEqualTo(filed.registeredOn().plusDays(30 + 6 + 15 + 3).toString());
+    }
+
+    @Test
     @DisplayName("AC-09.4 The twentieth day is still in time, and after its midnight the application is closed")
     void termEndsAtMidnight() {
         Filed inTime = inReview();
@@ -120,5 +135,12 @@ class SuspensionIT extends FullService {
 
         refused(client.post(filed.path() + "/corrections", filed.token(), bad), 422, "VALIDATION_FAILED");
         assertThat(status(filed)).isEqualTo("SUSPENDED");
+    }
+
+    private void correctAfter(int days, Filed filed, String defect) {
+        review(filed, Samples.suspend(defect));
+        forwardTo(today().plusDays(days));
+        accepted(client.post(filed.path() + "/corrections", filed.token(), Samples.application(today())));
+        awaitStatus(filed, "IN_REVIEW");
     }
 }
