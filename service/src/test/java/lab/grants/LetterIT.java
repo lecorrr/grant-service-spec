@@ -241,18 +241,24 @@ class LetterIT extends FullService {
     }
 
     /** What the letters service was asked about an application, once there are so many. */
-    private static List<BrokerUser.Received> requests(Filed filed, int number) {
+    private List<BrokerUser.Received> requests(Filed filed, int number) {
         await().until(() -> about(filed).size() >= number);
         return about(filed);
     }
 
-    private static List<BrokerUser.Received> about(Filed filed) {
+    /** The numbers of applications would not do: a service with a database of its own begins them anew. */
+    private List<BrokerUser.Received> about(Filed filed) {
+        List<String> letters = caseFile(filed)
+                .path("messages")
+                .valueStream()
+                .map(message -> message.path("letter").path("id").asString())
+                .toList();
         return LETTERS.received().stream()
-                .filter(request -> request.event().path("subject").asString().contains(filed.number()))
+                .filter(request -> letters.contains(letterId(request)))
                 .toList();
     }
 
-    private static String letterId(Filed filed) {
+    private String letterId(Filed filed) {
         return letterId(requests(filed, 1).getFirst());
     }
 
