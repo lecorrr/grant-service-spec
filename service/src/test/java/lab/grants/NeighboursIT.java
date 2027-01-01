@@ -37,22 +37,21 @@ class NeighboursIT extends FullService {
         Instant before = clock.instant();
         REGISTERS.edr().set(Mode.FAULT);
         Filed filed = file(Samples.association(), Samples.application(today()));
-        await().until(() -> questionsAbout(filed).size() == 1 && statusOf("edr").equals("DOWN"));
+        awaitPauseAfter(1, filed);
 
         JsonNode first = neighbour("edr");
+        assertThat(first.path("status").asString()).isEqualTo("DOWN");
         assertThat(moment(first, "silentSince")).isBetween(before.minusSeconds(1), clock.instant());
         assertThat(first.path("details").path("request").asString()).isEqualTo(lastUnanswered());
         assertThat(first.path("details").path("error").asString()).startsWith("fault Server.ServerProxy");
 
         clock.forward(QUARTER);
-        await().until(() -> questionsAbout(filed).size() == 2);
-        await().untilAsserted(() -> {
-            JsonNode second = neighbour("edr");
-            assertThat(moment(second, "silentSince")).isEqualTo(moment(first, "silentSince"));
-            assertThat(second.path("details").path("request").asString())
-                    .isEqualTo(lastUnanswered())
-                    .isNotEqualTo(first.path("details").path("request").asString());
-        });
+        awaitPauseAfter(2, filed);
+        JsonNode second = neighbour("edr");
+        assertThat(moment(second, "silentSince")).isEqualTo(moment(first, "silentSince"));
+        assertThat(second.path("details").path("request").asString())
+                .isEqualTo(lastUnanswered())
+                .isNotEqualTo(first.path("details").path("request").asString());
 
         REGISTERS.edr().set(Mode.UP);
         clock.forward(QUARTER);
@@ -67,10 +66,10 @@ class NeighboursIT extends FullService {
     void halfAnAnswer() throws SQLException {
         REGISTERS.edr().set(Mode.FAULT);
         Filed filed = file(Samples.association(), Samples.application(today()));
-        await().until(() -> statusOf("edr").equals("DOWN"));
+        awaitPauseAfter(1, filed);
         String since = neighbour("edr").path("details").path("silentSince").asString();
         clock.forward(QUARTER);
-        await().until(() -> questionsAbout(filed).size() == 2);
+        awaitPauseAfter(2, filed);
 
         asSuperuser("""
                 insert into registry_requests (id, check_id, operation, asked_at, finished_at)

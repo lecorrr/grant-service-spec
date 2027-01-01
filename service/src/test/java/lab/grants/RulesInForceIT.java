@@ -1,7 +1,6 @@
 package lab.grants;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.awaitility.Awaitility.await;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -27,7 +26,7 @@ class RulesInForceIT extends FullService {
     void applicationIsJudgedByTheTablesItBeganWith() throws IOException {
         REGISTERS.edr().set(Mode.FAULT);
         Filed filed = file(Samples.association(), Samples.application(today()));
-        await().until(() -> !questionsAbout(filed).isEmpty());
+        awaitPauseAfter(1, filed);
         String table = new ClassPathResource("processes/grant-amount.dmn").getContentAsString(StandardCharsets.UTF_8);
         String deployment = engine.createDeployment()
                 .addString("processes/grant-amount.dmn", table.replace("<text>70</text>", "<text>1</text>"))

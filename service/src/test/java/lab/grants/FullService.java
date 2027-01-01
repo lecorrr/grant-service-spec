@@ -270,6 +270,17 @@ abstract class FullService {
                         order by r.asked_at""").param("number", filed.number()).query(String.class).list();
     }
 
+    /**
+     * Until ЄДР was asked this often in vain and the process waits for its next turn. Whoever moves the clock earlier
+     * moves it before the pause has begun, and then the pause ends later than the test expects.
+     */
+    void awaitPauseAfter(int questions, Filed filed) {
+        await().until(() ->
+                db.sql("""
+                                select count(*) from registry_checks c join applications a on a.id = c.application_id
+                                where a.number = :number and c.outcome = 'UNAVAILABLE'""").param("number", filed.number()).query(Integer.class).single() == questions);
+    }
+
     static void accepted(Client.Answer answer) {
         assertThat(answer.status()).as(answer.response().body()).isBetween(200, 204);
     }

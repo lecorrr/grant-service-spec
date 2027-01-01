@@ -107,7 +107,7 @@ class RegistryCheckIT extends FullService {
     void silentRegisterIsAskedAgain() {
         REGISTERS.edr().set(Mode.FAULT);
         Filed filed = file(Samples.association(), Samples.application(today()));
-        awaitUnavailableChecks(filed, 1);
+        awaitPauseAfter(1, filed);
 
         JsonNode next = card(filed).path("next");
         assertThat(next.path("actor").asString()).isEqualTo("REGISTRY");
@@ -118,7 +118,7 @@ class RegistryCheckIT extends FullService {
         await().during(Duration.ofMillis(1500))
                 .until(() -> questionsAbout(filed).size() == 1);
         clock.forward(Duration.ofMinutes(1));
-        awaitUnavailableChecks(filed, 2);
+        awaitPauseAfter(2, filed);
 
         REGISTERS.edr().set(Mode.UP);
         clock.forward(Duration.ofMinutes(15));
@@ -139,7 +139,7 @@ class RegistryCheckIT extends FullService {
                 .until(() -> !questionsAbout(filed).isEmpty());
 
         assertThat(questionsAbout(filed)).containsExactly("SearchSubjects, not finished");
-        awaitUnavailableChecks(filed, 1);
+        awaitPauseAfter(1, filed);
         assertThat(questionsAbout(filed)).containsExactly("SearchSubjects, no answer in time");
 
         REGISTERS.edr().set(Mode.UP);
@@ -148,12 +148,5 @@ class RegistryCheckIT extends FullService {
         assertThat(questionsAbout(filed))
                 .containsExactly(
                         "SearchSubjects, no answer in time", "SearchSubjects, answered", "SubjectDetail, answered");
-    }
-
-    private void awaitUnavailableChecks(Filed filed, int number) {
-        await().until(() ->
-                db.sql("""
-                                select count(*) from registry_checks c join applications a on a.id = c.application_id
-                                where a.number = :number and c.outcome = 'UNAVAILABLE'""").param("number", filed.number()).query(Integer.class).single() == number);
     }
 }
