@@ -29,7 +29,8 @@ class ContractTest {
         return Stream.of(
                 Arguments.of(lab.grants.api.model.ApplicationStatus.values(), ApplicationStatus.values()),
                 Arguments.of(EquipmentItem.KindEnum.values(), Submission.EquipmentKind.values()),
-                Arguments.of(Finding.CodeEnum.values(), findings()),
+                Arguments.of(Finding.CodeEnum.values(), lab.grants.cases.Finding.values()),
+                Arguments.of(lab.grants.api.model.BuildingFinding.CodeEnum.values(), BuildingFinding.values()),
                 Arguments.of(NextStep.ActorEnum.values(), lab.grants.cases.NextStep.Actor.values()),
                 Arguments.of(ReviewOutcome.values(), Review.Outcome.values()),
                 Arguments.of(Defect.CodeEnum.values(), Review.DefectCode.values()),
@@ -55,7 +56,7 @@ class ContractTest {
         assertThat(names(contract)).isEqualTo(names(service));
     }
 
-    /** Of both registers. */
+    /** Version 1 has those of both registers in one list. */
     private static Enum<?>[] findings() {
         return Stream.concat(Arrays.stream(lab.grants.cases.Finding.values()), Arrays.stream(BuildingFinding.values()))
                 .toArray(Enum<?>[]::new);

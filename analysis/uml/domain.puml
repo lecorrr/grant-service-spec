@@ -24,6 +24,7 @@ class "Будинок" as building {
   ідентифікатор [0..1]
   адреса
   поверхів, квартир, ліфтів
+  зауваження [0..1]
 }
 class "Обладнання" as equipment {
   вид, назва
@@ -36,7 +37,7 @@ class "Перевірка в ЄДР" as check {
   почато, закінчено
   знайдено | не знайдено | немає відповіді
   назва, стан, ОПФ, керівники
-  зауваження [0..4]
+  зауваження [0..3]
 }
 class "Запит до реєстру" as request {
   ідентифікатор повідомлення
@@ -92,19 +93,19 @@ class "Подія історії" as event {
 association "1" -- "*" application : подає
 chair "1" --* application
 contact "1" --* application
-building "1" --* application
-equipment "1..20" --* application
+building "1..10" --* application
+equipment "1..20" --* building
 meeting "1" --* application
 application "1" -- "1..*" event
 application "1" -- "*" message
 application "1" -- "*" check
 application "1" -- "*" review
 application "1" -- "0..1" decision
-application "1" -- "*" buildingcheck
+building "1" -- "*" buildingcheck
+building "1" -- "0..1" calculation
 message "1" -- "0..1" letter
 decision "1" -- "0..1" funded
 check "1" -- "1..2" request
-check "1" -- "0..1" calculation
 review "1" -- "0..1" suspension
 review "1" -- "0..1" hearing
 suspension *-- "1..*" defect

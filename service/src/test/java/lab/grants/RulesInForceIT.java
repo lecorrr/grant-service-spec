@@ -47,25 +47,39 @@ class RulesInForceIT extends FullService {
 
     /** In a service of its own, because its calendar begins on the first of February 2027, whatever day it is. */
     @Test
-    @DisplayName("AC-24.1 AC-24.2 AC-24.3 An application has the edition of the day of its registration for ever")
+    @DisplayName(
+            "AC-23.6 AC-24.1 AC-24.2 AC-24.3 An application has the edition of the day of its registration for ever")
     void everyApplicationHasTheEditionOfItsDay() throws SQLException {
         String database = FullService.emptyDatabase("editions");
         FullService.migrate(database, FullService.OBSERVER_PASSWORD);
         try (OwnService service = OwnService.start(database, Map.of())) {
+            Client client = service.client();
+            String newcomer = client.association(Samples.association().code());
+            ObjectNode twoBuildings = Samples.application(LocalDate.of(2027, 1, 15), 2);
             service.forward(27);
             Applicant lastDay = Applicant.file(service, Samples.association(), withoutGenerator());
+            takesOneBuilding(client.submitInVersion2(newcomer, twoBuildings));
             service.forward(1);
             Applicant firstDay = Applicant.file(service, Samples.association(), withoutGenerator());
+            accepted(client.submitInVersion2(newcomer, twoBuildings));
             firstDay.awaitStatus("IN_REVIEW");
             lastDay.awaitStatus("IN_REVIEW");
             lastDay.review(Samples.suspend("EQUIPMENT"));
 
+            takesOneBuilding(client.post(lastDay.pathInVersion2() + "/corrections", lastDay.token(), twoBuildings));
             lastDay.post("/corrections", withoutGenerator());
 
             lastDay.awaitStatus("IN_REVIEW");
             assertThat(calculation(lastDay)).isEqualTo("2026-01-01: 70 % up to 600000.00");
             assertThat(calculation(firstDay)).isEqualTo("2027-03-01: 80 % up to 700000.00");
         }
+    }
+
+    private static void takesOneBuilding(Client.Answer answer) {
+        refused(answer, 422, "VALIDATION_FAILED");
+        assertThat(texts(answer.json().path("errors"), "field")).containsExactly("buildings");
+        assertThat(texts(answer.json().path("errors"), "message"))
+                .containsExactly("За порядком, який діє для цієї заяви, будинків має бути не більше ніж 1");
     }
 
     private static ObjectNode withoutGenerator() {
@@ -75,7 +89,8 @@ class RulesInForceIT extends FullService {
     }
 
     private static String calculation(Applicant applicant) {
-        JsonNode calculation = applicant.caseInVersion2().path("calculation");
+        JsonNode calculation =
+                applicant.caseInVersion2().path("buildings").path(0).path("calculation");
         return "%s: %s %% up to %s"
                 .formatted(
                         calculation.path("edition").asString(),

@@ -55,6 +55,10 @@ class Problems {
                         CodeEnum.BUILDING_ALREADY_FUNDED,
                         "Цей будинок уже отримав кошти за заявою %s. Вдруге погодити їх неможливо."
                                 .formatted(funded.number()));
+            case CaseException.TooManyBuildings many ->
+                invalid(List.of(FieldErrors.tooLong(
+                        "buildings",
+                        "За порядком, який діє для цієї заяви, будинків має бути не більше ніж " + many.most())));
             case CaseException.SubmissionKeyReused reused ->
                 answer(
                         HttpStatus.UNPROCESSABLE_CONTENT,

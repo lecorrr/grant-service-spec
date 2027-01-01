@@ -10,6 +10,7 @@ import java.util.UUID;
 import lab.grants.cases.Review.DefectCode;
 import lab.grants.cases.ReviewStore.Hearing;
 import lab.grants.rules.ApplicationStatus;
+import lab.grants.rules.Money;
 import org.jspecify.annotations.Nullable;
 import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.resilience.annotation.Retryable;
@@ -31,7 +32,20 @@ public class AgencyDesk {
             @Nullable String explanation,
             @Nullable Decision decision,
             List<Message> messages,
-            List<HistoryEvent> history) {}
+            List<HistoryEvent> history) {
+
+        /** Of all the buildings, once each of them is counted. */
+        public @Nullable Money amount() {
+            Money amount = new Money(0);
+            for (BuildingReport report : buildings) {
+                if (report.calculation() == null) {
+                    return null;
+                }
+                amount = amount.plus(report.calculation().amount());
+            }
+            return amount;
+        }
+    }
 
     /** A page of a queue, and where the next one starts if there is more. */
     public record Queue(List<WorkItem> items, WorkItem.@Nullable Place next) {}
@@ -108,6 +122,7 @@ public class AgencyDesk {
             int place = reports.size() + 1;
             String identifier = building.identifier();
             reports.add(new BuildingReport(
+                    building,
                     answers.get(place),
                     identifier == null ? List.of() : applications.othersFor(identifier, id),
                     findings.getOrDefault(place, List.of()),

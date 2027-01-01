@@ -10,6 +10,7 @@ import lab.registers.Subject;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /** Two versions of the API, and the applications behind them are the same. All the older tests go through version 1. */
 class VersionsIT extends FullService {
@@ -26,7 +27,6 @@ class VersionsIT extends FullService {
         awaitStatus(filed, "IN_REVIEW");
         assertThat(client.get(filed.pathInVersion2() + "/case", specialist)
                         .json()
-                        .path("calculation")
                         .path("amount")
                         .asString())
                 .isEqualTo("339500.00");
@@ -36,6 +36,21 @@ class VersionsIT extends FullService {
         JsonNode card = card(filed);
         assertThat(card.path("status").asString()).isEqualTo("APPROVED");
         assertThat(card.path("decision").path("amount").asString()).isEqualTo("339500.00");
+    }
+
+    @Test
+    @DisplayName("AC-N06.1 An application about one building is the same in both versions, whichever it came by")
+    void oneBuildingInBothVersions() {
+        ObjectNode older = Samples.application(today());
+        ObjectNode newer = Samples.inVersion2(older);
+        String token = client.association(Samples.association().code());
+        Client.Answer receipt = client.submitInVersion2(token, newer);
+        accepted(receipt);
+        Filed filed = new Filed(token, receipt.json());
+
+        assertThat(card(filed).path("data")).isEqualTo(older);
+        assertThat(client.get(filed.pathInVersion2(), token).json().path("data"))
+                .isEqualTo(newer);
     }
 
     /** The code is for the program, and the text is for the person in front of it. */

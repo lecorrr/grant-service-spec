@@ -49,13 +49,21 @@ final class Client {
     }
 
     Answer submit(String token, String key, JsonNode application) {
-        return send(request("/api/v1/applications", token)
-                .header("Idempotency-Key", key)
-                .POST(BodyPublishers.ofString(application.toString())));
+        return submit("/api/v1/applications", token, key, application);
     }
 
     Answer submit(String token, JsonNode application) {
         return submit(token, UUID.randomUUID().toString(), application);
+    }
+
+    Answer submitInVersion2(String token, JsonNode application) {
+        return submit("/api/v2/applications", token, UUID.randomUUID().toString(), application);
+    }
+
+    private Answer submit(String path, String token, String key, JsonNode application) {
+        return send(request(path, token)
+                .header("Idempotency-Key", key)
+                .POST(BodyPublishers.ofString(application.toString())));
     }
 
     Answer post(String path, String token, JsonNode body) {

@@ -36,6 +36,7 @@ public class ApplicantDesk {
     private final ReviewStore reviews;
     private final DecisionStore decisions;
     private final Terms terms;
+    private final Programme programme;
     private final CaseLog log;
     private final ApplicationProcess process;
     private final InstantSource clock;
@@ -45,6 +46,7 @@ public class ApplicantDesk {
             ReviewStore reviews,
             DecisionStore decisions,
             Terms terms,
+            Programme programme,
             CaseLog log,
             ApplicationProcess process,
             InstantSource clock) {
@@ -52,6 +54,7 @@ public class ApplicantDesk {
         this.reviews = reviews;
         this.decisions = decisions;
         this.terms = terms;
+        this.programme = programme;
         this.log = log;
         this.process = process;
         this.clock = clock;
@@ -66,6 +69,7 @@ public class ApplicantDesk {
         if (earlier.isPresent()) {
             return sameAs(earlier.get(), submitted.submission());
         }
+        refuseTooMany(submitted.submission(), Kyiv.dayOf(clock.instant()));
         applications.activeOf(association).ifPresent(active -> {
             throw new CaseException.ActiveApplicationExists(active.number());
         });
@@ -86,6 +90,7 @@ public class ApplicantDesk {
     public Application correct(String associationCode, UUID id, Submission submission) {
         Application application = lockOwn(associationCode, id);
         application.mustBe(ApplicationStatus.SUSPENDED);
+        refuseTooMany(submission, application.registeredOn());
         Instant now = clock.instant();
         LocalDate today = Kyiv.dayOf(now);
         LocalDate suspendedOn =
@@ -98,6 +103,13 @@ public class ApplicantDesk {
         Application corrected = applications.get(id);
         process.corrected(corrected);
         return corrected;
+    }
+
+    private void refuseTooMany(Submission submission, LocalDate registeredOn) {
+        int most = programme.mostBuildings(registeredOn);
+        if (submission.buildings().size() > most) {
+            throw new CaseException.TooManyBuildings(most);
+        }
     }
 
     @Transactional

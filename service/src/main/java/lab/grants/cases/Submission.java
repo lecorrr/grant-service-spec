@@ -3,6 +3,7 @@ package lab.grants.cases;
 import java.io.Serializable;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 import lab.grants.rules.Money;
 import lab.grants.rules.PersonName;
 import org.jspecify.annotations.Nullable;
@@ -15,6 +16,14 @@ public record Submission(PersonName head, Contact contact, List<Building> buildi
         buildings = List.copyOf(buildings);
         if (buildings.isEmpty()) {
             throw new IllegalArgumentException("An application is about a building");
+        }
+        long named = buildings.stream()
+                .map(Building::identifier)
+                .filter(Objects::nonNull)
+                .distinct()
+                .count();
+        if (buildings.size() > 1 && named < buildings.size()) {
+            throw new IllegalArgumentException("Several buildings are told apart by their identifiers");
         }
     }
 

@@ -48,6 +48,20 @@ public abstract sealed class CaseException extends RuntimeException {
         }
     }
 
+    public static final class TooManyBuildings extends CaseException {
+        private static final long serialVersionUID = 1;
+        private final int most;
+
+        TooManyBuildings(int most) {
+            super("not more than " + most + " by the edition of this application");
+            this.most = most;
+        }
+
+        public int most() {
+            return most;
+        }
+    }
+
     /** The key of an earlier application came with another content. */
     public static final class SubmissionKeyReused extends CaseException {
         private static final long serialVersionUID = 1;

@@ -29,6 +29,7 @@ class DecisionTablesTest {
     private static final DmnDecision FINDINGS = decision("registry-findings");
     private static final DmnDecision BUILDING_FINDINGS = decision("building-findings");
     private static final DmnDecision AMOUNT = decision("grant-amount");
+    private static final DmnDecision EDITION = decision("programme-edition", "grant-amount");
 
     @ParameterizedTest(name = "AC-03.3 AC-03.4 AC-03.5 AC-03.6 state {0}")
     @ValueSource(ints = {-1, 0, 1, 2, 3, 4, 5, 6, 7, 99})
@@ -136,6 +137,16 @@ class DecisionTablesTest {
         }
     }
 
+    @ParameterizedTest(name = "AC-23.6 registered on {0}: up to {1}")
+    @CsvSource({"2026-01-05, 1", "2027-02-28, 1", "2027-03-01, 10", "2031-12-31, 10"})
+    void oneBuildingUntilTheNewOrder(String registeredOn, int mostBuildings) {
+        assertThat(ENGINE.evaluateDecision(
+                                EDITION, Variables.createVariables().putValue(Vars.REGISTERED_ON, registeredOn))
+                        .getSingleResult()
+                        .<Integer>getEntry("mostBuildings"))
+                .isEqualTo(mostBuildings);
+    }
+
     private static List<String> findings(boolean found, Integer state, String form, Boolean headMatches) {
         DmnDecisionResult result = ENGINE.evaluateDecision(
                 FINDINGS,
@@ -148,7 +159,11 @@ class DecisionTablesTest {
     }
 
     private static DmnDecision decision(String key) {
-        try (InputStream file = DecisionTablesTest.class.getResourceAsStream("/processes/" + key + ".dmn")) {
+        return decision(key, key);
+    }
+
+    private static DmnDecision decision(String key, String model) {
+        try (InputStream file = DecisionTablesTest.class.getResourceAsStream("/processes/" + model + ".dmn")) {
             return ENGINE.parseDecision(key, file);
         } catch (IOException e) {
             throw new UncheckedIOException(e);

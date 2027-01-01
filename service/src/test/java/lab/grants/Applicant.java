@@ -59,7 +59,7 @@ record Applicant(Client client, String token, String path) {
         FullService.accepted(client.post(pathInVersion2() + "/withdrawal", token, ""));
     }
 
-    private String pathInVersion2() {
+    String pathInVersion2() {
         return path.replace("/v1/", "/v2/");
     }
 

@@ -30,7 +30,7 @@ paths:
       description: |
         Відповідь приходить, коли заяву вже зареєстровано. Перевірка в ЄДР починається після відповіді, тож недоступний
         реєстр подати заяву не заважає.
-      x-requirements: [FR-01, FR-02, FR-05, FR-07, FR-20]
+      x-requirements: [FR-01, FR-02, FR-05, FR-07, FR-20, FR-23]
       parameters:
         - name: Idempotency-Key
           in: header
@@ -92,7 +92,7 @@ paths:
                   - field: contact.phone
                     code: FORMAT
                     message: Вкажіть телефон у вигляді +380671234567
-                  - field: equipment[0].price
+                  - field: buildings[0].equipment[0].price
                     code: REQUIRED
                     message: Заповніть це поле
     get:
@@ -146,7 +146,7 @@ paths:
       description: |
         Можливо лише тоді, коли заяву залишено без руху. Надсилають заяву цілком, а не самі зміни. Номер і дата реєстрації
         лишаються попередніми, перевірка починається знову.
-      x-requirements: [FR-09]
+      x-requirements: [FR-09, FR-23]
       requestBody:
         required: true
         content:
@@ -272,7 +272,7 @@ paths:
       operationId: getCase
       summary: Справа
       description: Усе, що потрібно для висновку, на одному екрані.
-      x-requirements: [FR-03, FR-06, FR-08, FR-10, FR-15, FR-18, FR-20, FR-22]
+      x-requirements: [FR-03, FR-06, FR-08, FR-10, FR-15, FR-18, FR-20, FR-22, FR-23, FR-24]
       responses:
         '200':
           description: Справа
@@ -419,20 +419,21 @@ components:
     ApplicationData:
       type: object
       description: Те, що заповнює заявник
-      required: [head, contact, building, equipment, meeting]
+      required: [head, contact, buildings, meeting]
       properties:
         head:
           $ref: '#/components/schemas/PersonName'
         contact:
           $ref: '#/components/schemas/Contact'
-        building:
-          $ref: '#/components/schemas/Building'
-        equipment:
+        buildings:
           type: array
+          description: |
+            Скільки їх може бути, каже редакція порядку, що діяла в день реєстрації: до 1 березня 2027 року лише один.
+            Якщо будинків кілька, ідентифікатор потрібен кожному, і жодного не можна назвати двічі.
           minItems: 1
-          maxItems: 20
+          maxItems: 10
           items:
-            $ref: '#/components/schemas/EquipmentItem'
+            $ref: '#/components/schemas/Building'
         meeting:
           $ref: '#/components/schemas/Meeting'
 
@@ -474,7 +475,8 @@ components:
 
     Building:
       type: object
-      required: [address, floors, apartments, lifts]
+      description: Будинок і обладнання для нього. Кошти на кожен рахують окремо.
+      required: [address, floors, apartments, lifts, equipment]
       properties:
         identifier:
           type: string
@@ -503,6 +505,12 @@ components:
           minimum: 0
           maximum: 100
           example: 4
+        equipment:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/EquipmentItem'
 
     EquipmentItem:
       type: object
@@ -852,8 +860,8 @@ components:
         - registeredOn
         - decideBy
         - data
-        - sameBuilding
         - findings
+        - buildings
         - reviews
         - messages
         - history
@@ -881,21 +889,20 @@ components:
           $ref: '#/components/schemas/ApplicationData'
         registry:
           $ref: '#/components/schemas/RegistryAnswer'
-        building:
-          $ref: '#/components/schemas/BuildingAnswer'
-        sameBuilding:
-          type: array
-          description: Номери інших чинних заяв на той самий будинок. Порожньо, якщо таких немає.
-          items:
-            type: string
-            example: ДЗ-2026-000009
         findings:
           type: array
-          description: Що не збіглося з реєстрами. Порожньо, якщо збіглося все.
+          description: Що не збіглося з ЄДР. Порожньо, якщо збіглося все.
           items:
             $ref: '#/components/schemas/Finding'
-        calculation:
-          $ref: '#/components/schemas/Calculation'
+        buildings:
+          type: array
+          description: Що відомо про кожен будинок, у тому ж порядку, що й у заяві
+          items:
+            $ref: '#/components/schemas/BuildingReport'
+        amount:
+          type: string
+          description: Сума за всіма будинками. Немає, доки не пораховано кожен.
+          example: '582000.00'
         reviews:
           type: array
           description: Висновки, найновіший перший
@@ -948,11 +955,38 @@ components:
             type: string
             example: ДЕМ’ЯНЧУК ОЛЕНА ПЕТРІВНА
 
+    BuildingReport:
+      type: object
+      description: Що агенція дізналася про один будинок
+      required: [address, sameBuilding, findings]
+      properties:
+        identifier:
+          type: string
+          example: '99000002800000012026011530000028'
+        address:
+          type: string
+          description: Із заяви
+          example: м. Київ, вул. Прикладна, 12
+        answer:
+          $ref: '#/components/schemas/BuildingAnswer'
+        sameBuilding:
+          type: array
+          description: Номери інших чинних заяв на цей будинок. Порожньо, якщо таких немає.
+          items:
+            type: string
+            example: ДЗ-2026-000009
+        findings:
+          type: array
+          description: Що не збіглося з реєстром будівель. Порожньо, якщо збіглося все.
+          items:
+            $ref: '#/components/schemas/BuildingFinding'
+        calculation:
+          $ref: '#/components/schemas/Calculation'
+
     BuildingAnswer:
       type: object
       description: |
-        Відповідь реєстру будівель про будинок із заяви. Її немає, якщо в заяві немає ідентифікатора або реєстр ще не
-        відповів.
+        Відповідь реєстру будівель. Її немає, якщо в заяві немає ідентифікатора або реєстр ще не відповів.
       required: [answeredAt, found]
       properties:
         answeredAt:
@@ -978,22 +1012,25 @@ components:
       properties:
         code:
           type: string
-          enum:
-            - NOT_FOUND
-            - NOT_ACTIVE
-            - OTHER_LEGAL_FORM
-            - OTHER_HEAD
-            - FLOORS_NOT_CONFIRMED
-            - OTHER_FLOORS
-            - BUILDING_NOT_FOUND
-            - BUILDING_CANCELLED
+          enum: [NOT_FOUND, NOT_ACTIVE, OTHER_LEGAL_FORM, OTHER_HEAD]
         text:
           type: string
           example: Керівник у заяві та в ЄДР різний.
 
+    BuildingFinding:
+      type: object
+      required: [code, text]
+      properties:
+        code:
+          type: string
+          enum: [FLOORS_NOT_CONFIRMED, OTHER_FLOORS, BUILDING_NOT_FOUND, BUILDING_CANCELLED]
+        text:
+          type: string
+          example: Поверхів у реєстрі будівель інша кількість.
+
     Calculation:
       type: object
-      description: З чого вийшла сума
+      description: З чого вийшла сума на один будинок
       required: [edition, floors, floorsSource, price, sharePercent, cap, amount]
       properties:
         edition:
@@ -1013,7 +1050,7 @@ components:
           enum: [REGISTER, APPLICATION]
         price:
           type: string
-          description: Ціна всього обладнання
+          description: Ціна всього обладнання для цього будинку
           example: '485000.55'
         sharePercent:
           type: integer

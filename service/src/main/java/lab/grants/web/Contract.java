@@ -4,14 +4,18 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
-import java.util.stream.Stream;
+import java.util.Set;
 import lab.grants.api.model.ApplicationCard;
 import lab.grants.api.model.ApplicationData;
 import lab.grants.api.model.ApplicationStatus;
 import lab.grants.api.model.Building;
 import lab.grants.api.model.BuildingAnswer;
+import lab.grants.api.model.BuildingFinding;
+import lab.grants.api.model.BuildingReport;
 import lab.grants.api.model.Calculation;
 import lab.grants.api.model.CaseFile;
 import lab.grants.api.model.Contact;
@@ -19,6 +23,7 @@ import lab.grants.api.model.Decision;
 import lab.grants.api.model.Defect;
 import lab.grants.api.model.EquipmentItem;
 import lab.grants.api.model.Explanation;
+import lab.grants.api.model.FieldError;
 import lab.grants.api.model.Finding;
 import lab.grants.api.model.HistoryEvent;
 import lab.grants.api.model.Letter;
@@ -38,7 +43,6 @@ import lab.grants.cases.AgencyDesk;
 import lab.grants.cases.ApplicantDesk;
 import lab.grants.cases.Application;
 import lab.grants.cases.BuildingReply;
-import lab.grants.cases.BuildingReport;
 import lab.grants.cases.RegistryReply;
 import lab.grants.cases.Submission;
 import lab.grants.cases.Wording;
@@ -50,6 +54,11 @@ final class Contract {
     private Contract() {}
 
     static Submission submission(ApplicationData data) {
+        List<Submission.Building> buildings =
+                data.getBuildings().stream().map(Contract::building).toList();
+        if (buildings.size() > 1) {
+            mustBeToldApart(buildings);
+        }
         return new Submission(
                 new lab.grants.rules.PersonName(
                         data.getHead().getLastName(),
@@ -57,40 +66,69 @@ final class Contract {
                         data.getHead().getMiddleName()),
                 new Submission.Contact(
                         data.getContact().getEmail(), data.getContact().getPhone()),
-                List.of(new Submission.Building(
-                        digits(data.getBuilding().getIdentifier()),
-                        data.getBuilding().getAddress(),
-                        data.getBuilding().getFloors(),
-                        data.getBuilding().getApartments(),
-                        data.getBuilding().getLifts(),
-                        data.getEquipment().stream()
-                                .map(item -> new Submission.Equipment(
-                                        Submission.EquipmentKind.valueOf(
-                                                item.getKind().name()),
-                                        item.getName(),
-                                        item.getQuantity(),
-                                        Money.parse(item.getPrice())))
-                                .toList())),
+                buildings,
                 new Submission.Meeting(
                         data.getMeeting().getNumber(), data.getMeeting().getHeldOn()));
     }
 
+    private static Submission.Building building(Building building) {
+        return new Submission.Building(
+                digits(building.getIdentifier()),
+                building.getAddress(),
+                building.getFloors(),
+                building.getApartments(),
+                building.getLifts(),
+                building.getEquipment().stream()
+                        .map(item -> new Submission.Equipment(
+                                Submission.EquipmentKind.valueOf(item.getKind().name()),
+                                item.getName(),
+                                item.getQuantity(),
+                                Money.parse(item.getPrice())))
+                        .toList());
+    }
+
+    /** By their identifiers. The contract can say that only in words. */
+    private static void mustBeToldApart(List<Submission.Building> buildings) {
+        List<FieldError> errors = new ArrayList<>();
+        Set<String> named = new HashSet<>();
+        for (int i = 0; i < buildings.size(); i++) {
+            String field = "buildings[%d].identifier".formatted(i);
+            String identifier = buildings.get(i).identifier();
+            if (identifier == null) {
+                errors.add(FieldErrors.required(field));
+            } else if (!named.add(identifier)) {
+                errors.add(FieldErrors.notAllowed(field, "Цей будинок уже є в заяві"));
+            }
+        }
+        if (!errors.isEmpty()) {
+            throw new InvalidRequest(errors);
+        }
+    }
+
     static ApplicationData data(Submission submission) {
         lab.grants.rules.PersonName head = submission.head();
-        Submission.Building building = submission.buildings().getFirst();
         return new ApplicationData(
                 new PersonName(head.lastName(), head.firstName()).middleName(head.middleName()),
                 new Contact(submission.contact().email(), submission.contact().phone()),
-                new Building(building.address(), building.floors(), building.apartments(), building.lifts())
-                        .identifier(building.identifier()),
-                building.equipment().stream()
-                        .map(item -> new EquipmentItem(
-                                EquipmentItem.KindEnum.valueOf(item.kind().name()),
-                                item.name(),
-                                item.quantity(),
-                                item.price().toString()))
-                        .toList(),
+                submission.buildings().stream().map(Contract::building).toList(),
                 new Meeting(submission.meeting().number(), submission.meeting().heldOn()));
+    }
+
+    private static Building building(Submission.Building building) {
+        return new Building(
+                        building.address(),
+                        building.floors(),
+                        building.apartments(),
+                        building.lifts(),
+                        building.equipment().stream()
+                                .map(item -> new EquipmentItem(
+                                        EquipmentItem.KindEnum.valueOf(
+                                                item.kind().name()),
+                                        item.name(),
+                                        item.quantity(),
+                                        item.price().toString()))
+                                .toList())
+                .identifier(building.identifier());
     }
 
     /** People copy an identifier with whatever stands between its parts. */
@@ -143,8 +181,8 @@ final class Contract {
                 application.registeredOn(),
                 application.decideBy(),
                 data(file.submission()),
-                file.buildings().getFirst().sameBuilding(),
-                findings(file),
+                findings(file.registry()),
+                file.buildings().stream().map(Contract::report).toList(),
                 file.reviews().stream().map(Contract::review).toList(),
                 file.messages().stream().map(Contract::sentMessage).toList(),
                 file.history().stream()
@@ -156,12 +194,8 @@ final class Contract {
         if (file.registry() != null) {
             result.setRegistry(registry(file.registry()));
         }
-        BuildingReport report = file.buildings().getFirst();
-        if (report.answer() != null) {
-            result.setBuilding(building(report.answer()));
-        }
-        if (report.calculation() != null) {
-            result.setCalculation(calculation(report.calculation()));
+        if (file.amount() != null) {
+            result.setAmount(file.amount().toString());
         }
         if (file.explanation() != null) {
             result.setExplanation(new Explanation(file.explanation()));
@@ -172,16 +206,30 @@ final class Contract {
         return result;
     }
 
-    /** Those about the association come first. */
-    private static List<Finding> findings(AgencyDesk.CaseFile file) {
-        Stream<Finding> association = file.registry() == null
-                ? Stream.of()
-                : file.registry().findings().stream()
-                        .map(finding ->
-                                new Finding(Finding.CodeEnum.valueOf(finding.name()), Wording.finding(finding)));
-        Stream<Finding> building = file.buildings().getFirst().findings().stream()
-                .map(finding -> new Finding(Finding.CodeEnum.valueOf(finding.name()), Wording.finding(finding)));
-        return Stream.concat(association, building).toList();
+    private static List<Finding> findings(lab.grants.cases.@Nullable RegistryAnswer answer) {
+        return answer == null
+                ? List.of()
+                : answer.findings().stream()
+                        .map(finding -> new Finding(Finding.CodeEnum.valueOf(finding.name()), Wording.finding(finding)))
+                        .toList();
+    }
+
+    private static BuildingReport report(lab.grants.cases.BuildingReport report) {
+        BuildingReport result = new BuildingReport(
+                        report.building().address(),
+                        report.sameBuilding(),
+                        report.findings().stream()
+                                .map(finding -> new BuildingFinding(
+                                        BuildingFinding.CodeEnum.valueOf(finding.name()), Wording.finding(finding)))
+                                .toList())
+                .identifier(report.building().identifier());
+        if (report.answer() != null) {
+            result.setAnswer(answer(report.answer()));
+        }
+        if (report.calculation() != null) {
+            result.setCalculation(calculation(report.calculation()));
+        }
+        return result;
     }
 
     private static SentMessage sentMessage(lab.grants.cases.Message message) {
@@ -305,7 +353,7 @@ final class Contract {
         };
     }
 
-    private static BuildingAnswer building(lab.grants.cases.BuildingAnswer answer) {
+    private static BuildingAnswer answer(lab.grants.cases.BuildingAnswer answer) {
         OffsetDateTime answeredAt = at(answer.answeredAt());
         return switch (answer.reply()) {
             case BuildingReply.Found found ->

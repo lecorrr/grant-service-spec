@@ -47,6 +47,10 @@ final class FieldErrors {
         return new FieldError(field, CodeEnum.REQUIRED, "Заповніть це поле");
     }
 
+    static FieldError tooLong(String list, String message) {
+        return new FieldError(list, CodeEnum.LENGTH, message);
+    }
+
     static FieldError notAllowed(String field, String message) {
         return new FieldError(field, CodeEnum.NOT_ALLOWED, message);
     }
@@ -71,7 +75,7 @@ final class FieldErrors {
         if (value instanceof Collection<?> list) {
             return list.isEmpty()
                     ? required(field)
-                    : new FieldError(field, CodeEnum.LENGTH, "Рядків має бути не більше ніж " + limits.get("max"));
+                    : tooLong(field, "Рядків має бути не більше ніж " + limits.get("max"));
         }
         Object least = limits.get("min");
         String length = Integer.valueOf(0).equals(least) ? "" : "від " + least + " ";

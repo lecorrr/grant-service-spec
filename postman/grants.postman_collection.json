@@ -3063,7 +3063,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"head\": {\n    \"lastName\": \"Руденко\",\n    \"firstName\": \"Галина\",\n    \"middleName\": \"Степанівна\"\n  },\n  \"contact\": {\n    \"email\": \"verba@example.com\",\n    \"phone\": \"+380501234567\"\n  },\n  \"building\": {\n    \"address\": \"м. Рівне, вул. Прикладна, 3\",\n    \"floors\": 9,\n    \"apartments\": 72,\n    \"lifts\": 2\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"INVERTER\",\n      \"name\": \"Гібридний інвертор 20 кВт\",\n      \"quantity\": 1,\n      \"price\": \"280000.00\"\n    },\n    {\n      \"kind\": \"BATTERY\",\n      \"name\": \"Акумулятор LiFePO4 10 кВт·год\",\n      \"quantity\": 3,\n      \"price\": \"120000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"3/2026\",\n    \"heldOn\": \"2026-11-08\"\n  }\n}",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Руденко\",\n    \"firstName\": \"Галина\",\n    \"middleName\": \"Степанівна\"\n  },\n  \"contact\": {\n    \"email\": \"verba@example.com\",\n    \"phone\": \"+380501234567\"\n  },\n  \"buildings\": [\n    {\n      \"address\": \"м. Рівне, вул. Прикладна, 3\",\n      \"floors\": 9,\n      \"apartments\": 72,\n      \"lifts\": 2,\n      \"equipment\": [\n        {\n          \"kind\": \"INVERTER\",\n          \"name\": \"Гібридний інвертор 20 кВт\",\n          \"quantity\": 1,\n          \"price\": \"280000.00\"\n        },\n        {\n          \"kind\": \"BATTERY\",\n          \"name\": \"Акумулятор LiFePO4 10 кВт·год\",\n          \"quantity\": 3,\n          \"price\": \"120000.00\"\n        }\n      ]\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"3/2026\",\n    \"heldOn\": \"2026-11-08\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3111,7 +3111,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const { calculation } = pm.response.json();",
+                  "const [{ calculation }] = pm.response.json().buildings;",
                   "pm.test('AC-24.1 Заяву з лютого рахують за редакцією, яка діяла в лютому', () => {",
                   "    pm.expect(calculation).to.include({ edition: '2026-01-01', sharePercent: 70, amount: '448000.00' });",
                   "});",
@@ -4640,7 +4640,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"head\": {\n    \"lastName\": \"Руденко\",\n    \"firstName\": \"Галина\",\n    \"middleName\": \"Степанівна\"\n  },\n  \"contact\": {\n    \"email\": \"verba@example.com\",\n    \"phone\": \"+380501234567\"\n  },\n  \"building\": {\n    \"address\": \"м. Рівне, вул. Прикладна, 3\",\n    \"floors\": 9,\n    \"apartments\": 72,\n    \"lifts\": 2\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"INVERTER\",\n      \"name\": \"Гібридний інвертор 20 кВт\",\n      \"quantity\": 1,\n      \"price\": \"280000.00\"\n    },\n    {\n      \"kind\": \"BATTERY\",\n      \"name\": \"Акумулятор LiFePO4 10 кВт·год\",\n      \"quantity\": 3,\n      \"price\": \"120000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"3/2026\",\n    \"heldOn\": \"2026-11-08\"\n  }\n}",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Руденко\",\n    \"firstName\": \"Галина\",\n    \"middleName\": \"Степанівна\"\n  },\n  \"contact\": {\n    \"email\": \"verba@example.com\",\n    \"phone\": \"+380501234567\"\n  },\n  \"buildings\": [\n    {\n      \"address\": \"м. Рівне, вул. Прикладна, 3\",\n      \"floors\": 9,\n      \"apartments\": 72,\n      \"lifts\": 2,\n      \"equipment\": [\n        {\n          \"kind\": \"INVERTER\",\n          \"name\": \"Гібридний інвертор 20 кВт\",\n          \"quantity\": 1,\n          \"price\": \"280000.00\"\n        },\n        {\n          \"kind\": \"BATTERY\",\n          \"name\": \"Акумулятор LiFePO4 10 кВт·год\",\n          \"quantity\": 3,\n          \"price\": \"120000.00\"\n        }\n      ]\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"3/2026\",\n    \"heldOn\": \"2026-11-08\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4688,7 +4688,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const { calculation } = pm.response.json();",
+                  "const [{ calculation }] = pm.response.json().buildings;",
                   "pm.test('AC-24.4 За новою редакцією без генератора частка більша', () => {",
                   "    pm.expect(calculation).to.include({ edition: '2027-03-01', sharePercent: 80, amount: '512000.00' });",
                   "});",

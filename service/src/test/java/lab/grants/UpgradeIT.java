@@ -148,7 +148,12 @@ class UpgradeIT {
         assertThat(sokil.status()).isEqualTo("APPROVED");
         assertThat(file.path("messages")).hasSize(2).noneMatch(message -> message.has("letter"));
         assertThat(file.path("calculation").path("floorsSource").asString()).isEqualTo("APPLICATION");
-        assertThat(sokil.caseInVersion2().path("calculation").path("edition").asString())
+        assertThat(sokil.caseInVersion2()
+                        .path("buildings")
+                        .path(0)
+                        .path("calculation")
+                        .path("edition")
+                        .asString())
                 .isEqualTo("2026-01-01");
     }
 

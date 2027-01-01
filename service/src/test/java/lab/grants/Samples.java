@@ -55,9 +55,38 @@ final class Samples {
                  "meeting": {"number": "3/2026", "heldOn": "%s"}}""".formatted(BUILDINGS.incrementAndGet(), meeting));
     }
 
+    /** The same for version 2, where every building comes with its own equipment. */
+    static ObjectNode inVersion2(ObjectNode application) {
+        ObjectNode newer = application.deepCopy();
+        newer.remove("building");
+        newer.remove("equipment");
+        addBuilding(newer.putArray("buildings"), application);
+        return newer;
+    }
+
+    /** For version 2 and several buildings that no other test knows: № 1, № 2 and so on in the same street. */
+    static ObjectNode application(LocalDate meeting, int buildings) {
+        ObjectNode application = inVersion2(application(meeting));
+        ArrayNode list = application.putArray("buildings");
+        for (int number = 1; number <= buildings; number++) {
+            addBuilding(list, application(meeting)).put("address", "м. Київ, вул. Прикладна, " + number);
+        }
+        return application;
+    }
+
+    private static ObjectNode addBuilding(ArrayNode buildings, ObjectNode application) {
+        ObjectNode building = application.path("building").deepCopy().asObject();
+        building.set("equipment", application.path("equipment"));
+        buildings.add(building);
+        return building;
+    }
+
     /** The building of this application, as its register should know it. */
     static Building building(JsonNode application) {
-        JsonNode building = application.path("building");
+        return inTheRegister(application.path("building"));
+    }
+
+    static Building inTheRegister(JsonNode building) {
         return Building.active(
                 building.path("identifier").asString(),
                 building.path("address").asString(),
