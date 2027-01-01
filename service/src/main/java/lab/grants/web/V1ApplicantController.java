@@ -50,13 +50,21 @@ class V1ApplicantController implements ApplicantApi {
 
     @Override
     public ResponseEntity<Receipt> correctApplication(UUID applicationId, ApplicationData applicationData) {
+        mustHaveOneBuilding(applicationId);
         return ResponseEntity.ok(V1Contract.receipt(
                 desk.correct(caller.associationCode(), applicationId, V1Contract.submission(applicationData))));
     }
 
     @Override
     public ResponseEntity<Void> explain(UUID applicationId, Explanation explanation) {
+        mustHaveOneBuilding(applicationId);
         desk.explain(caller.associationCode(), applicationId, explanation.getText());
         return ResponseEntity.noContent().build();
+    }
+
+    /** What a program cannot show, its user must not change either. */
+    private void mustHaveOneBuilding(UUID applicationId) {
+        V1Contract.onlyBuilding(
+                desk.view(caller.associationCode(), applicationId).submission());
     }
 }

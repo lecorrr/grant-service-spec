@@ -83,6 +83,34 @@ class SeveralBuildingsIT extends FullService {
                         ADDRESS + "1. Реєстр будівель не відповідав добу. Поверхи не підтверджено реєстром будівель.");
     }
 
+    @Test
+    @DisplayName("AC-N06.3 Version 1 has such an application in its lists and shows no part of it")
+    void version1LeadsToVersion2() {
+        UUID id = file(building(1), building(2));
+        String path = "/api/v1/applications/" + id;
+        String applicant = client.association(inReview(id).application().associationCode());
+        String specialist = client.staff("ilnytskyi");
+
+        assertThat(texts(client.get("/api/v1/applications", applicant).json().path("items"), "id"))
+                .containsExactly(id.toString());
+        assertThat(List.of(
+                        client.get(path, applicant),
+                        client.post(path + "/corrections", applicant, Samples.application(today())),
+                        client.post(path + "/explanations", applicant, Samples.explanation("Будинків справді два.")),
+                        client.get(path + "/case", specialist),
+                        client.post(path + "/reviews", specialist, Samples.APPROVE),
+                        client.post(path + "/decisions", client.staff("verbytskyi"), Samples.CONFIRM)))
+                .allSatisfy(answer -> {
+                    refused(answer, 409, "WRONG_STATUS");
+                    assertThat(answer.json().path("detail").asString()).contains("кілька будинків");
+                    assertThat(answer.response().headers().firstValue("Link"))
+                            .get()
+                            .asString()
+                            .startsWith("</api/v2/applications/" + id);
+                });
+        refused(client.get(path, client.association(Samples.association().code())), 404, "APPLICATION_NOT_FOUND");
+    }
+
     /** With nine floors. */
     private Building building(int number) {
         String identifier = Samples.building(Samples.application(today())).identifier();

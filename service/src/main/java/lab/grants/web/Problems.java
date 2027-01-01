@@ -70,6 +70,15 @@ class Problems {
         };
     }
 
+    /** The only one of them that version 2 does not know. */
+    @ExceptionHandler
+    ResponseEntity<Problem> severalBuildings(V1Contract.SeveralBuildings e) {
+        return answer(
+                HttpStatus.CONFLICT,
+                CodeEnum.WRONG_STATUS,
+                "У заяві кілька будинків, а ця програма вміє показати лише один. Оновіть її.");
+    }
+
     @ExceptionHandler
     ResponseEntity<Problem> invalid(InvalidRequest e) {
         return invalid(e.errors());

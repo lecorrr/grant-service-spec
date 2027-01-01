@@ -45,16 +45,23 @@ class V1AgencyController implements AgencyApi {
 
     @Override
     public ResponseEntity<Void> reviewApplication(UUID applicationId, ReviewRequest request) {
+        mustHaveOneBuilding(applicationId);
         requests.review(applicationId, V1Contract.draft(request));
         return ResponseEntity.noContent().build();
     }
 
     @Override
     public ResponseEntity<Void> decide(UUID applicationId, DecisionRequest request) {
+        mustHaveOneBuilding(applicationId);
         switch (request.getOutcome()) {
             case CONFIRM -> requests.confirm(applicationId, request.getComment());
             case RETURN -> requests.returnForReview(applicationId, request.getComment());
         }
         return ResponseEntity.noContent().build();
+    }
+
+    /** What a program cannot show, its user must not decide either. */
+    private void mustHaveOneBuilding(UUID applicationId) {
+        V1Contract.onlyBuilding(desk.open(applicationId).submission());
     }
 }

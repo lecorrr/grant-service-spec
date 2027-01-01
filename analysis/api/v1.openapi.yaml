@@ -145,6 +145,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/OnlyInVersion2'
 
   /api/v1/applications/{applicationId}/corrections:
     parameters:
@@ -281,6 +283,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/OnlyInVersion2'
 
   /api/v1/applications/{applicationId}/reviews:
     parameters:
@@ -389,6 +393,14 @@ components:
             $ref: '#/components/schemas/Problem'
     NotFound:
       description: Такої заяви немає або вона чужа (`APPLICATION_NOT_FOUND`)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    OnlyInVersion2:
+      description: |
+        У заяві кілька будинків (`WRONG_STATUS`), а версія 1 знає лише про один. Адресу у версії 2 названо в заголовку
+        `Link`. Так само відповідають і всі дії з цією заявою.
       content:
         application/problem+json:
           schema:

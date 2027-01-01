@@ -47,6 +47,11 @@ import org.jspecify.annotations.Nullable;
 
 /** Between the models of the contract and the types of the service. Both have the same names for the same things. */
 final class V1Contract {
+    /** Version 2 shows this application, and the answer says where. */
+    static final class SeveralBuildings extends RuntimeException {
+        private static final long serialVersionUID = 1;
+    }
+
     private V1Contract() {}
 
     static Submission submission(ApplicationData data) {
@@ -77,7 +82,7 @@ final class V1Contract {
 
     static ApplicationData data(Submission submission) {
         lab.grants.rules.PersonName head = submission.head();
-        Submission.Building building = submission.buildings().getFirst();
+        Submission.Building building = onlyBuilding(submission);
         return new ApplicationData(
                 new PersonName(head.lastName(), head.firstName()).middleName(head.middleName()),
                 new Contact(submission.contact().email(), submission.contact().phone()),
@@ -91,6 +96,14 @@ final class V1Contract {
                                 item.price().toString()))
                         .toList(),
                 new Meeting(submission.meeting().number(), submission.meeting().heldOn()));
+    }
+
+    /** This version has room for one building, and a part of an application would pass for the whole of it. */
+    static Submission.Building onlyBuilding(Submission submission) {
+        if (submission.buildings().size() > 1) {
+            throw new SeveralBuildings();
+        }
+        return submission.buildings().getFirst();
     }
 
     /** People copy an identifier with whatever stands between its parts. */
