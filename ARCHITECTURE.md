@@ -27,6 +27,7 @@ something breaks, and what each decision costs.
 | Letters | Two to four for an application, at most one a second. The 2,000 of that hour take 34 minutes |
 | A letter that the mail server puts off | Goes again after 1, 2, 4 and up to 30 minutes, for three days |
 | A service that died in the middle of a question | Asks it again about half a minute after its start |
+| A start after a new day off | Counts the terms of the applications under way again. With 2,000 of them, each with a new message, that took nine seconds on four processors |
 | A letters service that died in the middle of a letter | Sends it again after ten minutes, the others at once |
 | Connections to the database | Ten, and five for the letters service. A request waits five seconds for a free one |
 | A request | 256 KB at most |
@@ -42,7 +43,7 @@ something breaks, and what each decision costs.
 | The service to the broker | The letters wait in a table. Nothing else notices | After five seconds it counts as down, and the letter goes again a second later | The letters service knows the letter by its number. If a letter has no end after an hour, it is handed over once more, because a broker that has lost its queues tells nobody |
 | The broker to either service | The events wait in a queue on its disk | The same | It forgets an event only when the service has it in the database. The second one changes nothing |
 | The letters service to the mail server | All letters wait. Once a minute one of them tries whether the server is back. What has waited for three days is given up, and the case says so | It has 30 seconds for each answer. A letter that gets none is put off, and the others go on | **The same letter comes twice**, with the same `Message-ID` |
-| A timer of the process | It is a row in the database. What came due while the service was away happens after the start | | It is gone in the same transaction as its effect |
+| A timer of the process | It is a row in the database. What came due while the service was away happens after the start, unless the term has become longer in the meantime | | It is gone in the same transaction as its effect |
 | A migration to its database | The service does not start | It gives up after waiting five seconds for a lock | It can be repeated. A second run changes only the password for Cockpit |
 
 **A mistake of ours is something else than a silent register.** An application on which the program breaks three times
@@ -106,6 +107,7 @@ Each service has a `Migration`, a program that runs before it, with the rights o
 | The order of the steps | `analysis/processes/to-be.bpmn` alone, as long as the steps are the same |
 | The share or the cap of the money | `analysis/processes/grant-amount.dmn`, then `make tables` |
 | A term | `rules/Deadlines.java`, and RULE-05 |
+| A day off in the middle of the week | nothing in the code: [a row and a restart](analysis/duty.md#робочі-й-вихідні-дні) |
 | What a message and its letter say | `cases/Wording.java` |
 | A field of the application | `analysis/api/v2.openapi.yaml`. The compiler then leads to `web/Contract.java`, and a new migration follows |
 | One more register | an interface in `cases`, a client in `registry`, a worker in `process`, a step on the diagram, and a line on the page for whoever is on duty. The register of buildings came this way |
@@ -124,6 +126,11 @@ under way ends by the model with which it began.
 **The engine lives inside the service and shares its database.** An application and the state of its process change in
 one transaction. Two separate systems could disagree after any crash, and somebody would have to bring them together.
 *Price:* they are updated together, and the load of one is the load of the other.
+
+**A term is counted from what has happened, and every start counts it again.** The registration, the pauses and the
+extension are facts, and the last day only follows from them. So a new day off or a corrected rule reaches the
+applications that are under way, too.
+*Price:* a new day off waits for a restart, and a start waits for the count.
 
 **Registers are asked outside of a transaction.** An answer may take twenty seconds, and for so long nobody should hold
 a connection or a lock. The process leaves a task, and a worker writes the question down, asks it, and stores the answer
