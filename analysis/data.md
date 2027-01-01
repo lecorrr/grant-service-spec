@@ -1,7 +1,7 @@
 # Дані
 
 Що зберігаємо, звідки воно взялося, хто це бачить і коли зникає. Формати полів описано один раз, у
-[контракті API](api/openapi.yaml), обмеження таблиць у міграціях [сервісу заяв](../service/src/main/resources/db/migration) та [сервісу
+[контракті API](api/v2.openapi.yaml), обмеження таблиць у міграціях [сервісу заяв](../service/src/main/resources/db/migration) та [сервісу
 листів](../letters/src/main/resources/db/migration).
 
 ![Заява та все, що з нею пов'язано](uml/domain.svg)

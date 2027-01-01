@@ -1,0 +1,1115 @@
+openapi: 3.0.3
+info:
+  title: Сервіс «Дім із запасом»
+  version: 1.2.0
+  description: |
+    Заяви ОСББ на часткову оплату резервного живлення: подання, розгляд, рішення.
+
+    **Версія 1 працює до 1 жовтня 2027 року.** Нові програми пишуть для [версії 2](v2.openapi.yaml), а як перейти на неї,
+    описано в [README](README.md#перехід-на-версію-2). Доти в цій версії нічого не зникає і не міняє змісту.
+
+    Спільні правила (помилки, дати, гроші, повтори) описано в [README](README.md). `x-requirements` біля кожної операції
+    називає вимоги, які вона виконує.
+  license:
+    name: MIT
+    url: https://opensource.org/license/mit
+servers:
+  - url: http://127.0.0.1:8420
+    description: стенд на цій машині
+security:
+  - bearer: []
+tags:
+  - name: applicant
+    description: Що може голова правління ОСББ. Код ОСББ сервіс бере із входу, а не із запиту.
+  - name: agency
+    description: Що можуть працівники агенції.
+
+paths:
+  /api/v1/applications:
+    post:
+      tags: [applicant]
+      operationId: submitApplication
+      deprecated: true
+      x-sunset: '2027-10-01'
+      summary: Подати заяву
+      description: |
+        Відповідь приходить, коли заяву вже зареєстровано. Перевірка в ЄДР починається після відповіді, тож недоступний
+        реєстр подати заяву не заважає.
+      x-requirements: [FR-01, FR-02, FR-05, FR-07, FR-20]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Випадкове значення, нове для кожної заяви. Якщо відповідь загубилася, повторіть запит з тим самим ключем.
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9-]{16,64}$'
+          example: 7c0f1c5e-8a0b-4a52-9a37-1b1f1f0f6a11
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplicationData'
+      responses:
+        '201':
+          description: Заяву зареєстровано
+          headers:
+            Location:
+              description: Адреса заяви
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '400':
+          $ref: '#/components/responses/Malformed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: В ОСББ уже є чинна заява (`ACTIVE_APPLICATION_EXISTS`). Її номер названо в поясненні.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: about:blank
+                title: Conflict
+                status: 409
+                code: ACTIVE_APPLICATION_EXISTS
+                detail: Ваше ОСББ уже має чинну заяву ДЗ-2026-000017. Нову можна подати після відмови або закриття.
+        '422':
+          description: Є помилки в полях (`VALIDATION_FAILED`) або ключ уже використано для іншої заяви (`IDEMPOTENCY_KEY_REUSED`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: about:blank
+                title: Unprocessable Content
+                status: 422
+                code: VALIDATION_FAILED
+                detail: У заяві 2 помилки.
+                errors:
+                  - field: contact.phone
+                    code: FORMAT
+                    message: Вкажіть телефон у вигляді +380671234567
+                  - field: equipment[0].price
+                    code: REQUIRED
+                    message: Заповніть це поле
+    get:
+      tags: [applicant]
+      operationId: listOwnApplications
+      deprecated: true
+      x-sunset: '2027-10-01'
+      summary: Мої заяви
+      description: Усі заяви свого ОСББ, найновіша перша.
+      x-requirements: [FR-14]
+      responses:
+        '200':
+          description: Заяви
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationList'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/applications/{applicationId}:
+    parameters:
+      - $ref: '#/components/parameters/ApplicationId'
+    get:
+      tags: [applicant]
+      operationId: getApplication
+      deprecated: true
+      x-sunset: '2027-10-01'
+      summary: Стан заяви
+      description: Що із заявою зараз, хто має діяти далі та до якого дня.
+      x-requirements: [FR-05, FR-09, FR-10, FR-13, FR-14]
+      responses:
+        '200':
+          description: Заява
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationCard'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/applications/{applicationId}/corrections:
+    parameters:
+      - $ref: '#/components/parameters/ApplicationId'
+    post:
+      tags: [applicant]
+      operationId: correctApplication
+      deprecated: true
+      x-sunset: '2027-10-01'
+      summary: Виправити заяву
+      description: |
+        Можливо лише тоді, коли заяву залишено без руху. Надсилають заяву цілком, а не самі зміни. Номер і дата реєстрації
+        лишаються попередніми, перевірка починається знову.
+      x-requirements: [FR-09]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplicationData'
+      responses:
+        '200':
+          description: Виправлення прийнято
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '400':
+          $ref: '#/components/responses/Malformed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/WrongStatus'
+        '422':
+          $ref: '#/components/responses/Invalid'
+
+  /api/v1/applications/{applicationId}/explanations:
+    parameters:
+      - $ref: '#/components/parameters/ApplicationId'
+    post:
+      tags: [applicant]
+      operationId: explain
+      deprecated: true
+      x-sunset: '2027-10-01'
+      summary: Дати пояснення
+      description: Можливо лише тоді, коли агенція повідомила про намір відмовити. Пояснення можна дати один раз.
+      x-requirements: [FR-10]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Explanation'
+      responses:
+        '204':
+          description: Пояснення прийнято, заява знову у спеціаліста
+        '400':
+          $ref: '#/components/responses/Malformed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/WrongStatus'
+        '422':
+          $ref: '#/components/responses/Invalid'
+
+  /api/v1/work-items:
+    get:
+      tags: [agency]
+      operationId: listWorkItems
+      deprecated: true
+      x-sunset: '2027-10-01'
+      summary: Моя черга
+      description: |
+        Спеціаліст бачить заяви на розгляді, керівник бачить заяви на затвердженні. Першими йдуть ті, чий день рішення
+        ближчий. Щоб отримати наступну сторінку, передайте `next` з попередньої відповіді як `after`.
+      x-requirements: [FR-08, FR-12]
+      parameters:
+        - name: after
+          in: query
+          description: Позначка кінця попередньої сторінки
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9_-]{1,100}$'
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Сторінка черги
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkItems'
+        '400':
+          $ref: '#/components/responses/Malformed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/applications/{applicationId}/case:
+    parameters:
+      - $ref: '#/components/parameters/ApplicationId'
+    get:
+      tags: [agency]
+      operationId: getCase
+      deprecated: true
+      x-sunset: '2027-10-01'
+      summary: Справа
+      description: Усе, що потрібно для висновку, на одному екрані.
+      x-requirements: [FR-03, FR-06, FR-08, FR-10, FR-15, FR-18, FR-20, FR-22]
+      responses:
+        '200':
+          description: Справа
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseFile'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/applications/{applicationId}/reviews:
+    parameters:
+      - $ref: '#/components/parameters/ApplicationId'
+    post:
+      tags: [agency]
+      operationId: reviewApplication
+      deprecated: true
+      x-sunset: '2027-10-01'
+      summary: Записати висновок
+      description: |
+        Лише для спеціаліста. `APPROVE` передає заяву керівникові. `SUSPEND` залишає її без руху, потрібен хоча б один
+        недолік. `REFUSE` потребує підстави: якщо заявника ще не вислухано, система спершу просить його пояснити.
+      x-requirements: [FR-08, FR-09, FR-10]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewRequest'
+      responses:
+        '204':
+          description: Висновок записано
+        '400':
+          $ref: '#/components/responses/Malformed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/CannotApprove'
+        '422':
+          $ref: '#/components/responses/Invalid'
+
+  /api/v1/applications/{applicationId}/decisions:
+    parameters:
+      - $ref: '#/components/parameters/ApplicationId'
+    post:
+      tags: [agency]
+      operationId: decide
+      deprecated: true
+      x-sunset: '2027-10-01'
+      summary: Затвердити або повернути
+      description: |
+        Лише для керівника, і не для того, хто робив висновок (`REVIEWER_CANNOT_CONFIRM`). Щоб повернути заяву, потрібне
+        зауваження.
+      x-requirements: [FR-11, FR-13, FR-22]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+      responses:
+        '204':
+          description: Рішення видано або заяву повернуто спеціалістові
+        '400':
+          $ref: '#/components/responses/Malformed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/CannotApprove'
+        '422':
+          $ref: '#/components/responses/Invalid'
+
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      description: На стенді токен видає `POST /stand/sign-in`. Від версії 0.4 його видає вхід через id.gov.ua.
+
+  parameters:
+    ApplicationId:
+      name: applicationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    Malformed:
+      description: Запит неможливо прочитати (`MALFORMED_REQUEST`)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthenticated:
+      description: Немає входу або він закінчився (`UNAUTHENTICATED`)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: Ця дія не для вас (`FORBIDDEN`, `REVIEWER_CANNOT_CONFIRM`)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: Такої заяви немає або вона чужа (`APPLICATION_NOT_FOUND`)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    WrongStatus:
+      description: Зараз ця дія неможлива (`WRONG_STATUS`), наприклад, хтось уже зробив її раніше
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    CannotApprove:
+      description: |
+        Зараз ця дія неможлива (`WRONG_STATUS`) або будинок уже отримав кошти за іншою заявою
+        (`BUILDING_ALREADY_FUNDED`). Номер тієї заяви названо в поясненні.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Invalid:
+      description: Є помилки в полях (`VALIDATION_FAILED`)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+  schemas:
+    ApplicationData:
+      type: object
+      description: Те, що заповнює заявник
+      required: [head, contact, building, equipment, meeting]
+      properties:
+        head:
+          $ref: '#/components/schemas/PersonName'
+        contact:
+          $ref: '#/components/schemas/Contact'
+        building:
+          $ref: '#/components/schemas/Building'
+        equipment:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/EquipmentItem'
+        meeting:
+          $ref: '#/components/schemas/Meeting'
+
+    PersonName:
+      type: object
+      description: Керівник ОСББ, як у ЄДР
+      required: [lastName, firstName]
+      properties:
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Дем'янчук
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Олена
+        middleName:
+          type: string
+          description: Немає, якщо в людини немає по батькові
+          minLength: 1
+          maxLength: 100
+          example: Петрівна
+
+    Contact:
+      type: object
+      required: [email, phone]
+      properties:
+        email:
+          type: string
+          maxLength: 254
+          pattern: '^[^@\s]+@[^@\s]+\.[^@\s]+$'
+          example: osbb.sokil@example.com
+        phone:
+          type: string
+          pattern: '^\+380\d{9}$'
+          example: '+380671234567'
+
+    Building:
+      type: object
+      required: [address, floors, apartments, lifts]
+      properties:
+        identifier:
+          type: string
+          description: |
+            Ідентифікатор будинку, 32 цифри. Немає, якщо громада ще не внесла будинок до реєстру будівель. У запиті між
+            цифрами можуть стояти крапки чи пробіли, у відповіді їх немає.
+          pattern: '^\d([. ]?\d){31}$'
+          example: '99000002800000012026011530000028'
+        address:
+          type: string
+          minLength: 5
+          maxLength: 300
+          example: м. Київ, вул. Прикладна, 12
+        floors:
+          type: integer
+          minimum: 1
+          maximum: 60
+          example: 9
+        apartments:
+          type: integer
+          minimum: 1
+          maximum: 5000
+          example: 144
+        lifts:
+          type: integer
+          minimum: 0
+          maximum: 100
+          example: 4
+
+    EquipmentItem:
+      type: object
+      required: [kind, name, quantity, price]
+      properties:
+        kind:
+          type: string
+          description: Інвертор, акумулятор, генератор, автоматика, монтаж
+          enum: [INVERTER, BATTERY, GENERATOR, AUTOMATION, INSTALLATION]
+        name:
+          type: string
+          minLength: 2
+          maxLength: 200
+          example: Гібридний інвертор 12 кВт
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          example: 1
+        price:
+          $ref: '#/components/schemas/Money'
+
+    Meeting:
+      type: object
+      description: Протокол зборів співвласників, які вирішили купити обладнання
+      required: [number, heldOn]
+      properties:
+        number:
+          type: string
+          minLength: 1
+          maxLength: 50
+          example: 3/2026
+        heldOn:
+          type: string
+          format: date
+          description: Не пізніше дня подання
+          example: '2026-10-18'
+
+    Money:
+      type: string
+      description: Гривні з копійками, рядком. Ціна одиниці, більша за нуль.
+      pattern: '^(?!0+\.00$)\d{1,9}\.\d{2}$'
+      example: '185000.00'
+
+    Receipt:
+      type: object
+      required: [id, number, status, registeredOn, decideBy]
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+          example: ДЗ-2026-000017
+        status:
+          $ref: '#/components/schemas/ApplicationStatus'
+        registeredOn:
+          type: string
+          format: date
+        decideBy:
+          type: string
+          format: date
+          description: День рішення
+
+    ApplicationStatus:
+      type: string
+      description: |
+        Стани і переходи показано на [схемі](../uml/states.svg):
+        зареєстровано, на розгляді, без руху, запрошено пояснити, на затвердженні, кошти погоджено, відмовлено, закрито.
+      enum: [REGISTERED, IN_REVIEW, SUSPENDED, HEARING, AWAITING_DECISION, APPROVED, REFUSED, CLOSED]
+
+    ApplicationList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Receipt'
+
+    ApplicationCard:
+      type: object
+      description: Те, що бачить заявник
+      required: [id, number, status, statusText, registeredOn, decideBy, next, data, messages]
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        status:
+          $ref: '#/components/schemas/ApplicationStatus'
+        statusText:
+          type: string
+          example: На розгляді
+        registeredOn:
+          type: string
+          format: date
+        decideBy:
+          type: string
+          format: date
+        next:
+          $ref: '#/components/schemas/NextStep'
+        defects:
+          type: array
+          description: Лише коли заяву залишено без руху
+          items:
+            $ref: '#/components/schemas/Defect'
+        refusalGround:
+          $ref: '#/components/schemas/RefusalGround'
+        decision:
+          $ref: '#/components/schemas/Decision'
+        data:
+          $ref: '#/components/schemas/ApplicationData'
+        messages:
+          type: array
+          description: Повідомлення агенції, найновіше перше
+          items:
+            $ref: '#/components/schemas/Message'
+
+    NextStep:
+      type: object
+      description: Хто має діяти далі
+      required: [actor, text]
+      properties:
+        actor:
+          type: string
+          description: Заявник, агенція, ЄДР або ніхто
+          enum: [APPLICANT, AGENCY, REGISTRY, NOBODY]
+        text:
+          type: string
+          example: Виправте недоліки й надішліть заяву ще раз.
+        by:
+          type: string
+          format: date
+          description: Останній день
+
+    Defect:
+      type: object
+      description: Недолік заяви. Ці слова заявник отримає й листом, тому посилань у них бути не може.
+      required: [code, what, requirement, howToFix]
+      properties:
+        code:
+          type: string
+          description: Керівник, контакти, будинок, обладнання, протокол зборів
+          enum: [HEAD, CONTACT, BUILDING, EQUIPMENT, MEETING]
+        what:
+          type: string
+          description: Що не так
+          minLength: 10
+          maxLength: 1000
+          pattern: '^(?![\s\S]*(?:://|[Ww][Ww][Ww]\.))[\s\S]*$'
+          example: У заяві вказано іншого керівника, ніж у ЄДР.
+        requirement:
+          type: string
+          description: Яку вимогу порушено
+          minLength: 10
+          maxLength: 1000
+          pattern: '^(?![\s\S]*(?:://|[Ww][Ww][Ww]\.))[\s\S]*$'
+          example: Заяву подає керівник ОСББ, записаний у ЄДР (пункт 4 порядку програми).
+        howToFix:
+          type: string
+          description: Як виправити
+          minLength: 10
+          maxLength: 1000
+          pattern: '^(?![\s\S]*(?:://|[Ww][Ww][Ww]\.))[\s\S]*$'
+          example: Вкажіть чинного керівника або оновіть відомості в ЄДР.
+
+    RefusalGround:
+      type: object
+      description: Підстава відмови
+      required: [code, text]
+      properties:
+        code:
+          type: string
+          description: |
+            Немає в ЄДР, не діє, не ОСББ, будинок уже отримав кошти, недостовірні дані, обладнання не для програми
+          enum:
+            - NOT_IN_REGISTRY
+            - NOT_ACTIVE
+            - NOT_AN_ASSOCIATION
+            - BUILDING_ALREADY_FUNDED
+            - FALSE_DATA
+            - EQUIPMENT_NOT_ELIGIBLE
+        text:
+          type: string
+          description: Заявник отримає ці слова й листом, тому посилань у них бути не може
+          minLength: 10
+          maxLength: 2000
+          pattern: '^(?![\s\S]*(?:://|[Ww][Ww][Ww]\.))[\s\S]*$'
+          example: За даними ЄДР об'єднання перебуває в стані припинення.
+
+    Decision:
+      type: object
+      required: [number, decidedOn, outcome, howToAppeal]
+      properties:
+        number:
+          type: string
+          example: Р-2026-000009
+        decidedOn:
+          type: string
+          format: date
+        outcome:
+          type: string
+          enum: [APPROVED, REFUSED]
+        amount:
+          type: string
+          description: Лише коли кошти погоджено
+          example: '339500.00'
+        refusalGround:
+          $ref: '#/components/schemas/RefusalGround'
+        howToAppeal:
+          type: string
+
+    Message:
+      type: object
+      required: [sentAt, text]
+      properties:
+        sentAt:
+          type: string
+          format: date-time
+        text:
+          type: string
+        actBy:
+          type: string
+          format: date
+          description: До якого дня треба діяти
+
+    SentMessage:
+      type: object
+      required: [sentAt, text]
+      properties:
+        sentAt:
+          type: string
+          format: date-time
+        text:
+          type: string
+        actBy:
+          type: string
+          format: date
+          description: До якого дня заявник має діяти
+        letter:
+          $ref: '#/components/schemas/Letter'
+
+    Letter:
+      type: object
+      description: Лист, який повторює повідомлення. Його немає в повідомлень, написаних до версії 0.2.
+      required: [id, to, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Номер листа. Із нього починається `Message-ID`, за яким область шукає лист у журналі поштового сервера.
+        to:
+          type: string
+          example: osbb.sokil@example.com
+        status:
+          type: string
+          description: |
+            Ще в дорозі, поштовий сервер прийняв, сервер відмовив, сервер мовчав три доби. Чи прочитала лист людина, не
+            знає ніхто.
+          enum: [WAITING, ACCEPTED, REFUSED, GIVEN_UP]
+        finishedAt:
+          type: string
+          format: date-time
+          description: Немає, доки лист у дорозі
+        reason:
+          type: string
+          description: Що відповів сервер, якщо листа не прийняв
+          example: 550 5.1.1 No such user
+
+    Explanation:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 10
+          maxLength: 4000
+
+    WorkItems:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkItem'
+        next:
+          type: string
+          description: Немає, якщо сторінка остання
+
+    WorkItem:
+      type: object
+      required: [applicationId, number, associationCode, status, decideBy, overdue]
+      properties:
+        applicationId:
+          type: string
+          format: uuid
+        number:
+          type: string
+        associationCode:
+          type: string
+          example: '99000028'
+        associationName:
+          type: string
+          description: Назва з ЄДР. Немає, якщо ОСББ у реєстрі не знайдено.
+        status:
+          $ref: '#/components/schemas/ApplicationStatus'
+        decideBy:
+          type: string
+          format: date
+        overdue:
+          type: boolean
+          description: День рішення вже минув
+        remindedOn:
+          type: string
+          format: date
+          description: Коли нагадали про строк
+
+    CaseFile:
+      type: object
+      description: Те, що бачить працівник
+      required:
+        - id
+        - number
+        - associationCode
+        - status
+        - registeredOn
+        - decideBy
+        - data
+        - sameBuilding
+        - findings
+        - reviews
+        - messages
+        - history
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        associationCode:
+          type: string
+        status:
+          $ref: '#/components/schemas/ApplicationStatus'
+        registeredOn:
+          type: string
+          format: date
+        decideBy:
+          type: string
+          format: date
+        data:
+          $ref: '#/components/schemas/ApplicationData'
+        registry:
+          $ref: '#/components/schemas/RegistryAnswer'
+        building:
+          $ref: '#/components/schemas/BuildingAnswer'
+        sameBuilding:
+          type: array
+          description: Номери інших чинних заяв на той самий будинок. Порожньо, якщо таких немає.
+          items:
+            type: string
+            example: ДЗ-2026-000009
+        findings:
+          type: array
+          description: Що не збіглося з реєстрами. Порожньо, якщо збіглося все.
+          items:
+            $ref: '#/components/schemas/Finding'
+        calculation:
+          $ref: '#/components/schemas/Calculation'
+        reviews:
+          type: array
+          description: Висновки, найновіший перший
+          items:
+            $ref: '#/components/schemas/Review'
+        explanation:
+          $ref: '#/components/schemas/Explanation'
+        decision:
+          $ref: '#/components/schemas/Decision'
+        messages:
+          type: array
+          description: Повідомлення агенції заявникові, найновіше перше, і що сталося з листами
+          items:
+            $ref: '#/components/schemas/SentMessage'
+        history:
+          type: array
+          description: Усе, що сталося із заявою, від першої події
+          items:
+            $ref: '#/components/schemas/HistoryEvent'
+
+    RegistryAnswer:
+      type: object
+      description: Відповідь ЄДР на останній запит
+      required: [answeredAt, found]
+      properties:
+        answeredAt:
+          type: string
+          format: date-time
+        found:
+          type: boolean
+        name:
+          type: string
+          example: ОСББ «СОКІЛ»
+        state:
+          type: integer
+          description: Код стану, див. RULE-02
+          example: 1
+        stateText:
+          type: string
+          example: зареєстровано
+        legalFormCode:
+          type: string
+          example: '855'
+        legalFormName:
+          type: string
+        heads:
+          type: array
+          description: Керівники з ЄДР, без підписантів
+          items:
+            type: string
+            example: ДЕМ’ЯНЧУК ОЛЕНА ПЕТРІВНА
+
+    BuildingAnswer:
+      type: object
+      description: |
+        Відповідь реєстру будівель про будинок із заяви. Її немає, якщо в заяві немає ідентифікатора або реєстр ще не
+        відповів.
+      required: [answeredAt, found]
+      properties:
+        answeredAt:
+          type: string
+          format: date-time
+        found:
+          type: boolean
+        status:
+          type: string
+          description: Чинний або анульований ідентифікатор
+          enum: [ACTIVE, CANCELLED]
+        address:
+          type: string
+          example: м. Київ, вул. Прикладна, 12
+        floors:
+          type: integer
+          description: Надземних поверхів. Немає, якщо громада їх не внесла.
+          example: 9
+
+    Finding:
+      type: object
+      required: [code, text]
+      properties:
+        code:
+          type: string
+          enum:
+            - NOT_FOUND
+            - NOT_ACTIVE
+            - OTHER_LEGAL_FORM
+            - OTHER_HEAD
+            - FLOORS_NOT_CONFIRMED
+            - OTHER_FLOORS
+            - BUILDING_NOT_FOUND
+            - BUILDING_CANCELLED
+        text:
+          type: string
+          example: Керівник у заяві та в ЄДР різний.
+
+    Calculation:
+      type: object
+      description: З чого вийшла сума
+      required: [floors, floorsSource, price, sharePercent, cap, amount]
+      properties:
+        floors:
+          type: integer
+          description: Скільки поверхів узято до розрахунку
+          example: 9
+        floorsSource:
+          type: string
+          description: Хто назвав ці поверхи, реєстр будівель чи заявник
+          enum: [REGISTER, APPLICATION]
+        price:
+          type: string
+          description: Ціна всього обладнання
+          example: '485000.55'
+        sharePercent:
+          type: integer
+          example: 70
+        cap:
+          type: string
+          example: '600000.00'
+        amount:
+          type: string
+          example: '339500.00'
+
+    ReviewOutcome:
+      type: string
+      description: Погодити, залишити без руху, відмовити
+      enum: [APPROVE, SUSPEND, REFUSE]
+
+    ReviewRequest:
+      type: object
+      required: [outcome]
+      properties:
+        outcome:
+          $ref: '#/components/schemas/ReviewOutcome'
+        defects:
+          type: array
+          description: Лише для `SUSPEND`, і тоді обов'язково
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/Defect'
+        refusalGround:
+          $ref: '#/components/schemas/RefusalGround'
+        comment:
+          type: string
+          description: Для керівника. Заявник цього не бачить.
+          maxLength: 2000
+
+    Review:
+      type: object
+      required: [reviewedAt, reviewer, outcome]
+      properties:
+        reviewedAt:
+          type: string
+          format: date-time
+        reviewer:
+          type: string
+        outcome:
+          $ref: '#/components/schemas/ReviewOutcome'
+        defects:
+          type: array
+          items:
+            $ref: '#/components/schemas/Defect'
+        refusalGround:
+          $ref: '#/components/schemas/RefusalGround'
+        comment:
+          type: string
+
+    DecisionRequest:
+      type: object
+      required: [outcome]
+      properties:
+        outcome:
+          type: string
+          description: Затвердити висновок або повернути заяву спеціалістові
+          enum: [CONFIRM, RETURN]
+        comment:
+          type: string
+          description: Лише для `RETURN`, і тоді обов'язково. Заявник цього не бачить.
+          minLength: 10
+          maxLength: 2000
+
+    HistoryEvent:
+      type: object
+      required: [at, actor, text]
+      properties:
+        at:
+          type: string
+          format: date-time
+        actor:
+          type: string
+          description: Ім'я працівника, «заявник» або «система»
+        text:
+          type: string
+          example: Заяву зареєстровано, день рішення 1 квітня 2026.
+        comment:
+          type: string
+
+    Problem:
+      type: object
+      description: Помилка за RFC 9457. Програма читає `code`, людина читає `detail`.
+      required: [type, title, status, code, detail]
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        code:
+          type: string
+          enum:
+            - MALFORMED_REQUEST
+            - UNAUTHENTICATED
+            - FORBIDDEN
+            - REVIEWER_CANNOT_CONFIRM
+            - APPLICATION_NOT_FOUND
+            - ACTIVE_APPLICATION_EXISTS
+            - BUILDING_ALREADY_FUNDED
+            - WRONG_STATUS
+            - VALIDATION_FAILED
+            - IDEMPOTENCY_KEY_REUSED
+            - INTERNAL_ERROR
+        detail:
+          type: string
+        errors:
+          type: array
+          description: Усі помилки в полях одразу
+          items:
+            $ref: '#/components/schemas/FieldError'
+
+    FieldError:
+      type: object
+      required: [field, code, message]
+      properties:
+        field:
+          type: string
+          description: Шлях до поля, наприклад `equipment[0].price`
+        code:
+          type: string
+          enum: [REQUIRED, FORMAT, LENGTH, RANGE, NOT_ALLOWED]
+        message:
+          type: string

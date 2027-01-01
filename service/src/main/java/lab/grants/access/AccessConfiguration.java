@@ -3,6 +3,7 @@ package lab.grants.access;
 import static org.springframework.http.HttpMethod.GET;
 import static org.springframework.http.HttpMethod.POST;
 
+import java.util.stream.Stream;
 import lab.grants.api.AgencyApi;
 import lab.grants.api.ApplicantApi;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -75,18 +76,21 @@ class AccessConfiguration {
         AccessDeniedHandler forbidden = (request, response, e) -> problems.resolveException(request, response, null, e);
         return http.authorizeHttpRequests(paths -> paths.requestMatchers(
                                 POST,
-                                ApplicantApi.PATH_SUBMIT_APPLICATION,
-                                ApplicantApi.PATH_CORRECT_APPLICATION,
-                                ApplicantApi.PATH_EXPLAIN)
+                                inEveryVersion(
+                                        ApplicantApi.PATH_SUBMIT_APPLICATION,
+                                        ApplicantApi.PATH_CORRECT_APPLICATION,
+                                        ApplicantApi.PATH_EXPLAIN))
                         .hasRole(Role.APPLICANT.name())
                         .requestMatchers(
-                                GET, ApplicantApi.PATH_LIST_OWN_APPLICATIONS, ApplicantApi.PATH_GET_APPLICATION)
+                                GET,
+                                inEveryVersion(
+                                        ApplicantApi.PATH_LIST_OWN_APPLICATIONS, ApplicantApi.PATH_GET_APPLICATION))
                         .hasRole(Role.APPLICANT.name())
-                        .requestMatchers(POST, AgencyApi.PATH_REVIEW_APPLICATION)
+                        .requestMatchers(POST, inEveryVersion(AgencyApi.PATH_REVIEW_APPLICATION))
                         .hasRole(Role.SPECIALIST.name())
-                        .requestMatchers(POST, AgencyApi.PATH_DECIDE)
+                        .requestMatchers(POST, inEveryVersion(AgencyApi.PATH_DECIDE))
                         .hasRole(Role.HEAD.name())
-                        .requestMatchers(GET, AgencyApi.PATH_LIST_WORK_ITEMS, AgencyApi.PATH_GET_CASE)
+                        .requestMatchers(GET, inEveryVersion(AgencyApi.PATH_LIST_WORK_ITEMS, AgencyApi.PATH_GET_CASE))
                         .hasAnyRole(Role.SPECIALIST.name(), Role.HEAD.name())
                         .requestMatchers(GET, "/actuator/health/readiness", "/actuator/health/neighbours")
                         .permitAll()
@@ -100,5 +104,12 @@ class AccessConfiguration {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .csrf(AbstractHttpConfigurer::disable)
                 .build();
+    }
+
+    /** Who may do something does not depend on the version that it is asked in. */
+    private static String[] inEveryVersion(String... paths) {
+        return Stream.of(paths)
+                .flatMap(path -> Stream.of(path, path.replace("/api/v2/", "/api/v1/")))
+                .toArray(String[]::new);
     }
 }

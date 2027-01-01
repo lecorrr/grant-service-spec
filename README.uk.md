@@ -31,7 +31,7 @@
 | роботу, як вона є і як буде | [процеси](analysis/processes/README.md) |
 | як питаємо два державні реєстри і що робимо, коли вони мовчать | [ЄДР через SOAP](analysis/integrations/edr.md), [будівлі через REST](analysis/integrations/buildings.md) |
 | навіщо листам черга і що буде, якщо дорогою зупиниться програма | [листи](analysis/integrations/letters.md), [контракт подій](analysis/integrations/letters.asyncapi.yaml) |
-| на що можуть покластися інші програми | [контракт API](analysis/api/openapi.yaml), [його правила](analysis/api/README.md) |
+| на що можуть покластися інші програми | [контракт API](analysis/api/v2.openapi.yaml), [його правила](analysis/api/README.md) |
 | що робити черговому о третій ночі | [одну сторінку](analysis/duty.md) |
 | чи все зроблено | [простежуваність](analysis/traceability.md) |
 

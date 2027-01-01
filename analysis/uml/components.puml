@@ -8,7 +8,7 @@ actor "Черговий" as duty
 
 node "Агенція" {
   node "Контейнер service" {
-    component "API\n<size:10>openapi.yaml" as api
+    component "API\n<size:10>версії 1 і 2" as api
     component "Заяви і рішення\n<size:10>правила, строки, доступ" as cases
     component "Рушій процесу\n<size:10>to-be.bpmn, *.dmn" as engine
     component "Запити до реєстрів" as registries

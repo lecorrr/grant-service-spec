@@ -32,7 +32,7 @@ through all of it. A shorter way:
 | the work as it is and as it will be | [processes](analysis/processes/README.md) |
 | how two state registers are asked, and what happens when they are silent | [ЄДР over SOAP](analysis/integrations/edr.md), [buildings over REST](analysis/integrations/buildings.md) |
 | why letters go through a queue, and what if a program dies on their way | [letters](analysis/integrations/letters.md), [the contract of the events](analysis/integrations/letters.asyncapi.yaml) |
-| what other programs may rely on | [the contract of the API](analysis/api/openapi.yaml), [its rules](analysis/api/README.md) |
+| what other programs may rely on | [the contract of the API](analysis/api/v2.openapi.yaml), [its rules](analysis/api/README.md) |
 | what whoever is on duty does at three in the morning | [one page](analysis/duty.md) |
 | whether all of it was done | [traceability](analysis/traceability.md) |
 

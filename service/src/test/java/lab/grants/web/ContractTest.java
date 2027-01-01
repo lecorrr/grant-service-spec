@@ -18,7 +18,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/** {@link Contract} turns words into each other by name, so a word on one side only would fail when it is first used. */
+/**
+ * {@link Contract} and {@link V1Contract} turn words into each other by name, so a word on one side only would fail when
+ * it is first used.
+ */
 class ContractTest {
     static Stream<Arguments> words() {
         return Stream.of(
@@ -28,7 +31,16 @@ class ContractTest {
                 Arguments.of(NextStep.ActorEnum.values(), lab.grants.cases.NextStep.Actor.values()),
                 Arguments.of(ReviewOutcome.values(), Review.Outcome.values()),
                 Arguments.of(Defect.CodeEnum.values(), Review.DefectCode.values()),
-                Arguments.of(RefusalGround.CodeEnum.values(), Review.GroundCode.values()));
+                Arguments.of(RefusalGround.CodeEnum.values(), Review.GroundCode.values()),
+                Arguments.of(lab.grants.api.v1.model.ApplicationStatus.values(), ApplicationStatus.values()),
+                Arguments.of(
+                        lab.grants.api.v1.model.EquipmentItem.KindEnum.values(), Submission.EquipmentKind.values()),
+                Arguments.of(lab.grants.api.v1.model.Finding.CodeEnum.values(), lab.grants.cases.Finding.values()),
+                Arguments.of(
+                        lab.grants.api.v1.model.NextStep.ActorEnum.values(), lab.grants.cases.NextStep.Actor.values()),
+                Arguments.of(lab.grants.api.v1.model.ReviewOutcome.values(), Review.Outcome.values()),
+                Arguments.of(lab.grants.api.v1.model.Defect.CodeEnum.values(), Review.DefectCode.values()),
+                Arguments.of(lab.grants.api.v1.model.RefusalGround.CodeEnum.values(), Review.GroundCode.values()));
     }
 
     @ParameterizedTest

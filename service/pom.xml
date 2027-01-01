@@ -107,6 +107,36 @@
                 <groupId>org.openapitools</groupId>
                 <artifactId>openapi-generator-maven-plugin</artifactId>
                 <version>${openapi-generator.version}</version>
+                <configuration>
+                    <generatorName>spring</generatorName>
+                    <generateSupportingFiles>false</generateSupportingFiles>
+                    <generateApiTests>false</generateApiTests>
+                    <generateModelTests>false</generateModelTests>
+                    <generateApiDocumentation>false</generateApiDocumentation>
+                    <generateModelDocumentation>false</generateModelDocumentation>
+                    <configOptions>
+                        <interfaceOnly>true</interfaceOnly>
+                        <skipDefaultInterface>true</skipDefaultInterface>
+                        <useSpringBoot4>true</useSpringBoot4>
+                        <useJackson3>true</useJackson3>
+                        <useTags>true</useTags>
+                        <useBeanValidation>true</useBeanValidation>
+                        <performBeanValidation>false</performBeanValidation>
+                        <useSpringBuiltInValidation>true</useSpringBuiltInValidation>
+                        <useJspecify>true</useJspecify>
+                        <openApiNullable>false</openApiNullable>
+                        <!-- What there is none of is left out of the answer, not sent as null or []. -->
+                        <containerDefaultToNull>true</containerDefaultToNull>
+                        <generateJsonIncludeAnnotations>false</generateJsonIncludeAnnotations>
+                        <generateJsonSetterNullsAnnotations>false</generateJsonSetterNullsAnnotations>
+                        <documentationProvider>none</documentationProvider>
+                        <annotationLibrary>none</annotationLibrary>
+                        <hideGenerationTimestamp>true</hideGenerationTimestamp>
+                        <dateLibrary>java8</dateLibrary>
+                        <serializableModel>false</serializableModel>
+                        <sourceFolder>src/main/java</sourceFolder>
+                    </configOptions>
+                </configuration>
                 <executions>
                     <execution>
                         <id>api</id>
@@ -114,37 +144,22 @@
                             <goal>generate</goal>
                         </goals>
                         <configuration>
-                            <inputSpec>${analysis}/api/openapi.yaml</inputSpec>
-                            <generatorName>spring</generatorName>
+                            <inputSpec>${analysis}/api/v2.openapi.yaml</inputSpec>
                             <apiPackage>lab.grants.api</apiPackage>
                             <modelPackage>lab.grants.api.model</modelPackage>
-                            <generateSupportingFiles>false</generateSupportingFiles>
-                            <generateApiTests>false</generateApiTests>
-                            <generateModelTests>false</generateModelTests>
-                            <generateApiDocumentation>false</generateApiDocumentation>
-                            <generateModelDocumentation>false</generateModelDocumentation>
-                            <configOptions>
-                                <interfaceOnly>true</interfaceOnly>
-                                <skipDefaultInterface>true</skipDefaultInterface>
-                                <useSpringBoot4>true</useSpringBoot4>
-                                <useJackson3>true</useJackson3>
-                                <useTags>true</useTags>
-                                <useBeanValidation>true</useBeanValidation>
-                                <performBeanValidation>false</performBeanValidation>
-                                <useSpringBuiltInValidation>true</useSpringBuiltInValidation>
-                                <useJspecify>true</useJspecify>
-                                <openApiNullable>false</openApiNullable>
-                                <!-- What there is none of is left out of the answer, not sent as null or []. -->
-                                <containerDefaultToNull>true</containerDefaultToNull>
-                                <generateJsonIncludeAnnotations>false</generateJsonIncludeAnnotations>
-                                <generateJsonSetterNullsAnnotations>false</generateJsonSetterNullsAnnotations>
-                                <documentationProvider>none</documentationProvider>
-                                <annotationLibrary>none</annotationLibrary>
-                                <hideGenerationTimestamp>true</hideGenerationTimestamp>
-                                <dateLibrary>java8</dateLibrary>
-                                <serializableModel>false</serializableModel>
-                                <sourceFolder>src/main/java</sourceFolder>
-                            </configOptions>
+                        </configuration>
+                    </execution>
+                    <!-- Goes away on 1 October 2027, and the classes V1... with it. -->
+                    <execution>
+                        <id>api-v1</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <inputSpec>${analysis}/api/v1.openapi.yaml</inputSpec>
+                            <output>${project.build.directory}/generated-sources/openapi-v1</output>
+                            <apiPackage>lab.grants.api.v1</apiPackage>
+                            <modelPackage>lab.grants.api.v1.model</modelPackage>
                         </configuration>
                     </execution>
                 </executions>

@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Сервіс «Дім із запасом»
-  version: 1.1.0
+  version: 2.0.0
   description: |
     Заяви ОСББ на часткову оплату резервного живлення: подання, розгляд, рішення.
 
@@ -22,7 +22,7 @@ tags:
     description: Що можуть працівники агенції.
 
 paths:
-  /api/v1/applications:
+  /api/v2/applications:
     post:
       tags: [applicant]
       operationId: submitApplication
@@ -113,7 +113,7 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
-  /api/v1/applications/{applicationId}:
+  /api/v2/applications/{applicationId}:
     parameters:
       - $ref: '#/components/parameters/ApplicationId'
     get:
@@ -136,7 +136,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
-  /api/v1/applications/{applicationId}/corrections:
+  /api/v2/applications/{applicationId}/corrections:
     parameters:
       - $ref: '#/components/parameters/ApplicationId'
     post:
@@ -173,7 +173,7 @@ paths:
         '422':
           $ref: '#/components/responses/Invalid'
 
-  /api/v1/applications/{applicationId}/explanations:
+  /api/v2/applications/{applicationId}/explanations:
     parameters:
       - $ref: '#/components/parameters/ApplicationId'
     post:
@@ -204,7 +204,7 @@ paths:
         '422':
           $ref: '#/components/responses/Invalid'
 
-  /api/v1/work-items:
+  /api/v2/work-items:
     get:
       tags: [agency]
       operationId: listWorkItems
@@ -241,7 +241,7 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
-  /api/v1/applications/{applicationId}/case:
+  /api/v2/applications/{applicationId}/case:
     parameters:
       - $ref: '#/components/parameters/ApplicationId'
     get:
@@ -264,7 +264,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
-  /api/v1/applications/{applicationId}/reviews:
+  /api/v2/applications/{applicationId}/reviews:
     parameters:
       - $ref: '#/components/parameters/ApplicationId'
     post:
@@ -297,7 +297,7 @@ paths:
         '422':
           $ref: '#/components/responses/Invalid'
 
-  /api/v1/applications/{applicationId}/decisions:
+  /api/v2/applications/{applicationId}/decisions:
     parameters:
       - $ref: '#/components/parameters/ApplicationId'
     post:

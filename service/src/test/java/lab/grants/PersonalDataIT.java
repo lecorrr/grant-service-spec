@@ -4,11 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 import com.rabbitmq.client.AMQP.BasicProperties;
-import java.io.IOException;
-import java.io.Reader;
 import java.net.http.HttpRequest.BodyPublishers;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -19,11 +15,12 @@ import lab.testkit.LettersContract;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
-import org.yaml.snakeyaml.Yaml;
 import tools.jackson.databind.node.ObjectNode;
 
 @ExtendWith(OutputCaptureExtension.class)
@@ -48,18 +45,17 @@ class PersonalDataIT extends FullService {
                 .doesNotContain(filed.token());
     }
 
-    @Test
-    @DisplayName("AC-N01.1 Addresses of requests carry identifiers and nothing else")
+    @ParameterizedTest(name = "AC-N01.1 Addresses of {0} carry identifiers and nothing else")
+    @ValueSource(strings = {"v1", "v2"})
     @SuppressWarnings("unchecked")
-    void addressesNameNobody() throws IOException {
-        try (Reader file = Files.newBufferedReader(Path.of("../analysis/api/openapi.yaml"))) {
-            Map<String, Object> contract = new Yaml().load(file);
-            assertThat(((Map<String, ?>) contract.get("paths")).keySet())
-                    .allSatisfy(path ->
-                            assertThat(path.replace("{applicationId}", "")).doesNotContain("{"));
-            assertThat(contract.toString().split("in=query", -1)).hasSize(3);
-            assertThat(contract.toString()).contains("name=after, in=query", "name=limit, in=query");
-        }
+    void addressesNameNobody(String version) {
+        Map<String, Object> contract = Samples.contract(version);
+
+        assertThat(((Map<String, ?>) contract.get("paths")).keySet())
+                .allSatisfy(
+                        path -> assertThat(path.replace("{applicationId}", "")).doesNotContain("{"));
+        assertThat(contract.toString().split("in=query", -1)).hasSize(3);
+        assertThat(contract.toString()).contains("name=after, in=query", "name=limit, in=query");
     }
 
     @Test

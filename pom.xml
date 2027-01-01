@@ -247,7 +247,7 @@
                 <version>${jacoco.version}</version>
                 <configuration>
                     <excludes>
-                        <!-- Generated from openapi.yaml. -->
+                        <!-- Generated from the contracts. -->
                         <exclude>lab/grants/api/**</exclude>
                     </excludes>
                 </configuration>

@@ -76,7 +76,7 @@ function visit(node: unknown, act: (element: Record<string, unknown>) => void): 
 
 export function readOperations(): Part[] {
   type Operation = { operationId?: string; "x-requirements"?: string[] };
-  const { paths } = parse(read("analysis/api/openapi.yaml")) as { paths: Record<string, Record<string, Operation>> };
+  const { paths } = parse(read("analysis/api/v2.openapi.yaml")) as { paths: Record<string, Record<string, Operation>> };
   return Object.values(paths)
     .flatMap((path) => Object.values(path))
     .flatMap(({ operationId, "x-requirements": reasons = [] }) =>

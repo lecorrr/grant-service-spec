@@ -1,9 +1,16 @@
 package lab.grants;
 
+import java.io.IOException;
+import java.io.Reader;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import lab.registers.Building;
 import lab.registers.Subject;
+import org.yaml.snakeyaml.Yaml;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
@@ -19,6 +26,15 @@ final class Samples {
     private static final AtomicInteger BUILDINGS = new AtomicInteger();
 
     private Samples() {}
+
+    /** The contract of a version of the API, as its clients read it. */
+    static Map<String, Object> contract(String version) {
+        try (Reader file = Files.newBufferedReader(Path.of("../analysis/api/" + version + ".openapi.yaml"))) {
+            return new Yaml().load(file);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
 
     /** An association that no other test knows. */
     static Subject association() {

@@ -2,11 +2,7 @@ package lab.grants;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.io.IOException;
-import java.io.Reader;
 import java.net.http.HttpRequest.BodyPublishers;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -16,38 +12,40 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.yaml.snakeyaml.Yaml;
 
 class AccessIT extends FullService {
-    /** One operation of the contract, so that a new one cannot be forgotten here. */
-    record Operation(String id, String method, String path, String tag) {
+    /** One operation of a contract, so that a new one cannot be forgotten here. */
+    record Operation(String version, String id, String method, String path, String tag) {
         @Override
         public String toString() {
-            return id;
+            return version + " " + id;
         }
     }
 
+    static Stream<Operation> operations() {
+        return Stream.of("v1", "v2").flatMap(AccessIT::operationsOf);
+    }
+
     @SuppressWarnings("unchecked")
-    static Stream<Operation> operations() throws IOException {
-        try (Reader file = Files.newBufferedReader(Path.of("../analysis/api/openapi.yaml"))) {
-            Map<String, Object> contract = new Yaml().load(file);
-            Map<String, Map<String, Object>> paths = (Map<String, Map<String, Object>>) contract.get("paths");
-            return paths.entrySet().stream()
-                    .flatMap(path -> path.getValue().entrySet().stream()
-                            .filter(entry -> entry.getValue() instanceof Map<?, ?> operation
-                                    && operation.containsKey("operationId"))
-                            .map(entry -> {
-                                Map<String, Object> operation = (Map<String, Object>) entry.getValue();
-                                return new Operation(
-                                        (String) operation.get("operationId"),
-                                        entry.getKey().toUpperCase(Locale.ROOT),
-                                        path.getKey()
-                                                .replace(
-                                                        "{applicationId}",
-                                                        UUID.randomUUID().toString()),
-                                        ((List<String>) operation.get("tags")).getFirst());
-                            }));
-        }
+    private static Stream<Operation> operationsOf(String version) {
+        Map<String, Map<String, Object>> paths =
+                (Map<String, Map<String, Object>>) Samples.contract(version).get("paths");
+        return paths.entrySet().stream()
+                .flatMap(path -> path.getValue().entrySet().stream()
+                        .filter(entry ->
+                                entry.getValue() instanceof Map<?, ?> operation && operation.containsKey("operationId"))
+                        .map(entry -> {
+                            Map<String, Object> operation = (Map<String, Object>) entry.getValue();
+                            return new Operation(
+                                    version,
+                                    (String) operation.get("operationId"),
+                                    entry.getKey().toUpperCase(Locale.ROOT),
+                                    path.getKey()
+                                            .replace(
+                                                    "{applicationId}",
+                                                    UUID.randomUUID().toString()),
+                                    ((List<String>) operation.get("tags")).getFirst());
+                        }));
     }
 
     @ParameterizedTest(name = "AC-N04.1 {0} does not work without signing in")

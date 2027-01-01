@@ -77,7 +77,7 @@ takes the place of Trembita and the registers, and a mailbox that of the mail se
 | Module of the service | Owns | May use |
 |---|---|---|
 | `rules` | terms, money, statuses, the comparison of names. Plain Java | nothing |
-| `api` | the contract. Generated from `openapi.yaml` in every build | nothing |
+| `api` | both versions of the contract. Generated from [analysis/api](analysis/api/README.md) in every build | nothing |
 | `cases` | applications, reviews, decisions, the history, every text that people get, the letters that wait, which neighbour is silent, and what it needs from the process and the registers, as interfaces | `rules` |
 | `registry` | the questions to both registers and the reading of their answers | `cases`, `rules` |
 | `process` | the engine: messages, steps, variables, and the workers that ask the registers | `cases`, `rules` |
@@ -107,7 +107,7 @@ Each service has a `Migration`, a program that runs before it, with the rights o
 | The share or the cap of the money | `analysis/processes/grant-amount.dmn`, then `make tables` |
 | A term | `rules/Deadlines.java`, and RULE-05 |
 | What a message and its letter say | `cases/Wording.java` |
-| A field of the application | `analysis/api/openapi.yaml`. The compiler then leads to `web/Contract.java`, and a new migration follows |
+| A field of the application | `analysis/api/v2.openapi.yaml`. The compiler then leads to `web/Contract.java`, and a new migration follows |
 | One more register | an interface in `cases`, a client in `registry`, a worker in `process`, a step on the diagram, and a line on the page for whoever is on duty. The register of buildings came this way |
 | Another mail server | the settings of the letters service |
 | One more program that sends letters | its user, its queue and its rights in `deploy/broker`. The letters service learns its name from the broker |
@@ -160,10 +160,15 @@ licence in production. Operaton continues Camunda 7 under the Apache licence, ru
 still draws them.
 *Price:* a young project. That is one more reason why a single module knows it.
 
-**The contract comes first.** The code that meets HTTP is generated from `openapi.yaml`. A change of the contract that
-the service does not follow does not compile. The events are compared with `letters.asyncapi.yaml` by the tests of both
-services.
+**The contract comes first.** The code that meets HTTP is generated from it. A change of the contract that the service
+does not follow does not compile. The events are compared with `letters.asyncapi.yaml` by the tests of both services.
 *Price:* `web/Contract.java`, which copies between the generated classes and the service's own.
+
+**An old version of the API is a copy that nobody touches.** Programs of others release once a quarter, so version 1
+goes on beside version 2 until 1 October 2027. It has a contract, generated classes and translations of its own, all
+named `V1...`. They share nothing with version 2 but what lies behind it. So no change there can break a program that
+nobody of us can see, and one commit removes it all.
+*Price:* three hundred lines that stand there twice, for seven months.
 
 **What matters most is kept by the database, too.** One live application for an association, one payment for a building,
 one decision for an application, nobody confirms their own review, the history only grows: each of these is a constraint

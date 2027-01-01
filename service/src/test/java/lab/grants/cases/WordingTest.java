@@ -43,7 +43,7 @@ class WordingTest {
                 """ + Wording.HOW_TO_APPEAL);
     }
 
-    /** Every notice, with the longest words that openapi.yaml lets a specialist write. */
+    /** Every notice, with the longest words that the contract lets a specialist write. */
     @Test
     @DisplayName("AC-18.4 The agency's own words have no links, and all of them fit into a letter")
     void noticesFitIntoLetters() {

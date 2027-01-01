@@ -141,6 +141,10 @@ abstract class FullService {
             return "/api/v1/applications/" + text("id");
         }
 
+        String pathInVersion2() {
+            return "/api/v2/applications/" + text("id");
+        }
+
         String number() {
             return text("number");
         }

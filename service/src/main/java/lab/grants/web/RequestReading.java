@@ -34,6 +34,7 @@ class RequestReading {
             validator.clockProvider(() -> clock.withZone(Kyiv.ZONE));
             var mapping = validator.createConstraintMapping();
             mapping.type(Meeting.class).getter("heldOn").constraint(new PastOrPresentDef());
+            mapping.type(lab.grants.api.v1.model.Meeting.class).getter("heldOn").constraint(new PastOrPresentDef());
             validator.addMapping(mapping);
         };
     }
