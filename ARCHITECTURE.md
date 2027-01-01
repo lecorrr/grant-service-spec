@@ -180,7 +180,9 @@ or a missing right, and a mistake in the program does not get past it.
 *Price:* applications are registered one after the other. At less than one a second this does not matter.
 
 **The clock can be moved, on the stand only.** Nobody can wait thirty days to see an application become overdue. The
-service and the engine ask one clock, and the profile `stand` puts a movable one in its place.
+service and the engine ask one clock, and the profile `stand` puts a movable one in its place. That one begins on Monday,
+1 February 2027, whenever somebody starts an empty stand: terms depend on the day of the week and on the first day of the
+new order, and a scenario has to end the same way on every day of the year.
 *Price:* the class is in every jar, asleep. So is the sign-in without a password, until version 0.4 brings a real one.
 
 Left out on purpose:

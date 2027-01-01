@@ -1,6 +1,5 @@
 package lab.grants.stand;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import org.springframework.context.annotation.Bean;
@@ -17,17 +16,17 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration(proxyBeanMethods = false)
 @Profile("stand")
 class Stand {
-    /** After a restart it goes on from where the history ends, or the past would lie in the future. */
+    /** A Monday morning in Kyiv, a month before the new order. Terms depend on the day of the week. */
+    private static final Instant FIRST_DAY = Instant.parse("2027-02-01T07:00:00Z");
+
+    /** After a restart it goes on from where the history ends. */
     @Bean
     StandClock clock(JdbcClient db) {
-        StandClock clock = new StandClock();
-        db.sql("select max(happened_at) from history")
+        return new StandClock(db.sql("select max(happened_at) from history")
                 .query(OffsetDateTime.class)
                 .optional()
-                .map(last -> Duration.between(Instant.now(), last.toInstant()))
-                .filter(Duration::isPositive)
-                .ifPresent(clock::forward);
-        return clock;
+                .map(OffsetDateTime::toInstant)
+                .orElse(FIRST_DAY));
     }
 
     @Bean

@@ -48,12 +48,16 @@ public class Letters {
                 .update();
     }
 
-    /** The news may come twice, and the first one stays. False if there is no such letter. */
+    /**
+     * The news may come twice, and the first one stays. False if there is no such letter. No letter ends in the future,
+     * even if the other machine's clock is fast: whatever waits behind it would not be noticed until then.
+     */
     public boolean finish(UUID id, Letter.End end) {
         int changed = db.sql("""
-                        update letters set finished_at = :at, outcome = :outcome, reason = :reason
+                        update letters set finished_at = least(:at, :now), outcome = :outcome, reason = :reason
                         where id = :id and finished_at is null""")
                 .param("at", Rows.at(end.at()))
+                .param("now", Rows.at(clock.instant()))
                 .param("outcome", end.outcome().name())
                 .param("reason", end.reason())
                 .param("id", id)

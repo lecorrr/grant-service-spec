@@ -8,6 +8,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import lab.testkit.BrokerUser;
 import lab.testkit.LettersContract;
@@ -87,6 +88,21 @@ class LetterIT extends FullService {
         assertThat(letterIn(filed).path("id")).isEqualTo(news.path("letterId"));
         assertThat(letterIn(filed).path("finishedAt")).isEqualTo(news.path("finishedAt"));
         assertThat(letterIn(filed).path("reason")).isEqualTo(news.path("reason"));
+    }
+
+    @Test
+    void noLetterEndsInTheFuture() {
+        Filed filed = inReview();
+        Instant inAnHour = clock.instant().plus(Duration.ofHours(1));
+
+        tell(
+                "LetterFinished",
+                LettersContract.example("letter-accepted")
+                        .put("letterId", letterId(filed))
+                        .put("finishedAt", inAnHour.toString()));
+
+        awaitLetter(filed, "ACCEPTED");
+        assertThat(Instant.parse(letterIn(filed).path("finishedAt").asString())).isBeforeOrEqualTo(clock.instant());
     }
 
     @Test
