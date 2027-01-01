@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Objects;
 import lab.grants.api.model.ApplicationCard;
 import lab.grants.api.model.ApplicationData;
 import lab.grants.api.model.ApplicationStatus;
@@ -29,6 +30,7 @@ import lab.grants.api.model.RefusalGround;
 import lab.grants.api.model.RegistryAnswer;
 import lab.grants.api.model.Review;
 import lab.grants.api.model.ReviewOutcome;
+import lab.grants.api.model.ReviewRequest;
 import lab.grants.api.model.SentMessage;
 import lab.grants.api.model.WorkItem;
 import lab.grants.cases.AgencyDesk;
@@ -198,17 +200,25 @@ final class Contract {
                 .remindedOn(application.remindedOn());
     }
 
-    static lab.grants.cases.Review.Defect defect(Defect defect) {
-        return new lab.grants.cases.Review.Defect(
-                lab.grants.cases.Review.DefectCode.valueOf(defect.getCode().name()),
-                defect.getWhat(),
-                defect.getRequirement(),
-                defect.getHowToFix());
-    }
-
-    static lab.grants.cases.Review.Ground ground(RefusalGround ground) {
-        return new lab.grants.cases.Review.Ground(
-                lab.grants.cases.Review.GroundCode.valueOf(ground.getCode().name()), ground.getText());
+    static AgencyRequests.Draft draft(ReviewRequest request) {
+        RefusalGround ground = request.getRefusalGround();
+        return new AgencyRequests.Draft(
+                lab.grants.cases.Review.Outcome.valueOf(request.getOutcome().name()),
+                Objects.requireNonNullElse(request.getDefects(), List.<Defect>of()).stream()
+                        .map(defect -> new lab.grants.cases.Review.Defect(
+                                lab.grants.cases.Review.DefectCode.valueOf(
+                                        defect.getCode().name()),
+                                defect.getWhat(),
+                                defect.getRequirement(),
+                                defect.getHowToFix()))
+                        .toList(),
+                ground == null
+                        ? null
+                        : new lab.grants.cases.Review.Ground(
+                                lab.grants.cases.Review.GroundCode.valueOf(
+                                        ground.getCode().name()),
+                                ground.getText()),
+                request.getComment());
     }
 
     private static ApplicationStatus status(Application application) {
