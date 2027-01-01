@@ -27,7 +27,7 @@ class AccessIT extends FullService {
     }
 
     @SuppressWarnings("unchecked")
-    private static Stream<Operation> operationsOf(String version) {
+    static Stream<Operation> operationsOf(String version) {
         Map<String, Map<String, Object>> paths =
                 (Map<String, Map<String, Object>>) Samples.contract(version).get("paths");
         return paths.entrySet().stream()

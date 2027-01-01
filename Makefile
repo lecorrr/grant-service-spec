@@ -52,6 +52,10 @@ documents: tools ## looks whether the models, the pictures, the tables, the cont
 	$(TOOLS) node tools/tables.ts --check
 	$(TOOLS) node tools/contracts.ts
 	$(TOOLS) node tools/links.ts
+	docker build --quiet --target oasdiff --tag grant-service-spec/oasdiff .
+	git show v0.2.0:analysis/api/openapi.yaml | docker run --rm --interactive --network none \
+		--volume "$$PWD/analysis/api:/api:ro" grant-service-spec/oasdiff breaking - /api/v1.openapi.yaml \
+		--severity-levels /api/what-breaks.txt --fail-on WARN
 
 # From scratch, because trace.ts reads the reports, and a test that is gone must not go on proving anything.
 java: ## builds the service and runs its tests, with a real database in Docker

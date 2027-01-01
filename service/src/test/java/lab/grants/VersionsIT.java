@@ -2,6 +2,7 @@ package lab.grants;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.net.http.HttpHeaders;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
@@ -31,5 +32,37 @@ class VersionsIT extends FullService {
         JsonNode card = card(filed);
         assertThat(card.path("status").asString()).isEqualTo("APPROVED");
         assertThat(card.path("decision").path("amount").asString()).isEqualTo("339500.00");
+    }
+
+    @Test
+    @DisplayName(
+            "AC-N06.2 Every answer of version 1, errors too, says until when it works and where version 2 has the same")
+    void everyAnswerOfVersion1SaysWhenItEnds() {
+        Filed filed = inReview();
+        String application = filed.pathInVersion2();
+
+        assertEnds(client.get(filed.path(), filed.token()), 200, application);
+        assertEnds(client.get(filed.path(), "0000"), 401, application);
+        assertEnds(client.get(filed.path(), client.staff("verbytskyi")), 403, application);
+        assertEnds(client.submit(filed.token(), Samples.application(today())), 409, "/api/v2/applications");
+        assertEnds(client.get("/api/v1/work-items?limit=1", client.staff("ilnytskyi")), 200, "/api/v2/work-items");
+
+        assertThat(client.get(application, filed.token()).response().headers().map())
+                .doesNotContainKeys("deprecation", "sunset", "link");
+    }
+
+    private static void assertEnds(Client.Answer answer, int status, String successor) {
+        assertThat(answer.status()).isEqualTo(status);
+        HttpHeaders headers = answer.response().headers();
+        assertThat(headers.firstValue("Deprecation")).contains("@1803852000");
+        assertThat(headers.firstValue("Sunset")).contains("Thu, 30 Sep 2027 21:00:00 GMT");
+        assertThat(headers.firstValue("Link")).contains("<" + successor + ">; rel=\"successor-version\"");
+    }
+
+    /** The day of the headers, as the contract names it for each operation. */
+    @Test
+    void contractOfVersion1EndsOnTheSameDay() {
+        assertThat(Samples.contract("v1").toString().split("x-sunset=2027-10-01", -1))
+                .hasSize(1 + AccessIT.operationsOf("v1").toList().size());
     }
 }
