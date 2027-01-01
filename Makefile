@@ -57,9 +57,10 @@ documents: tools ## looks whether the models, the pictures, the tables, the cont
 java: ## builds the service and runs its tests, with a real database in Docker
 	$(MVN) clean verify
 
+# Compiled, because Maven cannot list what a service uses before the modules that it shares with others are there.
 audit: tools ## asks whether a library has a known serious hole (needs the network)
 	docker run --rm grant-service-spec/tools node tools/audit.ts
-	$(MVN) --quiet generate-resources
+	$(MVN) --quiet compile
 	docker build --quiet --target trivy --tag grant-service-spec/trivy .
 	for service in service letters; do \
 		docker run --rm --volume "$$PWD/$$service/target/classes/META-INF/sbom:/sbom:ro" grant-service-spec/trivy \
