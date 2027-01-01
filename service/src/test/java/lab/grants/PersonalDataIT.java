@@ -72,7 +72,9 @@ class PersonalDataIT extends FullService {
                         .list())
                 .containsExactlyInAnyOrder(
                         "applicationId",
+                        "registeredOn",
                         "floors",
+                        "generator",
                         "priceKopecks",
                         "decideBy",
                         "remindAt",

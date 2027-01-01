@@ -1,5 +1,6 @@
 package lab.grants.process;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import lab.grants.cases.Application;
@@ -63,6 +64,7 @@ class ProcessSteps {
                             new Calculation.Floors(
                                     amount.<Integer>getEntry("countedFloors"),
                                     Calculation.Source.valueOf(amount.getEntry("floorsSource"))),
+                            LocalDate.parse(amount.<String>getEntry("edition")),
                             price,
                             amount.<Integer>getEntry("sharePercent"),
                             Money.ofHryvnias(amount.<Long>getEntry("capUah")),

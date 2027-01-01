@@ -21,6 +21,8 @@ import org.operaton.bpm.engine.variable.Variables;
  */
 final class Vars {
     static final String APPLICATION_ID = "applicationId";
+    static final String REGISTERED_ON = "registeredOn";
+    static final String GENERATOR = "generator";
     static final String REVIEW_OUTCOME = "reviewOutcome";
     static final String APPLICANT_HEARD = "applicantHeard";
     static final String DECISION_CONFIRMED = "decisionConfirmed";
@@ -50,7 +52,9 @@ final class Vars {
         BuildingOutcome outcome = building.identifier() == null ? BuildingOutcome.NOT_ASKED : BuildingOutcome.SILENT;
         VariableMap variables = decision(application.decideBy(), deadlines)
                 .putValue(APPLICATION_ID, application.id().toString())
+                .putValue(REGISTERED_ON, application.registeredOn().toString())
                 .putValue(FLOORS, building.floors())
+                .putValue(GENERATOR, submission.hasGenerator())
                 .putValue(PRICE_KOPECKS, submission.price().kopecks());
         variables.putAll(buildingAnswer(outcome, null));
         return variables;

@@ -1,5 +1,26 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:di="http://www.omg.org/spec/DMN/20180521/DI/" xmlns:camunda="http://camunda.org/schema/1.0/dmn" id="grant-amount-model" name="Сума" namespace="http://grant-service-spec/grant-amount">
+  <decision id="programme-edition" name="Редакція порядку" camunda:historyTimeToLive="P1825D">
+    <description>FR-24, RULE-04. Редакцію названо першим днем, коли вона діє. Наступний наказ додасть сюди рядок.</description>
+    <decisionTable id="programme-edition-table" hitPolicy="UNIQUE">
+      <input id="input-registered" label="День реєстрації заяви">
+        <inputExpression id="expression-registered" expressionLanguage="feel">
+          <text>date(registeredOn)</text>
+        </inputExpression>
+      </input>
+      <output id="output-edition" label="Редакція" name="edition" typeRef="string" />
+      <rule id="rule-first-edition">
+        <description>порядок, з якого програма почалася</description>
+        <inputEntry id="first-edition-1"><text>&lt; date("2027-03-01")</text></inputEntry>
+        <outputEntry id="first-edition-2" expressionLanguage="feel"><text>"2026-01-01"</text></outputEntry>
+      </rule>
+      <rule id="rule-second-edition">
+        <description>наказ від 30 грудня 2026 року № 112</description>
+        <inputEntry id="second-edition-1"><text>&gt;= date("2027-03-01")</text></inputEntry>
+        <outputEntry id="second-edition-2" expressionLanguage="feel"><text>"2027-03-01"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
   <decision id="floors-source" name="Чиї поверхи рахуємо" camunda:historyTimeToLive="P1825D">
     <description>FR-20, RULE-04.</description>
     <decisionTable id="floors-source-table" hitPolicy="UNIQUE">
@@ -25,35 +46,102 @@
     </decisionTable>
   </decision>
   <decision id="grant-limits" name="Частка і межа" camunda:historyTimeToLive="P1825D">
-    <description>FR-06, RULE-04.</description>
+    <description>FR-06, FR-24, RULE-04.</description>
+    <informationRequirement id="limits-need-edition">
+      <requiredDecision href="#programme-edition" />
+    </informationRequirement>
     <informationRequirement id="limits-need-floors">
       <requiredDecision href="#floors-source" />
     </informationRequirement>
     <decisionTable id="grant-limits-table" hitPolicy="UNIQUE">
+      <input id="input-limits-edition" label="Редакція">
+        <inputExpression id="expression-limits-edition" typeRef="string" expressionLanguage="feel">
+          <text>edition</text>
+        </inputExpression>
+      </input>
       <input id="input-floors" label="Поверхів у будинку">
         <inputExpression id="expression-floors" typeRef="integer" expressionLanguage="feel">
           <text>countedFloors</text>
         </inputExpression>
       </input>
+      <input id="input-generator" label="Є генератор">
+        <inputExpression id="expression-generator" typeRef="boolean" expressionLanguage="feel">
+          <text>generator</text>
+        </inputExpression>
+      </input>
       <output id="output-share" label="Частка ціни, %" name="sharePercent" typeRef="integer" />
       <output id="output-cap" label="Межа, грн" name="capUah" typeRef="integer" />
-      <rule id="rule-low">
+      <rule id="rule-first-low">
         <description>ліфтів зазвичай немає</description>
-        <inputEntry id="low-1"><text>&lt;= 5</text></inputEntry>
-        <outputEntry id="low-2" expressionLanguage="feel"><text>50</text></outputEntry>
-        <outputEntry id="low-3" expressionLanguage="feel"><text>250000</text></outputEntry>
+        <inputEntry id="first-low-1"><text>"2026-01-01"</text></inputEntry>
+        <inputEntry id="first-low-2"><text>&lt;= 5</text></inputEntry>
+        <inputEntry id="first-low-3"><text>-</text></inputEntry>
+        <outputEntry id="first-low-4" expressionLanguage="feel"><text>50</text></outputEntry>
+        <outputEntry id="first-low-5" expressionLanguage="feel"><text>250000</text></outputEntry>
       </rule>
-      <rule id="rule-middle">
+      <rule id="rule-first-middle">
         <description>ліфт і насоси</description>
-        <inputEntry id="middle-1"><text>[6..10]</text></inputEntry>
-        <outputEntry id="middle-2" expressionLanguage="feel"><text>70</text></outputEntry>
-        <outputEntry id="middle-3" expressionLanguage="feel"><text>600000</text></outputEntry>
+        <inputEntry id="first-middle-1"><text>"2026-01-01"</text></inputEntry>
+        <inputEntry id="first-middle-2"><text>[6..10]</text></inputEntry>
+        <inputEntry id="first-middle-3"><text>-</text></inputEntry>
+        <outputEntry id="first-middle-4" expressionLanguage="feel"><text>70</text></outputEntry>
+        <outputEntry id="first-middle-5" expressionLanguage="feel"><text>600000</text></outputEntry>
       </rule>
-      <rule id="rule-high">
+      <rule id="rule-first-high">
         <description>кілька ліфтів, насоси підвищення тиску</description>
-        <inputEntry id="high-1"><text>&gt; 10</text></inputEntry>
-        <outputEntry id="high-2" expressionLanguage="feel"><text>70</text></outputEntry>
-        <outputEntry id="high-3" expressionLanguage="feel"><text>900000</text></outputEntry>
+        <inputEntry id="first-high-1"><text>"2026-01-01"</text></inputEntry>
+        <inputEntry id="first-high-2"><text>&gt; 10</text></inputEntry>
+        <inputEntry id="first-high-3"><text>-</text></inputEntry>
+        <outputEntry id="first-high-4" expressionLanguage="feel"><text>70</text></outputEntry>
+        <outputEntry id="first-high-5" expressionLanguage="feel"><text>900000</text></outputEntry>
+      </rule>
+      <rule id="rule-second-low">
+        <description>з генератором усе, як було</description>
+        <inputEntry id="second-low-1"><text>"2027-03-01"</text></inputEntry>
+        <inputEntry id="second-low-2"><text>&lt;= 5</text></inputEntry>
+        <inputEntry id="second-low-3"><text>true</text></inputEntry>
+        <outputEntry id="second-low-4" expressionLanguage="feel"><text>50</text></outputEntry>
+        <outputEntry id="second-low-5" expressionLanguage="feel"><text>250000</text></outputEntry>
+      </rule>
+      <rule id="rule-second-middle">
+        <description>так само</description>
+        <inputEntry id="second-middle-1"><text>"2027-03-01"</text></inputEntry>
+        <inputEntry id="second-middle-2"><text>[6..10]</text></inputEntry>
+        <inputEntry id="second-middle-3"><text>true</text></inputEntry>
+        <outputEntry id="second-middle-4" expressionLanguage="feel"><text>70</text></outputEntry>
+        <outputEntry id="second-middle-5" expressionLanguage="feel"><text>600000</text></outputEntry>
+      </rule>
+      <rule id="rule-second-high">
+        <description>так само</description>
+        <inputEntry id="second-high-1"><text>"2027-03-01"</text></inputEntry>
+        <inputEntry id="second-high-2"><text>&gt; 10</text></inputEntry>
+        <inputEntry id="second-high-3"><text>true</text></inputEntry>
+        <outputEntry id="second-high-4" expressionLanguage="feel"><text>70</text></outputEntry>
+        <outputEntry id="second-high-5" expressionLanguage="feel"><text>900000</text></outputEntry>
+      </rule>
+      <rule id="rule-quiet-low">
+        <description>без генератора на десять пунктів більше, і межа вища</description>
+        <inputEntry id="quiet-low-1"><text>"2027-03-01"</text></inputEntry>
+        <inputEntry id="quiet-low-2"><text>&lt;= 5</text></inputEntry>
+        <inputEntry id="quiet-low-3"><text>false</text></inputEntry>
+        <outputEntry id="quiet-low-4" expressionLanguage="feel"><text>60</text></outputEntry>
+        <outputEntry id="quiet-low-5" expressionLanguage="feel"><text>300000</text></outputEntry>
+      </rule>
+      <rule id="rule-quiet-middle">
+        <description>так само</description>
+        <inputEntry id="quiet-middle-1"><text>"2027-03-01"</text></inputEntry>
+        <inputEntry id="quiet-middle-2"><text>[6..10]</text></inputEntry>
+        <inputEntry id="quiet-middle-3"><text>false</text></inputEntry>
+        <outputEntry id="quiet-middle-4" expressionLanguage="feel"><text>80</text></outputEntry>
+        <outputEntry id="quiet-middle-5" expressionLanguage="feel"><text>700000</text></outputEntry>
+      </rule>
+      <rule id="rule-quiet-high">
+        <description>так само</description>
+        <inputEntry id="quiet-high-1"><text>"2027-03-01"</text></inputEntry>
+        <inputEntry id="quiet-high-2"><text>&gt; 10</text></inputEntry>
+        <inputEntry id="quiet-high-3"><text>false</text></inputEntry>
+        <outputEntry id="quiet-high-4" expressionLanguage="feel"><text>80</text></outputEntry>
+        <outputEntry id="quiet-high-5" expressionLanguage="feel"><text>1000000</text></outputEntry>
       </rule>
     </decisionTable>
   </decision>
@@ -65,6 +153,9 @@
     <informationRequirement id="amount-names-floors">
       <requiredDecision href="#floors-source" />
     </informationRequirement>
+    <informationRequirement id="amount-names-edition">
+      <requiredDecision href="#programme-edition" />
+    </informationRequirement>
     <decisionTable id="grant-amount-table" hitPolicy="UNIQUE">
       <input id="input-within-cap" label="Частка ціни не більша за межу">
         <inputExpression id="expression-within-cap" typeRef="boolean" expressionLanguage="feel">
@@ -74,6 +165,7 @@
       <output id="output-amount" label="Сума, грн" name="amountUah" typeRef="long" />
       <output id="output-amount-share" label="Частка ціни, %" name="sharePercent" typeRef="integer" />
       <output id="output-amount-cap" label="Межа, грн" name="capUah" typeRef="long" />
+      <output id="output-amount-edition" label="Редакція" name="edition" typeRef="string" />
       <output id="output-amount-floors" label="Поверхів" name="countedFloors" typeRef="integer" />
       <output id="output-amount-floors-source" label="Звідки" name="floorsSource" typeRef="string" />
       <rule id="rule-within-cap">
@@ -82,8 +174,9 @@
         <outputEntry id="within-cap-2" expressionLanguage="feel"><text>floor(priceKopecks * sharePercent / 10000)</text></outputEntry>
         <outputEntry id="within-cap-3" expressionLanguage="feel"><text>sharePercent</text></outputEntry>
         <outputEntry id="within-cap-4" expressionLanguage="feel"><text>capUah</text></outputEntry>
-        <outputEntry id="within-cap-5" expressionLanguage="feel"><text>countedFloors</text></outputEntry>
-        <outputEntry id="within-cap-6" expressionLanguage="feel"><text>floorsSource</text></outputEntry>
+        <outputEntry id="within-cap-5" expressionLanguage="feel"><text>edition</text></outputEntry>
+        <outputEntry id="within-cap-6" expressionLanguage="feel"><text>countedFloors</text></outputEntry>
+        <outputEntry id="within-cap-7" expressionLanguage="feel"><text>floorsSource</text></outputEntry>
       </rule>
       <rule id="rule-above-cap">
         <description>платимо межу</description>
@@ -91,8 +184,9 @@
         <outputEntry id="above-cap-2" expressionLanguage="feel"><text>capUah</text></outputEntry>
         <outputEntry id="above-cap-3" expressionLanguage="feel"><text>sharePercent</text></outputEntry>
         <outputEntry id="above-cap-4" expressionLanguage="feel"><text>capUah</text></outputEntry>
-        <outputEntry id="above-cap-5" expressionLanguage="feel"><text>countedFloors</text></outputEntry>
-        <outputEntry id="above-cap-6" expressionLanguage="feel"><text>floorsSource</text></outputEntry>
+        <outputEntry id="above-cap-5" expressionLanguage="feel"><text>edition</text></outputEntry>
+        <outputEntry id="above-cap-6" expressionLanguage="feel"><text>countedFloors</text></outputEntry>
+        <outputEntry id="above-cap-7" expressionLanguage="feel"><text>floorsSource</text></outputEntry>
       </rule>
     </decisionTable>
   </decision>
@@ -107,6 +201,9 @@
       <dmndi:DMNShape id="floors-source-shape" dmnElementRef="floors-source">
         <dc:Bounds height="80" width="180" x="280" y="460" />
       </dmndi:DMNShape>
+      <dmndi:DMNShape id="programme-edition-shape" dmnElementRef="programme-edition">
+        <dc:Bounds height="80" width="180" x="40" y="460" />
+      </dmndi:DMNShape>
       <dmndi:DMNEdge id="amount-needs-limits-edge" dmnElementRef="amount-needs-limits">
         <di:waypoint x="250" y="280" />
         <di:waypoint x="250" y="180" />
@@ -119,6 +216,15 @@
         <di:waypoint x="400" y="460" />
         <di:waypoint x="400" y="140" />
         <di:waypoint x="340" y="140" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="limits-need-edition-edge" dmnElementRef="limits-need-edition">
+        <di:waypoint x="160" y="460" />
+        <di:waypoint x="250" y="360" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="amount-names-edition-edge" dmnElementRef="amount-names-edition">
+        <di:waypoint x="100" y="460" />
+        <di:waypoint x="100" y="140" />
+        <di:waypoint x="160" y="140" />
       </dmndi:DMNEdge>
     </dmndi:DMNDiagram>
   </dmndi:DMNDI>

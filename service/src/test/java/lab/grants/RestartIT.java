@@ -3,7 +3,6 @@ package lab.grants;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-import java.net.http.HttpRequest.BodyPublishers;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -53,7 +52,7 @@ class RestartIT {
             String path = "/api/v1/applications/" + receipt.path("id").asString();
             assertThat(client.get(path, token).json().path("status").asString()).isEqualTo("REGISTERED");
             // Until its time runs out, the question of the killed process is still taken for one that goes on.
-            client.send(client.request("/stand/clock").POST(BodyPublishers.ofString("{\"days\": 1}")));
+            second.forward(1);
 
             await().until(() -> client.get(path, token).json().path("status").asString(), "IN_REVIEW"::equals);
             assertThat(questionsIn(database)).isEqualTo(3);

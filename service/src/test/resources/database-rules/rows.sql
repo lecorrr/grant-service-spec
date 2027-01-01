@@ -24,8 +24,9 @@ values ('00000000-0000-7000-8000-00000000000a', 1, 'ГНАТЮК', 'ЛЕСЯ О�
 
 insert into registry_findings (check_id, code) values ('00000000-0000-7000-8000-00000000000a', 'OTHER_HEAD');
 
-insert into calculations (check_id, floors, floors_source, price_kopecks, share_percent, cap_kopecks, amount_kopecks)
-values ('00000000-0000-7000-8000-00000000000a', 9, 'REGISTER', 18500000, 70, 60000000, 12950000);
+insert into calculations
+    (check_id, floors, floors_source, edition, price_kopecks, share_percent, cap_kopecks, amount_kopecks)
+values ('00000000-0000-7000-8000-00000000000a', 9, 'REGISTER', '2026-01-01', 18500000, 70, 60000000, 12950000);
 
 insert into building_checks (id, application_id, version, asked_at) values ('00000000-0000-4000-8000-00000000000e',
     '00000000-0000-7000-8000-000000000001', 1, '2099-03-02 10:01+02');

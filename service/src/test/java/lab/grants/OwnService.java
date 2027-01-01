@@ -5,6 +5,7 @@ import static org.awaitility.Awaitility.await;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.ServerSocket;
+import java.net.http.HttpRequest.BodyPublishers;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
@@ -29,6 +30,12 @@ record OwnService(OwnProcess process, Client client) implements AutoCloseable {
                                         .status()
                                 == 200);
         return new OwnService(process, client);
+    }
+
+    /** The clock of the stand goes forward, and it never goes back. */
+    void forward(int days) {
+        FullService.accepted(client.send(
+                client.request("/stand/clock").POST(BodyPublishers.ofString("{\"days\": %d}".formatted(days)))));
     }
 
     @Override

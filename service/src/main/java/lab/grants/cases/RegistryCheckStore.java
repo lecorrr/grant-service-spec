@@ -3,6 +3,7 @@ package lab.grants.cases;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -93,12 +94,13 @@ class RegistryCheckStore {
 
     void addCalculation(UUID checkId, Calculation calculation) {
         db.sql("""
-                        insert into calculations
-                            (check_id, floors, floors_source, price_kopecks, share_percent, cap_kopecks, amount_kopecks)
-                        values (:check, :floors, :source, :price, :share, :cap, :amount)""")
+                        insert into calculations (check_id, floors, floors_source, edition, price_kopecks,
+                            share_percent, cap_kopecks, amount_kopecks)
+                        values (:check, :floors, :source, :edition, :price, :share, :cap, :amount)""")
                 .param("check", checkId)
                 .param("floors", calculation.floors().number())
                 .param("source", calculation.floors().source().name())
+                .param("edition", calculation.edition())
                 .param("price", calculation.price().kopecks())
                 .param("share", calculation.sharePercent())
                 .param("cap", calculation.cap().kopecks())
@@ -195,12 +197,13 @@ class RegistryCheckStore {
 
     private Optional<Calculation> calculation(UUID checkId) {
         return db.sql("""
-                        select floors, floors_source, price_kopecks, share_percent, cap_kopecks, amount_kopecks
+                        select floors, floors_source, edition, price_kopecks, share_percent, cap_kopecks, amount_kopecks
                         from calculations where check_id = :id""")
                 .param("id", checkId)
                 .query((row, index) -> new Calculation(
                         new Calculation.Floors(
                                 row.getInt("floors"), Calculation.Source.valueOf(row.getString("floors_source"))),
+                        row.getObject("edition", LocalDate.class),
                         new Money(row.getLong("price_kopecks")),
                         row.getInt("share_percent"),
                         new Money(row.getLong("cap_kopecks")),

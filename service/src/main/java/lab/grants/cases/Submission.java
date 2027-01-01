@@ -22,6 +22,10 @@ public record Submission(
                 .reduce(new Money(0), Money::plus);
     }
 
+    public boolean hasGenerator() {
+        return equipment.stream().anyMatch(item -> item.kind() == EquipmentKind.GENERATOR);
+    }
+
     public record Contact(String email, String phone) implements Serializable {
         /** Must not get into the log, whoever prints it. */
         @Override

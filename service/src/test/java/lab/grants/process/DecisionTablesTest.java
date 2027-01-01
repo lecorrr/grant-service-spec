@@ -78,35 +78,57 @@ class DecisionTablesTest {
                 .isEqualTo(finding == null ? List.of() : List.of(finding));
     }
 
-    @ParameterizedTest(name = "AC-06.1 AC-06.2 AC-20.2 AC-20.3 the register names its floors: {0}")
-    @ValueSource(booleans = {true, false})
-    void everyBuildingAndPriceHasExactlyOneAmount(boolean registerKnows) {
-        for (int floors = 1; floors <= 100; floors++) {
-            for (long kopecks :
-                    List.of(1L, 100L, 49_999_999L, 50_000_000L, 85_714_286L, 128_571_429L, 99_999_999_999_900L)) {
-                DmnDecisionResultEntries answer = ENGINE.evaluateDecision(
-                                AMOUNT,
-                                Variables.createVariables()
-                                        .putValue("floors", registerKnows ? 101 - floors : floors)
-                                        .putValue(Vars.REGISTER_FLOORS, registerKnows ? floors : null)
-                                        .putValue("priceKopecks", kopecks))
-                        .getSingleResult();
-                long share = floors <= 5 ? 50 : 70;
-                long cap = floors <= 5 ? 250_000 : floors <= 10 ? 600_000 : 900_000;
+    /** The day of registration, a generator, and what follows for up to five floors, up to ten and above. */
+    @ParameterizedTest(name = "AC-06.1 AC-06.2 AC-20.2 AC-20.3 AC-24.1 AC-24.4 registered on {0}, a generator: {1}")
+    @CsvSource({
+        "2026-01-05, true,  2026-01-01, 50, 250000, 70, 600000, 900000",
+        "2027-02-28, true,  2026-01-01, 50, 250000, 70, 600000, 900000",
+        "2027-02-28, false, 2026-01-01, 50, 250000, 70, 600000, 900000",
+        "2027-03-01, true,  2027-03-01, 50, 250000, 70, 600000, 900000",
+        "2027-03-01, false, 2027-03-01, 60, 300000, 80, 700000, 1000000",
+        "2031-12-31, false, 2027-03-01, 60, 300000, 80, 700000, 1000000",
+    })
+    void everyBuildingAndPriceHasExactlyOneAmount(
+            String registeredOn,
+            boolean generator,
+            String edition,
+            int shareOfLow,
+            long capOfLow,
+            int shareOfOthers,
+            long capUpToTen,
+            long capAboveTen) {
+        for (boolean registerKnows : List.of(true, false)) {
+            for (int floors = 1; floors <= 100; floors++) {
+                int share = floors <= 5 ? shareOfLow : shareOfOthers;
+                long cap = floors <= 5 ? capOfLow : floors <= 10 ? capUpToTen : capAboveTen;
+                for (long kopecks :
+                        List.of(1L, 100L, 49_999_999L, 50_000_000L, 85_714_286L, 128_571_429L, 99_999_999_999_900L)) {
+                    DmnDecisionResultEntries answer = ENGINE.evaluateDecision(
+                                    AMOUNT,
+                                    Variables.createVariables()
+                                            .putValue(Vars.REGISTERED_ON, registeredOn)
+                                            .putValue(Vars.GENERATOR, generator)
+                                            .putValue("floors", registerKnows ? 101 - floors : floors)
+                                            .putValue(Vars.REGISTER_FLOORS, registerKnows ? floors : null)
+                                            .putValue("priceKopecks", kopecks))
+                            .getSingleResult();
 
-                assertThat(answer.getEntryMap())
-                        .as("%s floors, %s", floors, kopecks)
-                        .isEqualTo(Map.of(
-                                "amountUah",
-                                Math.min(kopecks * share / 10_000, cap),
-                                "sharePercent",
-                                (int) share,
-                                "capUah",
-                                cap,
-                                "countedFloors",
-                                floors,
-                                "floorsSource",
-                                registerKnows ? "REGISTER" : "APPLICATION"));
+                    assertThat(answer.getEntryMap())
+                            .as("%s floors, %s", floors, kopecks)
+                            .isEqualTo(Map.of(
+                                    "amountUah",
+                                    Math.min(kopecks * share / 10_000, cap),
+                                    "edition",
+                                    edition,
+                                    "sharePercent",
+                                    share,
+                                    "capUah",
+                                    cap,
+                                    "countedFloors",
+                                    floors,
+                                    "floorsSource",
+                                    registerKnows ? "REGISTER" : "APPLICATION"));
+                }
             }
         }
     }

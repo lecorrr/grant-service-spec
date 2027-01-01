@@ -3,17 +3,14 @@ package lab.grants;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-import java.net.http.HttpRequest.BodyPublishers;
 import java.sql.SQLException;
 import java.time.LocalDate;
-import lab.registers.Building;
 import lab.registers.Subject;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.node.ObjectNode;
 
 /** Applications of version 0.1 that wait at every step of its process, and go on under this version. */
 class UpgradeIT {
@@ -51,8 +48,7 @@ class UpgradeIT {
         Applicant svitanok = applicant("99000123");
         assertThat(svitanok.status()).isEqualTo("REGISTERED");
 
-        accepted(service.client()
-                .send(service.client().request("/stand/clock").POST(BodyPublishers.ofString("{\"days\": 1}"))));
+        service.forward(1);
 
         svitanok.awaitStatus("IN_REVIEW");
         JsonNode file = svitanok.caseFile();
@@ -147,21 +143,16 @@ class UpgradeIT {
         assertThat(sokil.status()).isEqualTo("APPROVED");
         assertThat(file.path("messages")).hasSize(2).noneMatch(message -> message.has("letter"));
         assertThat(file.path("calculation").path("floorsSource").asString()).isEqualTo("APPLICATION");
+        assertThat(sokil.caseInVersion2().path("calculation").path("edition").asString())
+                .isEqualTo("2026-01-01");
     }
 
     /** The first application after the upgrade takes the new way, past the register of buildings. */
     @Test
     void newApplicationIsChecked() {
-        Subject association = Samples.association();
-        ObjectNode application = Samples.application(LAST_DAY_OF_THE_OLD_VERSION);
-        Building building = Samples.building(application);
-        FullService.REGISTERS.edr().put(association);
-        FullService.REGISTERS.buildings().put(building);
-        String token = service.client().association(association.code());
+        Applicant applicant =
+                Applicant.file(service, Samples.association(), Samples.application(LAST_DAY_OF_THE_OLD_VERSION));
 
-        accepted(service.client().submit(token, application));
-
-        Applicant applicant = applicant(association.code());
         applicant.awaitStatus("IN_REVIEW");
         assertThat(applicant.caseFile().path("building").path("floors").asInt()).isEqualTo(9);
     }
@@ -187,9 +178,5 @@ class UpgradeIT {
                         .path("status")
                         .asString())
                 .isEqualTo("WAITING"));
-    }
-
-    private static void accepted(Client.Answer answer) {
-        FullService.accepted(answer);
     }
 }

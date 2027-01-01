@@ -306,6 +306,7 @@ final class Contract {
 
     private static Calculation calculation(lab.grants.cases.Calculation calculation) {
         return new Calculation(
+                calculation.edition(),
                 calculation.floors().number(),
                 Calculation.FloorsSourceEnum.valueOf(
                         calculation.floors().source().name()),

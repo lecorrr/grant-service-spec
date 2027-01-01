@@ -2,7 +2,6 @@ package lab.grants;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.net.http.HttpRequest.BodyPublishers;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.stream.Stream;
@@ -24,9 +23,7 @@ class UpgradeFrom02IT {
     @BeforeAll
     static void upgrade() throws SQLException {
         upgrade = Upgrade.from("0.2");
-        Client client = upgrade.service().client();
-        FullService.accepted(
-                client.send(client.request("/stand/clock").POST(BodyPublishers.ofString("{\"days\": 1}"))));
+        upgrade.service().forward(1);
     }
 
     @AfterAll

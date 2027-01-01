@@ -994,8 +994,15 @@ components:
     Calculation:
       type: object
       description: З чого вийшла сума
-      required: [floors, floorsSource, price, sharePercent, cap, amount]
+      required: [edition, floors, floorsSource, price, sharePercent, cap, amount]
       properties:
+        edition:
+          type: string
+          format: date
+          description: |
+            За якою редакцією порядку пораховано. Її названо першим днем, коли вона діє, а вибирає її день реєстрації
+            заяви.
+          example: '2027-03-01'
         floors:
           type: integer
           description: Скільки поверхів узято до розрахунку

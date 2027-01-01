@@ -2971,6 +2971,174 @@
       ]
     },
     {
+      "name": "«Верба»: заява без генератора, ще в лютому",
+      "description": "Від 1 березня за обладнання без генератора дають більше, але ця заява зайшла раніше.",
+      "item": [
+        {
+          "name": "Увійти: голова «Верби»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Вхід виконано', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('applicant', pm.response.json().token);",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/stand/sign-in",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"associationCode\": \"99000175\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Подати заяву «Верби»",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('key', pm.variables.replaceIn('{{$guid}}'));",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Заяву зареєстровано', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('application', pm.response.json().id);",
+                  "pm.collectionVariables.set('number', pm.response.json().number);",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{key}}"
+              }
+            ],
+            "url": "{{service}}/api/v2/applications",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Руденко\",\n    \"firstName\": \"Галина\",\n    \"middleName\": \"Степанівна\"\n  },\n  \"contact\": {\n    \"email\": \"verba@example.com\",\n    \"phone\": \"+380501234567\"\n  },\n  \"building\": {\n    \"address\": \"м. Рівне, вул. Прикладна, 3\",\n    \"floors\": 9,\n    \"apartments\": 72,\n    \"lifts\": 2\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"INVERTER\",\n      \"name\": \"Гібридний інвертор 20 кВт\",\n      \"quantity\": 1,\n      \"price\": \"280000.00\"\n    },\n    {\n      \"kind\": \"BATTERY\",\n      \"name\": \"Акумулятор LiFePO4 10 кВт·год\",\n      \"quantity\": 3,\n      \"price\": \"120000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"3/2026\",\n    \"heldOn\": \"2026-11-08\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Дочекатися перевірки «Верби»",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('until', 'IN_REVIEW');",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v2/applications/{{application}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Повторюється, доки заява не дійде до потрібного стану. Як саме, записано у скрипті колекції."
+          }
+        },
+        {
+          "name": "Справа «Верби» з лютого",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { calculation } = pm.response.json();",
+                  "pm.test('AC-24.1 Заяву з лютого рахують за редакцією, яка діяла в лютому', () => {",
+                  "    pm.expect(calculation).to.include({ edition: '2026-01-01', sharePercent: 70, amount: '448000.00' });",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v2/applications/{{application}}/case",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{specialist}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "«Набережна, 12»: листи не доходять, заявник мовчить",
       "description": "Недоліків не виправили за 20 днів. Заяву закрито, але можна подати нову.",
       "item": [
@@ -4147,11 +4315,11 @@
       ]
     },
     {
-      "name": "«Верба»: передумали і подали нову",
-      "description": "Генератор ОСББ подарувала громада, тож заяву на нього відкликають і подають нову, на акумулятори. Лише у версії 2.",
+      "name": "«Верба»: відкликали й подали за новим порядком",
+      "description": "Передумати можна до рішення, і причини ніхто не питає (INT-10.5). Лише у версії 2.",
       "item": [
         {
-          "name": "Увійти: голова «Верби»",
+          "name": "Голова «Верби» повертається в березні",
           "event": [
             {
               "listen": "test",
@@ -4189,43 +4357,25 @@
           }
         },
         {
-          "name": "Подати заяву «Верби»",
+          "name": "Заяви «Верби»",
           "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.collectionVariables.set('key', pm.variables.replaceIn('{{$guid}}'));",
-                  ""
-                ]
-              }
-            },
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Заяву зареєстровано', () => pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set('application', pm.response.json().id);",
-                  "pm.collectionVariables.set('number', pm.response.json().number);",
+                  "const [filed] = pm.response.json().items;",
+                  "pm.test('Заява «Верби» ще чекає на спеціаліста', () => pm.expect(filed.status).to.equal('IN_REVIEW'));",
+                  "pm.collectionVariables.set('application', filed.id);",
+                  "pm.collectionVariables.set('number', filed.number);",
                   ""
                 ]
               }
             }
           ],
           "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{key}}"
-              }
-            ],
+            "method": "GET",
+            "header": [],
             "url": "{{service}}/api/v2/applications",
             "auth": {
               "type": "bearer",
@@ -4236,47 +4386,7 @@
                   "type": "string"
                 }
               ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"head\": {\n    \"lastName\": \"Руденко\",\n    \"firstName\": \"Галина\",\n    \"middleName\": \"Степанівна\"\n  },\n  \"contact\": {\n    \"email\": \"verba@example.com\",\n    \"phone\": \"+380501234567\"\n  },\n  \"building\": {\n    \"address\": \"м. Рівне, вул. Прикладна, 3\",\n    \"floors\": 9,\n    \"apartments\": 72,\n    \"lifts\": 2\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"GENERATOR\",\n      \"name\": \"Дизельний генератор 30 кВт\",\n      \"quantity\": 1,\n      \"price\": \"540000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"3/2026\",\n    \"heldOn\": \"2026-11-08\"\n  }\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
             }
-          }
-        },
-        {
-          "name": "Дочекатися перевірки «Верби»",
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.variables.set('until', 'IN_REVIEW');",
-                  ""
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{service}}/api/v2/applications/{{application}}",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{applicant}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "description": "Повторюється, доки заява не дійде до потрібного стану. Як саме, записано у скрипті колекції."
           }
         },
         {
@@ -4478,7 +4588,7 @@
           }
         },
         {
-          "name": "Нова заява «Верби»",
+          "name": "Та сама заява, подана в березні",
           "event": [
             {
               "listen": "prerequest",
@@ -4494,10 +4604,12 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const { id, number } = pm.response.json();",
                   "pm.test('AC-17.3 Нову заяву можна подати одразу, і номер у неї свій', () => {",
                   "    pm.response.to.have.status(201);",
-                  "    pm.expect(pm.response.json().number).to.not.equal(pm.collectionVariables.get('number'));",
+                  "    pm.expect(number).to.not.equal(pm.collectionVariables.get('number'));",
                   "});",
+                  "pm.collectionVariables.set('application', id);",
                   ""
                 ]
               }
@@ -4528,12 +4640,76 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"head\": {\n    \"lastName\": \"Руденко\",\n    \"firstName\": \"Галина\",\n    \"middleName\": \"Степанівна\"\n  },\n  \"contact\": {\n    \"email\": \"verba@example.com\",\n    \"phone\": \"+380501234567\"\n  },\n  \"building\": {\n    \"address\": \"м. Рівне, вул. Прикладна, 3\",\n    \"floors\": 9,\n    \"apartments\": 72,\n    \"lifts\": 2\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"BATTERY\",\n      \"name\": \"Акумулятор LiFePO4 48 В 200 А·год\",\n      \"quantity\": 4,\n      \"price\": \"68000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"3/2026\",\n    \"heldOn\": \"2026-11-08\"\n  }\n}",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Руденко\",\n    \"firstName\": \"Галина\",\n    \"middleName\": \"Степанівна\"\n  },\n  \"contact\": {\n    \"email\": \"verba@example.com\",\n    \"phone\": \"+380501234567\"\n  },\n  \"building\": {\n    \"address\": \"м. Рівне, вул. Прикладна, 3\",\n    \"floors\": 9,\n    \"apartments\": 72,\n    \"lifts\": 2\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"INVERTER\",\n      \"name\": \"Гібридний інвертор 20 кВт\",\n      \"quantity\": 1,\n      \"price\": \"280000.00\"\n    },\n    {\n      \"kind\": \"BATTERY\",\n      \"name\": \"Акумулятор LiFePO4 10 кВт·год\",\n      \"quantity\": 3,\n      \"price\": \"120000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"3/2026\",\n    \"heldOn\": \"2026-11-08\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
+            }
+          }
+        },
+        {
+          "name": "Дочекатися перевірки нової заяви",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('until', 'IN_REVIEW');",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v2/applications/{{application}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Повторюється, доки заява не дійде до потрібного стану. Як саме, записано у скрипті колекції."
+          }
+        },
+        {
+          "name": "Справа «Верби» з березня",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { calculation } = pm.response.json();",
+                  "pm.test('AC-24.4 За новою редакцією без генератора частка більша', () => {",
+                  "    pm.expect(calculation).to.include({ edition: '2027-03-01', sharePercent: 80, amount: '512000.00' });",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v2/applications/{{application}}/case",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{specialist}}",
+                  "type": "string"
+                }
+              ]
             }
           }
         }

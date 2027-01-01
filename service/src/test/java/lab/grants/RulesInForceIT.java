@@ -5,12 +5,18 @@ import static org.awaitility.Awaitility.await;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.sql.SQLException;
 import java.time.Duration;
+import java.time.LocalDate;
+import java.util.Map;
 import lab.registers.Mode;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.operaton.bpm.engine.RepositoryService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 
 class RulesInForceIT extends FullService {
     @Autowired
@@ -38,5 +44,43 @@ class RulesInForceIT extends FullService {
 
         assertThat(caseFile(filed).path("calculation").path("sharePercent").asInt())
                 .isEqualTo(70);
+    }
+
+    /** In a service of its own, because its calendar begins on the first of February 2027, whatever day it is. */
+    @Test
+    @DisplayName("AC-24.1 AC-24.2 AC-24.3 An application has the edition of the day of its registration for ever")
+    void everyApplicationHasTheEditionOfItsDay() throws SQLException {
+        String database = FullService.emptyDatabase("editions");
+        FullService.migrate(database, FullService.OBSERVER_PASSWORD);
+        try (OwnService service = OwnService.start(database, Map.of())) {
+            service.forward(27);
+            Applicant lastDay = Applicant.file(service, Samples.association(), withoutGenerator());
+            service.forward(1);
+            Applicant firstDay = Applicant.file(service, Samples.association(), withoutGenerator());
+            firstDay.awaitStatus("IN_REVIEW");
+            lastDay.awaitStatus("IN_REVIEW");
+            lastDay.review(Samples.suspend("EQUIPMENT"));
+
+            lastDay.post("/corrections", withoutGenerator());
+
+            lastDay.awaitStatus("IN_REVIEW");
+            assertThat(calculation(lastDay)).isEqualTo("2026-01-01: 70 % up to 600000.00");
+            assertThat(calculation(firstDay)).isEqualTo("2027-03-01: 80 % up to 700000.00");
+        }
+    }
+
+    private static ObjectNode withoutGenerator() {
+        ObjectNode application = Samples.application(LocalDate.of(2027, 1, 15));
+        ((ObjectNode) application.path("equipment").path(0)).put("kind", "INVERTER");
+        return application;
+    }
+
+    private static String calculation(Applicant applicant) {
+        JsonNode calculation = applicant.caseInVersion2().path("calculation");
+        return "%s: %s %% up to %s"
+                .formatted(
+                        calculation.path("edition").asString(),
+                        calculation.path("sharePercent").asInt(),
+                        calculation.path("cap").asString());
     }
 }

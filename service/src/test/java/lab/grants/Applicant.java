@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 import java.util.List;
+import lab.registers.Subject;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /** An association with its only application that was not closed, in a service that runs in its own process. */
 record Applicant(Client client, String token, String path) {
@@ -22,6 +24,15 @@ record Applicant(Client client, String token, String path) {
                 client,
                 token,
                 "/api/v1/applications/" + own.getFirst().path("id").asString());
+    }
+
+    /** A new application, for an association and a building that the registers know. */
+    static Applicant file(OwnService service, Subject association, ObjectNode application) {
+        FullService.REGISTERS.edr().put(association);
+        FullService.REGISTERS.buildings().put(Samples.building(application));
+        Client client = service.client();
+        FullService.accepted(client.submit(client.association(association.code()), application));
+        return of(service, association.code());
     }
 
     JsonNode card() {

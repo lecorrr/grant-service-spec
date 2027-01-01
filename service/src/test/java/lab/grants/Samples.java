@@ -42,7 +42,7 @@ final class Samples {
         return Subject.association(code, "ОСББ «ДІМ " + code + "»", HEAD_LAST_NAME, HEAD_FIRST_MIDDLE_NAME);
     }
 
-    /** For a building that no other test knows. */
+    /** For a building that no other test knows. With a generator, because it gets the same money by every edition. */
     static ObjectNode application(LocalDate meeting) {
         return (ObjectNode) Client.JSON.readTree("""
                 {"head": {"lastName": "Гнатюк", "firstName": "Леся", "middleName": "Остапівна"},
@@ -50,7 +50,7 @@ final class Samples {
                  "building": {"identifier": "990000000000000120260115%08d", "address": "м. Київ, вул. Прикладна, 12",
                     "floors": 9, "apartments": 144, "lifts": 4},
                  "equipment": [
-                    {"kind": "INVERTER", "name": "Гібридний інвертор 12 кВт", "quantity": 1, "price": "185000.00"},
+                    {"kind": "GENERATOR", "name": "Дизельний генератор 12 кВт", "quantity": 1, "price": "185000.00"},
                     {"kind": "BATTERY", "name": "Акумулятор LiFePO4 5 кВт·год", "quantity": 3, "price": "100000.15"}],
                  "meeting": {"number": "3/2026", "heldOn": "%s"}}""".formatted(BUILDINGS.incrementAndGet(), meeting));
     }
