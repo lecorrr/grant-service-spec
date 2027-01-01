@@ -70,7 +70,7 @@ class Problems {
                         CodeEnum.REVIEWER_CANNOT_CONFIRM,
                         "Ви розглядали цю заяву, тому рішення має затвердити хтось інший.");
             // The controller knows the places of the defects and tells them itself.
-            case CaseException.RepeatedDefects repeated -> throw new IllegalStateException(repeated);
+            case CaseException.UnfitDefects unfit -> throw new IllegalStateException(unfit);
         };
     }
 

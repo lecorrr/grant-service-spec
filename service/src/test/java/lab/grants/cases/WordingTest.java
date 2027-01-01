@@ -6,12 +6,16 @@ import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import lab.grants.cases.Review.Defect;
 import lab.grants.cases.Review.DefectCode;
 import lab.grants.cases.Review.Ground;
 import lab.grants.cases.Review.GroundCode;
 import lab.grants.rules.ApplicationStatus;
 import lab.grants.rules.Money;
+import lab.testkit.LettersContract;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -32,8 +36,14 @@ class WordingTest {
         Notice notice = Wording.defects(
                 "ДЗ-2027-000123",
                 List.of(
-                        new Defect(DefectCode.HEAD, "Керівник інший.", "заяву подає керівник.", "оновіть дані в ЄДР."),
-                        new Defect(DefectCode.MEETING, "Немає номера.", "протокол має номер.", "допишіть його.")),
+                        new Defect(
+                                DefectCode.HEAD,
+                                null,
+                                "Керівник інший.",
+                                "заяву подає керівник.",
+                                "оновіть дані в ЄДР."),
+                        new Defect(DefectCode.MEETING, null, "Немає номера.", "протокол має номер.", "допишіть його.")),
+                buildings(1),
                 LocalDate.of(2027, 3, 25));
 
         assertThat(notice.text()).isEqualTo("""
@@ -43,6 +53,36 @@ class WordingTest {
                 Виправити заяву можна до 25 березня 2027 включно, і доти строк рішення не йде. Якщо її не виправити, \
                 заяву буде закрито, але ви зможете подати нову.
                 """ + Wording.HOW_TO_APPEAL);
+    }
+
+    @Test
+    @DisplayName("AC-23.3 With several buildings a defect says which one it is about, and with one it need not")
+    void defectsNameTheirBuildings() {
+        Review.Suspend suspend = new Review.Suspend(List.of(
+                new Defect(DefectCode.HEAD, null, "Керівник інший.", "Вимога.", "Порада."),
+                new Defect(DefectCode.BUILDING, identifier(2), "Номер анульовано.", "Вимога.", "Порада.")));
+
+        assertThat(Wording.defects("ДЗ-2027-000123", suspend.defects(), buildings(3), LocalDate.of(2027, 3, 25))
+                        .text())
+                .contains("\n1. Керівник інший. Вимога", "\n2. вул. Прикладна, 2. Номер анульовано. Вимога");
+        assertThat(Wording.History.reviewed(suspend, buildings(3)))
+                .isEqualTo("Висновок: залишити без руху. Керівник інший. вул. Прикладна, 2. Номер анульовано.");
+        assertThat(Wording.History.reviewed(suspend, buildings(2).subList(1, 2)))
+                .isEqualTo("Висновок: залишити без руху. Керівник інший. Номер анульовано.");
+    }
+
+    private static List<Submission.Building> buildings(int number) {
+        return IntStream.rangeClosed(1, number)
+                .mapToObj(i -> building(identifier(i), "вул. Прикладна, " + i))
+                .toList();
+    }
+
+    private static Submission.Building building(String identifier, String address) {
+        return new Submission.Building(identifier, address, 9, 144, 4, List.of());
+    }
+
+    private static String identifier(int number) {
+        return "%032d".formatted(number);
     }
 
     @ParameterizedTest
@@ -70,8 +110,13 @@ class WordingTest {
     void noticesFitIntoLetters() {
         String number = "ДЗ-2027-000123";
         LocalDate day = LocalDate.of(2027, 9, 30);
+        List<Submission.Building> buildings = IntStream.rangeClosed(1, 10)
+                .mapToObj(i -> building(identifier(i), "щ".repeat(300)))
+                .toList();
         List<Defect> defects = Arrays.stream(DefectCode.values())
-                .map(code -> new Defect(code, "щ".repeat(1000), "щ".repeat(1000), "щ".repeat(1000)))
+                .flatMap(code -> code.isAboutABuilding()
+                        ? buildings.stream().map(building -> longest(code, building.identifier()))
+                        : Stream.of(longest(code, null)))
                 .toList();
         Ground ground = new Ground(GroundCode.FALSE_DATA, "щ".repeat(2000));
 
@@ -80,18 +125,32 @@ class WordingTest {
 
         assertThat(List.of(
                         Wording.registered(application),
-                        Wording.defects(number, defects, day),
+                        Wording.defects(number, defects, buildings, day),
                         Wording.invitation(number, ground, day, day, Extension.TOO_LATE),
                         Wording.decision(number, new Decision.Approved("Р-2027-000123", day, new Money(100))),
                         Wording.decision(number, new Decision.Refused("Р-2027-000124", day, ground)),
                         Wording.closed(number, day),
                         Wording.countedAgain(number, new LaterTerms(day, day, day))))
                 .allSatisfy(notice -> {
-                    assertThat(notice.text()).hasSizeLessThanOrEqualTo(20_000).doesNotContain("://", "www.");
+                    assertThat(notice.text())
+                            .hasSizeLessThanOrEqualTo(longest("text"))
+                            .doesNotContain("://", "www.");
                     assertThat(notice.subject())
                             .startsWith("Заява " + number)
-                            .hasSizeLessThanOrEqualTo(200)
+                            .hasSizeLessThanOrEqualTo(longest("subject"))
                             .doesNotContain("\n");
                 });
+    }
+
+    private static Defect longest(DefectCode code, @Nullable String building) {
+        return new Defect(code, building, "щ".repeat(1000), "щ".repeat(1000), "щ".repeat(1000));
+    }
+
+    private static int longest(String field) {
+        int limit = LettersContract.schema("LetterRequested")
+                .at("/properties/" + field + "/maxLength")
+                .asInt();
+        assertThat(limit).isPositive();
+        return limit;
     }
 }

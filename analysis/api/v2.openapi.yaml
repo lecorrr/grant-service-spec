@@ -297,7 +297,7 @@ paths:
       description: |
         Лише для спеціаліста. `APPROVE` передає заяву керівникові. `SUSPEND` залишає її без руху, потрібен хоча б один
         недолік. `REFUSE` потребує підстави: якщо заявника ще не вислухано, система спершу просить його пояснити.
-      x-requirements: [FR-08, FR-09, FR-10]
+      x-requirements: [FR-08, FR-09, FR-10, FR-23]
       requestBody:
         required: true
         content:
@@ -658,6 +658,13 @@ components:
           type: string
           description: Керівник, контакти, будинок, обладнання, протокол зборів
           enum: [HEAD, CONTACT, BUILDING, EQUIPMENT, MEETING]
+        building:
+          type: string
+          description: |
+            Ідентифікатор будинку, якого стосується `BUILDING` або `EQUIPMENT`. Якщо будинків кілька, без нього недолік не
+            приймають. Якщо будинок один, його можна не називати.
+          pattern: '^\d([. ]?\d){31}$'
+          example: '99000002800000012026011530000028'
         what:
           type: string
           description: Що не так
@@ -1075,8 +1082,9 @@ components:
           $ref: '#/components/schemas/ReviewOutcome'
         defects:
           type: array
-          description: Лише для `SUSPEND`, і тоді обов'язково
-          maxItems: 5
+          description: |
+            Лише для `SUSPEND`, і тоді обов'язково. Кожен недолік один раз, а `BUILDING` та `EQUIPMENT` раз на будинок.
+          maxItems: 23
           items:
             $ref: '#/components/schemas/Defect'
         refusalGround:

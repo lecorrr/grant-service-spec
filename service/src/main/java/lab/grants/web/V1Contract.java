@@ -234,6 +234,7 @@ final class V1Contract {
                         .map(defect -> new lab.grants.cases.Review.Defect(
                                 lab.grants.cases.Review.DefectCode.valueOf(
                                         defect.getCode().name()),
+                                null,
                                 defect.getWhat(),
                                 defect.getRequirement(),
                                 defect.getHowToFix()))

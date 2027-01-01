@@ -1,9 +1,8 @@
 package lab.grants.cases;
 
 import java.time.Instant;
-import java.util.EnumSet;
 import java.util.List;
-import java.util.Set;
+import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
 /** What a specialist concludes about an application. */
@@ -14,8 +13,8 @@ public sealed interface Review {
     record Suspend(List<Defect> defects) implements Review {
         public Suspend {
             defects = List.copyOf(defects);
-            if (defects.isEmpty() || codesOf(defects).size() < defects.size()) {
-                throw new IllegalArgumentException("At least one defect, and each only once");
+            if (defects.isEmpty()) {
+                throw new IllegalArgumentException("Nothing has to be corrected");
             }
         }
     }
@@ -31,26 +30,39 @@ public sealed interface Review {
         };
     }
 
-    static Set<DefectCode> codesOf(List<Defect> defects) {
-        Set<DefectCode> codes = EnumSet.noneOf(DefectCode.class);
-        defects.forEach(defect -> codes.add(defect.code()));
-        return codes;
-    }
-
     enum Outcome {
         APPROVE,
         SUSPEND,
         REFUSE
     }
 
-    record Defect(DefectCode code, String what, String requirement, String howToFix) {}
+    /**
+     * Something that the applicant has to correct.
+     *
+     * @param building the identifier of the one that the defect is about, if it is about a building and that has one
+     */
+    record Defect(DefectCode code, @Nullable String building, String what, String requirement, String howToFix) {
+
+        public boolean isAboutTheSameAs(Defect other) {
+            return code == other.code && Objects.equals(building, other.building);
+        }
+
+        Defect of(Submission.Building named) {
+            return new Defect(code, named.identifier(), what, requirement, howToFix);
+        }
+    }
 
     enum DefectCode {
         HEAD,
         CONTACT,
         BUILDING,
         EQUIPMENT,
-        MEETING
+        MEETING;
+
+        /** The others are about the application as a whole. */
+        boolean isAboutABuilding() {
+            return this == BUILDING || this == EQUIPMENT;
+        }
     }
 
     /** Why the agency refuses. */

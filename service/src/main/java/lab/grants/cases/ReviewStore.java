@@ -12,7 +12,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import lab.grants.cases.Review.Defect;
 import lab.grants.cases.Review.DefectCode;
@@ -41,6 +40,17 @@ class ReviewStore {
             LocalDate invitedOn,
             LocalDate explainBy,
             @Nullable String explanation) {}
+
+    /**
+     * A defect that the applicant has been told about.
+     *
+     * @param building named by its identifier, if at all
+     * @param address where the building stood then
+     */
+    record Told(
+            DefectCode code,
+            @Nullable String building,
+            @Nullable String address) {}
 
     private record DefectRow(long reviewId, Defect defect) {}
 
@@ -80,7 +90,7 @@ class ReviewStore {
     List<Review.Entry> all(UUID applicationId) {
         Map<Long, List<Defect>> defects = db
                 .sql("""
-                        select d.review_id, d.code, d.what, d.requirement, d.how_to_fix
+                        select d.review_id, d.code, d.building, d.what, d.requirement, d.how_to_fix
                         from defects d join reviews r on r.id = d.review_id
                         where r.application_id = :application order by d.review_id, d.position""")
                 .param("application", applicationId)
@@ -88,6 +98,7 @@ class ReviewStore {
                         row.getLong("review_id"),
                         new Defect(
                                 DefectCode.valueOf(row.getString("code")),
+                                row.getString("building"),
                                 row.getString("what"),
                                 row.getString("requirement"),
                                 row.getString("how_to_fix"))))
@@ -104,6 +115,20 @@ class ReviewStore {
 
     Review.Entry latest(UUID applicationId) {
         return all(applicationId).getFirst();
+    }
+
+    List<Told> toldBefore(UUID applicationId) {
+        return db.sql("""
+                        select distinct d.code, d.building, b.address
+                        from defects d
+                        join reviews r on r.id = d.review_id
+                        left join application_buildings b
+                            on b.application_id = r.application_id and b.identifier = d.building
+                        where r.application_id = :application""")
+                .param("application", applicationId)
+                .query((row, index) -> new Told(
+                        DefectCode.valueOf(row.getString("code")), row.getString("building"), row.getString("address")))
+                .list();
     }
 
     boolean wasReviewedBy(UUID applicationId, String login) {
@@ -205,10 +230,11 @@ class ReviewStore {
 
     private void insert(long reviewId, int position, Defect defect) {
         db.sql("""
-                        insert into defects (review_id, code, position, what, requirement, how_to_fix)
-                        values (:review, :code, :position, :what, :requirement, :howToFix)""")
+                        insert into defects (review_id, code, building, position, what, requirement, how_to_fix)
+                        values (:review, :code, :building, :position, :what, :requirement, :howToFix)""")
                 .param("review", reviewId)
                 .param("code", defect.code().name())
+                .param("building", defect.building())
                 .param("position", position)
                 .param("what", defect.what())
                 .param("requirement", defect.requirement())
@@ -231,14 +257,5 @@ class ReviewStore {
                 new Staff(row.getString("reviewer"), row.getString("reviewer_name")),
                 review,
                 row.getString("comment"));
-    }
-
-    static Set<DefectCode> toldBefore(List<Review.Entry> reviews) {
-        return Review.codesOf(reviews.stream()
-                .map(Review.Entry::review)
-                .filter(Review.Suspend.class::isInstance)
-                .map(Review.Suspend.class::cast)
-                .flatMap(suspend -> suspend.defects().stream())
-                .toList());
     }
 }

@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /** An application about several buildings, which is possible since the order of the first of March 2027. */
@@ -111,6 +112,45 @@ class SeveralBuildingsIT extends FullService {
                 .first()
                 .isEqualTo(
                         ADDRESS + "1. Реєстр будівель не відповідав добу. Поверхи не підтверджено реєстром будівель.");
+    }
+
+    /** One decision is taken on the whole application, so nobody can approve two buildings of three. */
+    @Test
+    @DisplayName("AC-23.3 AC-09.5 A defect names its building, and the applicant takes that building out")
+    void unsuitableBuildingIsTakenOut() {
+        Filed filed = file(known -> known, known -> known, Building::cancelled);
+        inReview(filed);
+        ObjectNode application = (ObjectNode) inVersion2(filed).path("data");
+        JsonNode cancelled = ((ArrayNode) application.path("buildings")).remove(2);
+        JsonNode review = suspend(cancelled);
+
+        assertThat(errorsOf(reviewInVersion2(filed, Samples.suspend("BUILDING"))))
+                .containsExactly("defects[0].building REQUIRED");
+        accepted(reviewInVersion2(filed, review));
+
+        JsonNode card = inVersion2(filed);
+        assertThat(card.path("defects")).isEqualTo(review.path("defects"));
+        assertThat(card.at("/messages/0/text").asString()).contains("1. " + ADDRESS + "3. Що не так: BUILDING Вимога");
+
+        accepted(client.post(filed.pathInVersion2() + "/corrections", filed.token(), application));
+        JsonNode file = inReview(filed);
+
+        assertThat(file.path("buildings")).hasSize(2);
+        assertThat(file.path("amount").asString()).isEqualTo("679000.00");
+        assertThat(file.at("/reviews/0/defects")).isEqualTo(review.path("defects"));
+        assertThat(textsAbout("Висновок", file))
+                .containsExactly("Висновок: залишити без руху. " + ADDRESS + "3. Що не так: BUILDING");
+        accepted(reviewInVersion2(filed, suspend(application.at("/buildings/0"))));
+    }
+
+    private static JsonNode suspend(JsonNode building) {
+        JsonNode review = Samples.suspend("BUILDING");
+        ((ObjectNode) review.at("/defects/0")).set("building", building.path("identifier"));
+        return review;
+    }
+
+    private Client.Answer reviewInVersion2(Filed filed, JsonNode review) {
+        return client.post(filed.pathInVersion2() + "/reviews", client.staff("ilnytskyi"), review);
     }
 
     @Test

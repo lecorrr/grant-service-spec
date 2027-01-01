@@ -273,6 +273,7 @@ final class Contract {
                         .map(defect -> new lab.grants.cases.Review.Defect(
                                 lab.grants.cases.Review.DefectCode.valueOf(
                                         defect.getCode().name()),
+                                digits(defect.getBuilding()),
                                 defect.getWhat(),
                                 defect.getRequirement(),
                                 defect.getHowToFix()))
@@ -310,10 +311,11 @@ final class Contract {
     private static List<Defect> defects(List<lab.grants.cases.Review.Defect> defects) {
         return defects.stream()
                 .map(defect -> new Defect(
-                        Defect.CodeEnum.valueOf(defect.code().name()),
-                        defect.what(),
-                        defect.requirement(),
-                        defect.howToFix()))
+                                Defect.CodeEnum.valueOf(defect.code().name()),
+                                defect.what(),
+                                defect.requirement(),
+                                defect.howToFix())
+                        .building(defect.building()))
                 .toList();
     }
 

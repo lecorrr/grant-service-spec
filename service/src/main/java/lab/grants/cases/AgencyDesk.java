@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import lab.grants.cases.Review.DefectCode;
 import lab.grants.cases.ReviewStore.Hearing;
 import lab.grants.rules.ApplicationStatus;
 import lab.grants.rules.Money;
@@ -132,19 +131,22 @@ public class AgencyDesk {
     }
 
     @Transactional
-    public void review(Staff specialist, UUID id, Review review, @Nullable String comment) {
+    public void review(Staff specialist, UUID id, Review proposed, @Nullable String comment) {
         Application application = applications.lock(id).orElseThrow(CaseException.NotFound::new);
         application.mustBe(ApplicationStatus.IN_REVIEW);
-        switch (review) {
-            case Review.Suspend suspend -> refuseRepeated(suspend, reviews.all(id));
-            case Review.Approve approve -> refuseSecondPayment(id);
-            case Review.Refuse refuse -> {}
+        List<Submission.Building> buildings =
+                applications.submission(id, applications.currentVersion(id)).buildings();
+        Review review = proposed instanceof Review.Suspend suspend
+                ? new DefectCheck(buildings, reviews.toldBefore(id)).check(suspend)
+                : proposed;
+        if (review instanceof Review.Approve) {
+            refuseSecondPayment(id);
         }
         Instant now = clock.instant();
         boolean heard = review instanceof Review.Refuse refuse
                 && reviews.wasHeardAbout(id, refuse.ground().code());
         reviews.add(id, now, specialist, review, comment);
-        log.add(id, now, specialist.name(), Wording.History.reviewed(review), comment);
+        log.add(id, now, specialist.name(), Wording.History.reviewed(review, buildings), comment);
         process.reviewed(application, review.outcome(), heard);
     }
 
@@ -178,14 +180,5 @@ public class AgencyDesk {
         applications.buildingOf(id).flatMap(decisions::fundedBy).ifPresent(number -> {
             throw new CaseException.BuildingAlreadyFunded(number);
         });
-    }
-
-    /** The law stops the agency's clock only once for the same defect. */
-    private static void refuseRepeated(Review.Suspend suspend, List<Review.Entry> earlier) {
-        Set<DefectCode> repeated = Review.codesOf(suspend.defects());
-        repeated.retainAll(ReviewStore.toldBefore(earlier));
-        if (!repeated.isEmpty()) {
-            throw new CaseException.RepeatedDefects(repeated);
-        }
     }
 }

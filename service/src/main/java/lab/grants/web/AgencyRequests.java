@@ -6,15 +6,13 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.IntStream;
 import lab.grants.access.Caller;
 import lab.grants.access.Role;
 import lab.grants.api.model.FieldError;
 import lab.grants.cases.AgencyDesk;
-import lab.grants.cases.CaseException;
+import lab.grants.cases.CaseException.UnfitDefects;
 import lab.grants.cases.Review;
 import lab.grants.cases.Review.Defect;
-import lab.grants.cases.Review.DefectCode;
 import lab.grants.cases.Review.Ground;
 import lab.grants.cases.WorkItem;
 import lab.grants.rules.ApplicationStatus;
@@ -62,8 +60,10 @@ class AgencyRequests {
         };
         try {
             desk.review(caller.staff(), applicationId, review, draft.comment());
-        } catch (CaseException.RepeatedDefects e) {
-            throw toldBefore(draft.defects(), e.codes());
+        } catch (UnfitDefects e) {
+            throw new InvalidRequest(e.reasons().entrySet().stream()
+                    .map(unfit -> unfit(unfit.getKey(), unfit.getValue()))
+                    .toList());
         }
     }
 
@@ -82,13 +82,17 @@ class AgencyRequests {
         desk.returnForReview(caller.staff(), applicationId, comment);
     }
 
-    /** Names the places of the defects that the applicant was told about before. */
-    private static InvalidRequest toldBefore(List<Defect> defects, Set<DefectCode> codes) {
-        return new InvalidRequest(IntStream.range(0, defects.size())
-                .filter(i -> codes.contains(defects.get(i).code()))
-                .mapToObj(i -> FieldErrors.notAllowed(
-                        codeOf(i), "Через цей недолік заяву вже залишали без руху, вдруге не можна"))
-                .toList());
+    private static FieldError unfit(int place, UnfitDefects.Reason reason) {
+        String building = "defects[%d].building".formatted(place);
+        return switch (reason) {
+            case NOT_ABOUT_A_BUILDING ->
+                FieldErrors.notAllowed(building, "Цей недолік стосується всієї заяви, а не будинку");
+            case BUILDING_NOT_NAMED -> FieldErrors.required(building);
+            case BUILDING_NOT_IN_THE_APPLICATION -> FieldErrors.notAllowed(building, "Такого будинку в заяві немає");
+            case TWICE -> twice(place);
+            case TOLD_BEFORE ->
+                FieldErrors.notAllowed(codeOf(place), "Через цей недолік заяву вже залишали без руху, вдруге не можна");
+        };
     }
 
     private static List<FieldError> errors(Draft draft) {
@@ -107,13 +111,16 @@ class AgencyRequests {
         if (!refuses && draft.ground() != null) {
             errors.add(FieldErrors.notAllowed("refusalGround", "Підставу вказують, лише коли відмовляють"));
         }
-        Set<DefectCode> seen = EnumSet.noneOf(DefectCode.class);
         for (int i = 0; i < draft.defects().size(); i++) {
-            if (!seen.add(draft.defects().get(i).code())) {
-                errors.add(FieldErrors.notAllowed(codeOf(i), "Цей недолік уже є у списку"));
+            if (draft.defects().subList(0, i).stream().anyMatch(draft.defects().get(i)::isAboutTheSameAs)) {
+                errors.add(twice(i));
             }
         }
         return errors;
+    }
+
+    private static FieldError twice(int place) {
+        return FieldErrors.notAllowed(codeOf(place), "Цей недолік уже є у списку");
     }
 
     private static String codeOf(int index) {

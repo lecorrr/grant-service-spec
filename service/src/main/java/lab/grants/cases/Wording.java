@@ -6,6 +6,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -71,12 +72,13 @@ public final class Wording {
                 null);
     }
 
-    static Notice defects(String number, List<Defect> defects, LocalDate correctBy) {
+    static Notice defects(
+            String number, List<Defect> defects, List<Submission.Building> buildings, LocalDate correctBy) {
         String list = IntStream.range(0, defects.size())
                 .mapToObj(i -> "%d. %s Вимога: %s Як виправити: %s"
                         .formatted(
                                 i + 1,
-                                defects.get(i).what(),
+                                what(defects.get(i), buildings),
                                 defects.get(i).requirement(),
                                 defects.get(i).howToFix()))
                 .collect(Collectors.joining("\n"));
@@ -87,6 +89,17 @@ public final class Wording {
                 закрито, але ви зможете подати нову.
                 %s""".formatted(number, list, day(correctBy), HOW_TO_APPEAL);
         return new Notice(subject(number, "виправте недоліки"), text, correctBy);
+    }
+
+    /** With the address in front, if the defect could be about more than one building. */
+    private static String what(Defect defect, List<Submission.Building> buildings) {
+        String where = buildings.size() == 1
+                ? ""
+                : buildings.stream()
+                        .filter(building -> Objects.equals(building.identifier(), defect.building()))
+                        .map(building -> building.address() + ". ")
+                        .collect(Collectors.joining());
+        return where + defect.what();
     }
 
     /** Articles 17 and 34 want both: what silence means, and why the term is longer now. */
@@ -204,12 +217,14 @@ public final class Wording {
             return remarks.collect(Collectors.joining(" "));
         }
 
-        static String reviewed(Review review) {
+        static String reviewed(Review review, List<Submission.Building> buildings) {
             return switch (review) {
                 case Review.Approve approve -> "Висновок: погодити.";
                 case Review.Suspend suspend ->
                     "Висновок: залишити без руху. "
-                            + suspend.defects().stream().map(Defect::what).collect(Collectors.joining(" "));
+                            + suspend.defects().stream()
+                                    .map(defect -> what(defect, buildings))
+                                    .collect(Collectors.joining(" "));
                 case Review.Refuse refuse ->
                     "Висновок: відмовити. " + refuse.ground().text();
             };

@@ -176,7 +176,8 @@ public class CaseSteps {
         if (today.isAfter(suspendBy)) {
             log.add(applicationId, now, Wording.SYSTEM, Wording.History.toldLate(suspendBy));
         }
-        log.tell(applicationId, now, Wording.defects(application.number(), suspend.defects(), correctBy));
+        List<Submission.Building> buildings = submission(applicationId).buildings();
+        log.tell(applicationId, now, Wording.defects(application.number(), suspend.defects(), buildings, correctBy));
         return correctBy;
     }
 

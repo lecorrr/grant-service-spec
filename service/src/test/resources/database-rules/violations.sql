@@ -192,6 +192,17 @@ update reviews set outcome = 'REFUSE', ground_text = 'Просто так.' wher
 insert into defects (review_id, code, position, what, requirement, how_to_fix)
 values (-1, 'HEAD', 2, 'Ще раз.', 'Та сама.', 'Так само.')
 
+-- defects_in_their_order
+insert into defects (review_id, code, position, what, requirement, how_to_fix)
+values (-1, 'CONTACT', 1, 'Ще один.', 'Інша.', 'Інакше.')
+
+-- defects_building_of_32_digits
+insert into defects (review_id, code, building, position, what, requirement, how_to_fix)
+values (-1, 'BUILDING', '12', 2, 'Не те число.', 'Має бути ідентифікатор.', 'Вкажіть його.')
+
+-- defects_about_a_building
+update defects set building = '99000099000000012099030200000001' where review_id = -1
+
 -- defects_of_a_review
 insert into defects (review_id, code, position, what, requirement, how_to_fix)
 values (-2, 'HEAD', 1, 'Нічия.', 'Жодна.', 'Ніяк.')

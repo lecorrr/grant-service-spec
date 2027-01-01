@@ -1,6 +1,7 @@
 package lab.grants.cases;
 
-import java.util.Set;
+import java.util.Collections;
+import java.util.SortedMap;
 import lab.grants.rules.ApplicationStatus;
 
 /** Why a request is turned down. The web layer gives every reason its code and its words. */
@@ -94,18 +95,28 @@ public abstract sealed class CaseException extends RuntimeException {
         }
     }
 
-    /** The applicant was sent back for these once already. */
-    public static final class RepeatedDefects extends CaseException {
+    /** Defects that this applicant cannot be told about. */
+    public static final class UnfitDefects extends CaseException {
         private static final long serialVersionUID = 1;
-        private final transient Set<Review.DefectCode> codes;
+        private final transient SortedMap<Integer, Reason> reasons;
 
-        RepeatedDefects(Set<Review.DefectCode> codes) {
-            super("told before: " + codes);
-            this.codes = Set.copyOf(codes);
+        public enum Reason {
+            NOT_ABOUT_A_BUILDING,
+            BUILDING_NOT_NAMED,
+            BUILDING_NOT_IN_THE_APPLICATION,
+            TWICE,
+            /** The law stops the agency's clock only once for the same defect. */
+            TOLD_BEFORE
         }
 
-        public Set<Review.DefectCode> codes() {
-            return codes;
+        UnfitDefects(SortedMap<Integer, Reason> reasons) {
+            super("defects by their places: " + reasons);
+            this.reasons = Collections.unmodifiableSortedMap(reasons);
+        }
+
+        /** By the places in the list, from zero on. */
+        public SortedMap<Integer, Reason> reasons() {
+            return reasons;
         }
     }
 }
