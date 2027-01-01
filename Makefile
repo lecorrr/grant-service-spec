@@ -77,7 +77,7 @@ impact: tools ## what rests on a number (OF=RULE-05), or how well a finished cha
 trace: tools ## writes analysis/traceability.md from the last run of the tests and the scenarios
 	$(TOOLS) node tools/trace.ts
 
-tables: tools ## prints the decision tables of the engine into rules.md
+tables: tools ## prints the decision tables of the engine and the register of changes into the documents
 	$(TOOLS) node tools/tables.ts
 
 pictures: ## draws the diagrams again after their sources have changed

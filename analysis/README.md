@@ -5,7 +5,7 @@
 
 | Документ | Питання |
 |---|---|
-| Інтерв'ю: [канцелярія](interviews/1-records-office.md), [спеціаліст](interviews/2-programme-specialist.md), [заявниця](interviews/3-applicant.md), [керівник](interviews/4-head-of-department.md), [юристка](interviews/5-lawyer.md), [адміністратор](interviews/6-administrator.md), [реєстр будівель](interviews/7-buildings-register.md), [спеціаліст удруге](interviews/8-programme-specialist-again.md) | що сказали люди |
+| Інтерв'ю: [канцелярія](interviews/1-records-office.md), [спеціаліст](interviews/2-programme-specialist.md), [заявниця](interviews/3-applicant.md), [керівник](interviews/4-head-of-department.md), [юристка](interviews/5-lawyer.md), [адміністратор](interviews/6-administrator.md), [реєстр будівель](interviews/7-buildings-register.md), [спеціаліст удруге](interviews/8-programme-specialist-again.md), [програма для управителів](interviews/9-software-for-house-managers.md), [нарада про новий порядок](interviews/10-meeting-on-the-new-order.md) | що сказали люди |
 | [Бачення і межі](vision.md) | навіщо це все і як дізнаємося, що вдалося |
 | [Процеси](processes/README.md) | як є і як буде |
 | [Функціональні вимоги](requirements/functional.md) | що система робить |
@@ -17,6 +17,7 @@
 | [Інтеграції](integrations/README.md): [ЄДР](integrations/edr.md), [реєстр будівель](integrations/buildings.md), [листи](integrations/letters.md) | як сервіс говорить із сусідами і що робить, коли вони мовчать |
 | [Сторінка чергового](duty.md) | що робити, коли щось не працює |
 | [Простежуваність](traceability.md) | чи все зроблено і чим це доведено |
+| [Зміни](changes/README.md) | хто просив щось змінити, що це зачепить і що вирішили |
 | [Питання і припущення](questions.md) | чого ще не знаємо |
 | [Словник](glossary.md), [джерела](sources.md) | що означає слово і звідки взявся факт |
 
@@ -42,11 +43,14 @@
 | RULE-02 | правило | `requirements/rules.md` |
 | UC-01 | сценарій використання | `use-cases.md` |
 | Q-05 | питання без остаточної відповіді | `questions.md` |
+| CR-03 | запит на зміну | `changes/` |
 
 ## Як змінити вимогу
 
-1. Змінити її текст, а якщо треба, схему чи таблицю рішень. Обидві виконує рушій, тож сервіс зміниться разом із ними.
-2. Додати або змінити критерій і тест із його номером.
-3. `make check` скаже, що забуто: критерій, якого ніхто не довів, номер, якого немає, старий малюнок, розірване
+1. Записати [запит](changes/README.md) і дізнатися, що він зачепить: `make impact OF=FR-09`.
+2. Коли його погодять, змінити текст вимоги, а якщо треба, схему чи таблицю рішень. Обидві виконує рушій, тож сервіс
+   зміниться разом із ними.
+3. Додати або змінити критерій і тест із його номером.
+4. `make check` скаже, що забуто: критерій, якого ніхто не довів, номер, якого немає, старий малюнок, розірване
    посилання.
-4. `make trace` перепише таблицю простежуваності.
+5. `make trace` перепише таблицю простежуваності.

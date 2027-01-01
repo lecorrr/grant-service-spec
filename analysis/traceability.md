@@ -127,7 +127,12 @@
 
 | Вимога | Мета | Хто сказав | Версія |
 |---|---|---|---|
-| [FR-17](requirements/functional.md#fr-17-відкликання-заяви) Відкликання заяви | BR-03 | INT-2.9 | 0.3 |
+| [FR-23](requirements/functional.md#fr-23-кілька-будинків-в-одній-заяві) Кілька будинків в одній заяві | BR-05, BR-07 | INT-8.5, INT-9.6, INT-10.1, INT-10.11 | 0.3 |
+| [FR-24](requirements/functional.md#fr-24-правила-за-датою) Правила за датою | BR-04, BR-05 | INT-10.2, INT-10.3 | 0.3 |
+| [FR-25](requirements/functional.md#fr-25-робочі-дні) Робочі дні | BR-04 | INT-10.4, INT-10.9 | 0.3 |
+| [FR-17](requirements/functional.md#fr-17-відкликання-заяви) Відкликання заяви | BR-03 | INT-2.9, INT-10.5 | 0.3 |
 | [FR-19](requirements/functional.md#fr-19-підпис-заяви) Підпис заяви | BR-04 | INT-4.1 | 0.4 |
+| [FR-26](requirements/functional.md#fr-26-файли-до-заяви) Файли до заяви | BR-02 | INT-10.7 | 0.4 |
 | [NFR-05](requirements/non-functional.md#nfr-05-навантаження) Навантаження | BR-06 | – | 1.0 |
-| [NFR-06](requirements/non-functional.md#nfr-06-сумісність-api) Сумісність API | BR-06 | INT-4.6 | 0.3 |
+| [NFR-06](requirements/non-functional.md#nfr-06-сумісність-api) Сумісність API | BR-06 | INT-9.2, INT-9.3, INT-9.4, INT-9.5, INT-9.7 | 0.3 |
+| [NFR-10](requirements/non-functional.md#nfr-10-нова-версія-і-старі-заяви) Нова версія і старі заяви | BR-01, BR-03 | INT-10.3, INT-10.8 | 0.3 |
