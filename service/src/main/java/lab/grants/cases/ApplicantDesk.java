@@ -13,11 +13,14 @@ import lab.grants.cases.ReviewStore.Suspension;
 import lab.grants.rules.ApplicationStatus;
 import lab.grants.rules.Kyiv;
 import org.jspecify.annotations.Nullable;
+import org.springframework.dao.ConcurrencyFailureException;
+import org.springframework.resilience.annotation.Retryable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /** What an association may do with its own applications. Those of others do not exist for it. */
 @Service
+@Retryable(includes = ConcurrencyFailureException.class, delay = 50)
 public class ApplicantDesk {
     /** What the applicant sees. The defects and the ground are there while it is the applicant's turn. */
     public record View(

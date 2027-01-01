@@ -11,6 +11,7 @@ import lab.grants.cases.Submission;
 import lab.grants.cases.Terms;
 import lab.grants.rules.Kyiv;
 import org.operaton.bpm.engine.ManagementService;
+import org.operaton.bpm.engine.OptimisticLockingException;
 import org.operaton.bpm.engine.RuntimeService;
 import org.operaton.bpm.engine.TaskService;
 import org.operaton.bpm.engine.runtime.MessageCorrelationBuilder;
@@ -18,6 +19,7 @@ import org.operaton.bpm.engine.runtime.ProcessInstance;
 import org.operaton.bpm.engine.task.Task;
 import org.operaton.bpm.engine.variable.VariableMap;
 import org.operaton.bpm.engine.variable.Variables;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,14 +49,13 @@ class OperatonProcess implements ApplicationProcess {
 
     @Override
     public void corrected(Application application, Submission submission) {
-        message("application-corrected", application)
-                .setVariables(Vars.of(application, submission, terms.deadlines()))
-                .correlate();
+        send(message("application-corrected", application)
+                .setVariables(Vars.of(application, submission, terms.deadlines())));
     }
 
     @Override
     public void explained(Application application) {
-        message("explanations-received", application).correlate();
+        send(message("explanations-received", application));
     }
 
     @Override
@@ -112,6 +113,10 @@ class OperatonProcess implements ApplicationProcess {
         return runtime.createMessageCorrelation(name).processInstanceBusinessKey(application.number());
     }
 
+    private static void send(MessageCorrelationBuilder message) {
+        unlessSomebodyWasFaster(message::correlate);
+    }
+
     private void complete(String step, Application application, VariableMap variables) {
         Task task = tasks.createTaskQuery()
                 .processInstanceBusinessKey(application.number())
@@ -120,6 +125,15 @@ class OperatonProcess implements ApplicationProcess {
         if (task == null) {
             throw new IllegalStateException(application.number() + " has no task " + step);
         }
-        tasks.complete(task.getId(), variables);
+        unlessSomebodyWasFaster(() -> tasks.complete(task.getId(), variables));
+    }
+
+    /** The engine notices when a timer has moved the same application in the meantime. Then nothing has happened here. */
+    private static void unlessSomebodyWasFaster(Runnable command) {
+        try {
+            command.run();
+        } catch (OptimisticLockingException e) {
+            throw new OptimisticLockingFailureException("The application has gone on in the same moment", e);
+        }
     }
 }

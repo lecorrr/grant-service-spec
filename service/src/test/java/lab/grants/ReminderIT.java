@@ -3,6 +3,11 @@ package lab.grants;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
@@ -51,6 +56,45 @@ class ReminderIT extends FullService {
         assertThat(texts(caseFile(filed).path("history"), "text"))
                 .filteredOn(text -> text.startsWith("Нагадування про строк"))
                 .hasSize(2);
+    }
+
+    /**
+     * The engine reads the timer of the reminder, and the decision has to take it away. Here the engine is stopped in
+     * between, at the number of the decision, and somebody else takes the timer first.
+     */
+    @Test
+    @DisplayName("A decision that comes in the same moment as the reminder is taken all the same")
+    void decisionMeetsTheReminder() throws SQLException {
+        Filed filed = awaitingDecision();
+        CompletableFuture<Client.Answer> decision;
+        try (Connection other = superuser(database("grants"));
+                Statement sql = other.createStatement()) {
+            other.setAutoCommit(false);
+            sql.execute("lock table numbers in share mode");
+            decision = CompletableFuture.supplyAsync(() -> decideAtOnce(filed));
+            await().until(ReminderIT::somebodyWaits);
+            asSuperuser("""
+                    update act_ru_job set rev_ = rev_ + 1
+                    where process_instance_id_ in (
+                        select proc_inst_id_ from act_ru_execution where business_key_ = '%s')""".formatted(filed.number()));
+            other.commit();
+        }
+
+        accepted(decision.join());
+        assertThat(status(filed)).isEqualTo("APPROVED");
+        assertThat(card(filed).path("messages")).hasSize(2);
+    }
+
+    private Client.Answer decideAtOnce(Filed filed) {
+        return client.post(filed.path() + "/decisions", client.staff("verbytskyi"), Samples.CONFIRM);
+    }
+
+    private static boolean somebodyWaits() throws SQLException {
+        try (Connection superuser = superuser(database("grants"));
+                Statement sql = superuser.createStatement();
+                ResultSet rows = sql.executeQuery("select 1 from pg_locks where not granted")) {
+            return rows.next();
+        }
     }
 
     private JsonNode workItem(String login, Filed filed) {

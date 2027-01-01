@@ -3,6 +3,10 @@ package lab.grants.cases;
 /**
  * The process of analysis/processes/to-be.bpmn, as the desks see it. Every call belongs to the caller's transaction, and
  * the process has moved on to its next stop when it returns.
+ *
+ * <p>When a timer moves the same application in the same moment, one of the two gives way. Here this is an
+ * {@link org.springframework.dao.OptimisticLockingFailureException}: nothing has happened, and the desks try the whole
+ * transaction again.
  */
 public interface ApplicationProcess {
     void submitted(NewApplication application);

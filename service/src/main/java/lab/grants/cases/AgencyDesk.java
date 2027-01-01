@@ -9,11 +9,14 @@ import lab.grants.cases.Review.DefectCode;
 import lab.grants.cases.ReviewStore.Hearing;
 import lab.grants.rules.ApplicationStatus;
 import org.jspecify.annotations.Nullable;
+import org.springframework.dao.ConcurrencyFailureException;
+import org.springframework.resilience.annotation.Retryable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /** What the agency's people do. Every specialist may take every application, but nobody confirms their own review. */
 @Service
+@Retryable(includes = ConcurrencyFailureException.class, delay = 50)
 public class AgencyDesk {
     /** Everything about an application on one page. */
     public record CaseFile(
