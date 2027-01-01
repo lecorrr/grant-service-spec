@@ -247,31 +247,39 @@ values ('00000000-0000-7000-8000-000000000002', 'Р-2099-000001', '2099-03-07', 
 update decisions set number = '1' where review_id = -1
 
 -- decisions_known_outcome
-update decisions set outcome = 'POSTPONED', amount_kopecks = null, building_identifier = null where review_id = -1
-
--- decisions_amount_of_an_approval
-update decisions set amount_kopecks = null where review_id = -1
-
--- decisions_amount_not_below_zero
-update decisions set amount_kopecks = -100 where review_id = -1
-
--- decisions_one_payment_per_building
-insert into decisions (application_id, number, decided_on, outcome, amount_kopecks, building_identifier, review_id,
-    reviewer, confirmed_by, confirmed_by_name)
-values ('00000000-0000-7000-8000-000000000002', 'Р-2099-000002', '2099-03-07', 'APPROVED', 100,
-    '99000099000000012099030200000001', -1, 'ilnytskyi', 'verbytskyi', 'Роман Вербицький')
-
--- decisions_building_identifier_of_32_digits
-update decisions set building_identifier = '99000099' where number = 'Р-2099-000001'
-
--- decisions_building_of_an_approval
-update decisions set outcome = 'REFUSED', amount_kopecks = null where number = 'Р-2099-000001'
+insert into decisions (application_id, number, decided_on, outcome, review_id, reviewer, confirmed_by, confirmed_by_name)
+values ('00000000-0000-7000-8000-000000000002', 'Р-2099-000002', '2099-03-07', 'POSTPONED', -1, 'ilnytskyi', 'verbytskyi',
+    'Роман Вербицький')
 
 -- decisions_of_a_review
 update decisions set reviewer = 'kindrat' where review_id = -1
 
 -- decisions_confirmed_by_somebody_else
 update decisions set confirmed_by = 'ilnytskyi' where review_id = -1
+
+-- funded_buildings_once_per_decision
+insert into funded_buildings (application_id, version, building, amount_kopecks)
+values ('00000000-0000-7000-8000-000000000001', 1, 1, 100)
+
+-- funded_buildings_only_once
+insert into funded_buildings (application_id, version, building, identifier, amount_kopecks)
+values ('00000000-0000-7000-8000-000000000001', 1, 2, '99000099000000012099030200000001', 100)
+
+-- funded_buildings_identifier_of_32_digits
+update funded_buildings set identifier = '99000099' where building = 1
+
+-- funded_buildings_not_below_zero
+update funded_buildings set amount_kopecks = -100 where building = 1
+
+-- funded_buildings_of_an_application
+insert into funded_buildings (application_id, version, building, amount_kopecks)
+values ('00000000-0000-7000-8000-000000000001', 1, 2, 100)
+
+-- funded_buildings_approved
+update funded_buildings set outcome = 'REFUSED' where building = 1
+
+-- funded_buildings_by_a_decision
+update decisions set outcome = 'REFUSED' where review_id = -1
 
 -- history_of_an_application
 insert into history (application_id, happened_at, actor, what)

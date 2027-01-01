@@ -1,11 +1,12 @@
 package lab.grants.cases;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import lab.grants.cases.Decision.FundedBuilding;
 import lab.grants.cases.Review.Ground;
 import lab.grants.cases.Review.GroundCode;
 import lab.grants.rules.Money;
-import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -17,58 +18,68 @@ class DecisionStore {
         this.db = db;
     }
 
-    /** Nothing is written, and the answer is false, if another decision gave money to the building before. */
-    boolean add(
-            UUID applicationId,
-            Decision decision,
-            @Nullable String buildingIdentifier,
-            Review.Entry review,
-            Staff head) {
-        boolean approved = decision instanceof Decision.Approved;
-        int written = db.sql("""
-                        insert into decisions (application_id, number, decided_on, outcome, amount_kopecks,
-                                               building_identifier, review_id, reviewer, confirmed_by, confirmed_by_name)
-                        values (:application, :number, :on, :outcome, :amount, :building, :review, :reviewer, :head,
-                                :headName)
-                        on conflict on constraint decisions_one_payment_per_building do nothing""")
+    /** Without the buildings of an approval. */
+    void add(UUID applicationId, Decision decision, Review.Entry review, Staff head) {
+        db.sql("""
+                        insert into decisions (application_id, number, decided_on, outcome, review_id, reviewer,
+                                               confirmed_by, confirmed_by_name)
+                        values (:application, :number, :on, :outcome, :review, :reviewer, :head, :headName)""")
                 .param("application", applicationId)
                 .param("number", decision.number())
                 .param("on", decision.decidedOn())
-                .param("outcome", approved ? "APPROVED" : "REFUSED")
-                .param(
-                        "amount",
-                        decision instanceof Decision.Approved approval
-                                ? approval.amount().kopecks()
-                                : null)
-                .param("building", approved ? buildingIdentifier : null)
+                .param("outcome", decision instanceof Decision.Approved ? "APPROVED" : "REFUSED")
                 .param("review", review.id())
                 .param("reviewer", review.reviewer().login())
                 .param("head", head.login())
                 .param("headName", head.name())
                 .update();
+    }
+
+    /**
+     * Gives money to one building. Nothing is written, and the answer is false, if it got money before.
+     *
+     * @param place of the building in that version of the application, from one on
+     */
+    boolean fund(UUID applicationId, int version, int place, FundedBuilding building) {
+        int written = db.sql("""
+                        insert into funded_buildings (application_id, version, building, identifier, amount_kopecks)
+                        values (:application, :version, :place, :identifier, :amount)
+                        on conflict on constraint funded_buildings_only_once do nothing""")
+                .param("application", applicationId)
+                .param("version", version)
+                .param("place", place)
+                .param("identifier", building.identifier())
+                .param("amount", building.amount().kopecks())
+                .update();
         return written == 1;
     }
 
     /** The number of the application that this building got its money by. */
-    Optional<String> fundedBy(String buildingIdentifier) {
+    Optional<String> fundedBy(String identifier) {
         return db.sql("""
-                        select a.number from decisions d join applications a on a.id = d.application_id
-                        where d.building_identifier = :building""")
-                .param("building", buildingIdentifier)
-                .query(String.class)
-                .optional();
+                        select a.number from funded_buildings f join applications a on a.id = f.application_id
+                        where f.identifier = :identifier""").param("identifier", identifier).query(String.class).optional();
     }
 
     Optional<Decision> find(UUID applicationId) {
+        List<FundedBuilding> buildings = db.sql("""
+                        select f.identifier, b.address, f.amount_kopecks
+                        from funded_buildings f
+                        join application_buildings b
+                            on b.application_id = f.application_id and b.version = f.version and b.position = f.building
+                        where f.application_id = :application order by f.building""")
+                .param("application", applicationId)
+                .query((row, index) -> new FundedBuilding(
+                        row.getString("identifier"),
+                        row.getString("address"),
+                        new Money(row.getLong("amount_kopecks"))))
+                .list();
         return db.sql("""
-                        select d.number, d.decided_on, d.outcome, d.amount_kopecks, r.ground_code, r.ground_text
+                        select d.number, d.decided_on, d.outcome, r.ground_code, r.ground_text
                         from decisions d join reviews r on r.id = d.review_id where d.application_id = :application""")
                 .param("application", applicationId)
                 .<Decision>query((row, index) -> row.getString("outcome").equals("APPROVED")
-                        ? new Decision.Approved(
-                                row.getString("number"),
-                                Rows.day(row, "decided_on"),
-                                new Money(row.getLong("amount_kopecks")))
+                        ? new Decision.Approved(row.getString("number"), Rows.day(row, "decided_on"), buildings)
                         : new Decision.Refused(
                                 row.getString("number"),
                                 Rows.day(row, "decided_on"),

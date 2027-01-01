@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
+import lab.grants.cases.Decision.FundedBuilding;
 import lab.grants.cases.Review.Defect;
 import lab.grants.cases.Review.Ground;
 import lab.grants.rules.ApplicationStatus;
@@ -127,13 +128,22 @@ public final class Wording {
         String text = switch (decision) {
             case Decision.Approved approved ->
                 "За заявою %s видано рішення %s: погодити кошти, %s."
-                        .formatted(number, approved.number(), sum(approved.amount()));
+                                .formatted(number, approved.number(), sum(approved.amount()))
+                        + shares(approved.buildings());
             case Decision.Refused refused ->
                 """
                 За заявою %s видано рішення %s: відмовити. Підстава: %s
                 Ви можете подати нову заяву. %s""".formatted(number, refused.number(), refused.ground().text(), HOW_TO_APPEAL);
         };
         return new Notice(subject(number, "видано рішення"), text, null);
+    }
+
+    private static String shares(List<FundedBuilding> buildings) {
+        return buildings.size() == 1
+                ? ""
+                : buildings.stream()
+                        .map(building -> "\n%s: %s.".formatted(building.address(), sum(building.amount())))
+                        .collect(Collectors.joining());
     }
 
     static Notice closed(String number, LocalDate correctBy) {

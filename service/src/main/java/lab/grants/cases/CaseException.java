@@ -74,11 +74,17 @@ public abstract sealed class CaseException extends RuntimeException {
 
     public static final class BuildingAlreadyFunded extends CaseException {
         private static final long serialVersionUID = 1;
+        private final String address;
         private final String number;
 
-        BuildingAlreadyFunded(String number) {
-            super("the building got its money by " + number);
+        BuildingAlreadyFunded(String address, String number) {
+            super("a building got its money by " + number);
+            this.address = address;
             this.number = number;
+        }
+
+        public String address() {
+            return address;
         }
 
         /** Of the application that the money was given by. */

@@ -74,7 +74,7 @@ class "Право бути вислуханим" as hearing {
 }
 class "Рішення" as decision {
   номер, дата, хто затвердив
-  сума або підстава відмови
+  підстава відмови [0..1]
 }
 class "Повідомлення" as message {
   кому, коли, текст
@@ -85,7 +85,8 @@ class "Лист" as letter {
   чекає | прийнято | відмовлено
 }
 class "Профінансований будинок" as funded {
-  ідентифікатор
+  ідентифікатор [0..1]
+  сума
 }
 class "Подія історії" as event {
   хто, коли, що зробив
@@ -104,8 +105,9 @@ application "1" -- "*" review
 application "1" -- "0..1" decision
 building "1" -- "*" buildingcheck
 building "1" -- "0..1" calculation
+building "1" -- "0..1" funded
 message "1" -- "0..1" letter
-decision "1" -- "0..1" funded
+decision "1" *-- "*" funded
 check "1" -- "1..2" request
 review "1" -- "0..1" suspension
 review "1" -- "0..1" hearing

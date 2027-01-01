@@ -25,6 +25,7 @@ import lab.grants.api.model.EquipmentItem;
 import lab.grants.api.model.Explanation;
 import lab.grants.api.model.FieldError;
 import lab.grants.api.model.Finding;
+import lab.grants.api.model.FundedBuilding;
 import lab.grants.api.model.HistoryEvent;
 import lab.grants.api.model.Letter;
 import lab.grants.api.model.Meeting;
@@ -331,7 +332,13 @@ final class Contract {
                                 approved.decidedOn(),
                                 Decision.OutcomeEnum.APPROVED,
                                 Wording.HOW_TO_APPEAL)
-                        .amount(approved.amount().toString());
+                        .amount(approved.amount().toString())
+                        .buildings(approved.buildings().stream()
+                                .map(building -> new FundedBuilding(
+                                                building.address(),
+                                                building.amount().toString())
+                                        .identifier(building.identifier()))
+                                .toList());
             case lab.grants.cases.Decision.Refused refused ->
                 new Decision(refused.number(), refused.decidedOn(), Decision.OutcomeEnum.REFUSED, Wording.HOW_TO_APPEAL)
                         .refusalGround(ground(refused.ground()));

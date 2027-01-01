@@ -12,7 +12,7 @@ import tools.jackson.databind.node.ObjectNode;
 /**
  * A database that an older version has left behind, and this version at work on it.
  *
- * @param sent what the applications are about, as the older version had it in its tables
+ * @param sent what the applications are about and what was paid for, as the older version had it in its tables
  * @param kept the same, as this version told it right after its start
  */
 record Upgrade(String database, OwnService service, Map<String, JsonNode> sent, Map<String, JsonNode> kept)
@@ -54,15 +54,18 @@ record Upgrade(String database, OwnService service, Map<String, JsonNode> sent, 
         try (Connection superuser = FullService.superuser(database);
                 Statement statement = superuser.createStatement();
                 ResultSet rows = statement.executeQuery("""
-                        select v.application_id, jsonb_build_object(
-                            'building', jsonb_strip_nulls(jsonb_build_object(
+                        select v.application_id, jsonb_strip_nulls(jsonb_build_object(
+                            'building', jsonb_build_object(
                                 'identifier', to_jsonb(v) -> 'building_identifier', 'address', v.address,
-                                'floors', v.floors, 'apartments', v.apartments, 'lifts', v.lifts)),
+                                'floors', v.floors, 'apartments', v.apartments, 'lifts', v.lifts),
+                            'paid', (
+                                select to_char(amount_kopecks / 100.0, 'FM999999999990.00')
+                                from grants.decisions where application_id = v.application_id),
                             'equipment', (
                                 select jsonb_agg(jsonb_build_object('kind', kind, 'name', name, 'quantity', quantity,
                                     'price', to_char(price_kopecks / 100.0, 'FM999999999990.00')) order by position)
                                 from grants.equipment_items
-                                where application_id = v.application_id and version = v.version))
+                                where application_id = v.application_id and version = v.version)))
                         from grants.application_versions v
                         where version = (
                             select max(version) from grants.application_versions
@@ -78,12 +81,12 @@ record Upgrade(String database, OwnService service, Map<String, JsonNode> sent, 
         String specialist = client.staff("ilnytskyi");
         Map<String, JsonNode> kept = new TreeMap<>();
         for (String id : sent.keySet()) {
-            JsonNode data = client.get("/api/v1/applications/" + id + "/case", specialist)
-                    .json()
-                    .path("data");
+            JsonNode file = client.get("/api/v1/applications/" + id + "/case", specialist)
+                    .json();
             ObjectNode about = Client.JSON.createObjectNode();
-            about.set("building", data.path("building"));
-            about.set("equipment", data.path("equipment"));
+            about.set("building", file.at("/data/building"));
+            about.set("equipment", file.at("/data/equipment"));
+            file.at("/decision/amount").asStringOpt().ifPresent(amount -> about.put("paid", amount));
             kept.put(id, about);
         }
         return kept;

@@ -140,7 +140,7 @@ public class AgencyDesk {
                 ? new DefectCheck(buildings, reviews.toldBefore(id)).check(suspend)
                 : proposed;
         if (review instanceof Review.Approve) {
-            refuseSecondPayment(id);
+            refuseSecondPayment(buildings);
         }
         Instant now = clock.instant();
         boolean heard = review instanceof Review.Refuse refuse
@@ -154,7 +154,8 @@ public class AgencyDesk {
     public void confirm(Staff head, UUID id) {
         Application application = awaitingDecisionOf(head, id);
         if (reviews.latest(id).review() instanceof Review.Approve) {
-            refuseSecondPayment(id);
+            refuseSecondPayment(
+                    applications.submission(id, applications.currentVersion(id)).buildings());
         }
         process.confirmed(application, head);
     }
@@ -175,10 +176,14 @@ public class AgencyDesk {
         return application;
     }
 
-    /** Of two decisions at the same moment both get past here. Then the table of decisions lets only one in. */
-    private void refuseSecondPayment(UUID id) {
-        applications.buildingOf(id).flatMap(decisions::fundedBy).ifPresent(number -> {
-            throw new CaseException.BuildingAlreadyFunded(number);
-        });
+    /** Of two decisions at the same moment both get past here. Then the table of funded buildings lets only one in. */
+    private void refuseSecondPayment(List<Submission.Building> buildings) {
+        for (Submission.Building building : buildings) {
+            if (building.identifier() != null) {
+                decisions.fundedBy(building.identifier()).ifPresent(number -> {
+                    throw new CaseException.BuildingAlreadyFunded(building.address(), number);
+                });
+            }
+        }
     }
 }

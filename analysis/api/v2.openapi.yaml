@@ -330,7 +330,7 @@ paths:
       description: |
         Лише для керівника, і не для того, хто робив висновок (`REVIEWER_CANNOT_CONFIRM`). Щоб повернути заяву, потрібне
         зауваження.
-      x-requirements: [FR-11, FR-13, FR-22]
+      x-requirements: [FR-11, FR-13, FR-22, FR-23]
       requestBody:
         required: true
         content:
@@ -402,8 +402,8 @@ components:
             $ref: '#/components/schemas/Problem'
     CannotApprove:
       description: |
-        Зараз ця дія неможлива (`WRONG_STATUS`) або будинок уже отримав кошти за іншою заявою
-        (`BUILDING_ALREADY_FUNDED`). Номер тієї заяви названо в поясненні.
+        Зараз ця дія неможлива (`WRONG_STATUS`) або один із будинків уже отримав кошти за іншою заявою
+        (`BUILDING_ALREADY_FUNDED`). Його адресу й номер тієї заяви названо в поясненні.
       content:
         application/problem+json:
           schema:
@@ -726,12 +726,31 @@ components:
           enum: [APPROVED, REFUSED]
         amount:
           type: string
-          description: Лише коли кошти погоджено
-          example: '339500.00'
+          description: Сума за всіма будинками, лише коли кошти погоджено
+          example: '582000.00'
+        buildings:
+          type: array
+          description: Скільки припадає на кожен будинок, лише коли кошти погоджено
+          items:
+            $ref: '#/components/schemas/FundedBuilding'
         refusalGround:
           $ref: '#/components/schemas/RefusalGround'
         howToAppeal:
           type: string
+
+    FundedBuilding:
+      type: object
+      required: [address, amount]
+      properties:
+        identifier:
+          type: string
+          example: '99000002800000012026011530000028'
+        address:
+          type: string
+          example: м. Київ, вул. Прикладна, 12
+        amount:
+          type: string
+          example: '339500.00'
 
     Message:
       type: object

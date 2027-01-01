@@ -137,16 +137,6 @@ class ApplicationStore {
                 .list();
     }
 
-    /** As the latest version names it, if it does. */
-    Optional<String> buildingOf(UUID id) {
-        return db.sql("""
-                        select identifier from application_buildings
-                        where application_id = :id order by version desc limit 1""")
-                .param("id", id)
-                .query((row, index) -> Optional.ofNullable(row.getString("identifier")))
-                .single();
-    }
-
     /** The numbers of the other applications for this building that got the money or still may. */
     List<String> othersFor(String buildingIdentifier, UUID id) {
         return db.sql("""

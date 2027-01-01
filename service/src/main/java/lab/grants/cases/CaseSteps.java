@@ -3,15 +3,17 @@ package lab.grants.cases;
 import java.time.Instant;
 import java.time.InstantSource;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
+import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
+import lab.grants.cases.Decision.FundedBuilding;
 import lab.grants.cases.ReviewStore.Hearing;
 import lab.grants.cases.ReviewStore.Suspension;
 import lab.grants.rules.ApplicationStatus;
 import lab.grants.rules.Deadlines;
 import lab.grants.rules.Kyiv;
-import lab.grants.rules.Money;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -233,21 +235,35 @@ public class CaseSteps {
         Decision decision = switch (review.review()) {
             case Review.Approve approve ->
                 new Decision.Approved(
-                        numbers.next(NumberStore.Kind.DECISION, today.getYear()), today, amountOf(applicationId));
+                        numbers.next(NumberStore.Kind.DECISION, today.getYear()), today, countedFor(applicationId));
             case Review.Refuse refuse ->
                 new Decision.Refused(numbers.next(NumberStore.Kind.DECISION, today.getYear()), today, refuse.ground());
             case Review.Suspend suspend ->
                 throw new IllegalStateException(application.number() + " has nothing to confirm");
         };
-        Optional<String> building = applications.buildingOf(applicationId);
-        if (!decisions.add(applicationId, decision, building.orElse(null), review, head)) {
-            throw new CaseException.BuildingAlreadyFunded(
-                    building.flatMap(decisions::fundedBy).orElseThrow());
+        decisions.add(applicationId, decision, review, head);
+        if (decision instanceof Decision.Approved approved) {
+            fund(applicationId, approved.buildings());
         }
         applications.move(
                 application,
                 decision instanceof Decision.Approved ? ApplicationStatus.APPROVED : ApplicationStatus.REFUSED);
         log.add(applicationId, now, head.name(), Wording.History.decided(decision));
+    }
+
+    /** Of two decisions at the same moment the second one stops here, and nothing of it stays. */
+    private void fund(UUID applicationId, List<FundedBuilding> buildings) {
+        int version = applications.currentVersion(applicationId);
+        int place = 0;
+        for (FundedBuilding building : buildings) {
+            place++;
+            if (!decisions.fund(applicationId, version, place, building)) {
+                String before = decisions
+                        .fundedBy(Objects.requireNonNull(building.identifier()))
+                        .orElseThrow();
+                throw new CaseException.BuildingAlreadyFunded(building.address(), before);
+            }
+        }
     }
 
     public void announceDecision(UUID applicationId) {
@@ -265,11 +281,15 @@ public class CaseSteps {
         log.add(applicationId, now, Wording.SYSTEM, Wording.History.reminded(application.decideBy()));
     }
 
-    private Money amountOf(UUID applicationId) {
-        return weighings.calculations(applicationId, applications.currentVersion(applicationId)).values().stream()
-                .map(Calculation::amount)
-                .reduce(Money::plus)
-                .orElseThrow();
+    private List<FundedBuilding> countedFor(UUID applicationId) {
+        Map<Integer, Calculation> calculations =
+                weighings.calculations(applicationId, applications.currentVersion(applicationId));
+        List<FundedBuilding> counted = new ArrayList<>();
+        for (Submission.Building building : submission(applicationId).buildings()) {
+            Calculation calculation = Objects.requireNonNull(calculations.get(counted.size() + 1));
+            counted.add(new FundedBuilding(building.identifier(), building.address(), calculation.amount()));
+        }
+        return counted;
     }
 
     /** What the applicant has sent last. */

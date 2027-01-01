@@ -37,7 +37,7 @@ class UpgradeIT {
     }
 
     @Test
-    void everyBuildingIsStillWhatTheApplicantSent() {
+    void everyBuildingAndItsMoneyAreStillTheSame() {
         assertThat(upgrade.kept()).isNotEmpty().isEqualTo(upgrade.sent());
     }
 

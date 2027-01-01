@@ -53,8 +53,8 @@ class Problems {
                 answer(
                         HttpStatus.CONFLICT,
                         CodeEnum.BUILDING_ALREADY_FUNDED,
-                        "Цей будинок уже отримав кошти за заявою %s. Вдруге погодити їх неможливо."
-                                .formatted(funded.number()));
+                        "Будинок «%s» уже отримав кошти за заявою %s. Вдруге погодити їх неможливо."
+                                .formatted(funded.address(), funded.number()));
             case CaseException.TooManyBuildings many ->
                 invalid(List.of(FieldErrors.tooLong(
                         "buildings",

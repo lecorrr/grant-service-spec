@@ -7,6 +7,9 @@ import static org.awaitility.Awaitility.await;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.function.UnaryOperator;
 import java.util.stream.IntStream;
 import lab.registers.Building;
@@ -149,8 +152,80 @@ class SeveralBuildingsIT extends FullService {
         return review;
     }
 
-    private Client.Answer reviewInVersion2(Filed filed, JsonNode review) {
-        return client.post(filed.pathInVersion2() + "/reviews", client.staff("ilnytskyi"), review);
+    private Client.Answer reviewInVersion2(Filed filed, Object review) {
+        return client.post(filed.pathInVersion2() + "/reviews", client.staff("ilnytskyi"), review.toString());
+    }
+
+    @Test
+    @DisplayName("AC-23.4 One decision gives money to every building, and the letter says how much each of them gets")
+    void moneyForEveryBuilding() {
+        Filed filed = file(known -> known, known -> known.withFloors(4));
+        inReview(filed);
+        accepted(reviewInVersion2(filed, Samples.APPROVE));
+
+        accepted(decideInVersion2(filed));
+
+        JsonNode card = inVersion2(filed);
+        assertThat(card.at("/decision/amount").asString()).isEqualTo("582000.00");
+        assertThat(card.at("/decision/buildings").valueStream())
+                .extracting(
+                        building -> building.path("identifier"),
+                        building -> building.path("address").asString(),
+                        building -> building.path("amount").asString())
+                .containsExactly(
+                        tuple(card.at("/data/buildings/0/identifier"), ADDRESS + 1, "339500.00"),
+                        tuple(card.at("/data/buildings/1/identifier"), ADDRESS + 2, "242500.00"));
+        assertThat(card.at("/messages/0/text").asString().replace('\u00a0', ' '))
+                .contains(
+                        "погодити кошти, 582 000 грн.\n" + ADDRESS + "1: 339 500 грн.\n" + ADDRESS + "2: 242 500 грн.");
+        assertThat(caseInVersion2(filed).path("decision")).isEqualTo(card.path("decision"));
+    }
+
+    @Test
+    @DisplayName("AC-22.2 AC-23.4 Of two decisions with a building in common one gives money, and the other gives none")
+    void onePaymentForTheBuildingInCommon() throws Exception {
+        ObjectNode first = Samples.application(today(), 2);
+        ObjectNode second = Samples.application(today(), 2);
+        ((ArrayNode) second.path("buildings"))
+                .set(1, first.withObject("/buildings/0").put("address", ADDRESS + "спільна"));
+        List<Filed> rivals = List.of(file(first), file(second));
+        for (Filed filed : rivals) {
+            inReview(filed);
+            accepted(reviewInVersion2(filed, Samples.APPROVE));
+        }
+
+        List<Future<Client.Answer>> answers;
+        try (ExecutorService threads = Executors.newFixedThreadPool(2)) {
+            try (Barrier whileBothGetTheirNumbers = Barrier.at("numbers")) {
+                answers = rivals.stream()
+                        .map(filed -> threads.submit(() -> decideInVersion2(filed)))
+                        .toList();
+                whileBothGetTheirNumbers.awaitWaiting(2);
+            }
+        }
+
+        int winner = answers.getFirst().get().status() == 204 ? 0 : 1;
+        Filed loser = rivals.get(1 - winner);
+        accepted(answers.get(winner).get());
+        assertThat(List.of(answers.get(1 - winner).get(), decideInVersion2(loser)))
+                .allSatisfy(answer -> {
+                    refused(answer, 409, "BUILDING_ALREADY_FUNDED");
+                    assertThat(answer.json().path("detail").asString())
+                            .contains(ADDRESS + "спільна", rivals.get(winner).number());
+                });
+        assertThat(inVersion2(loser).has("decision")).isFalse();
+        assertThat(moneyFor(rivals.get(winner))).isEqualTo(2);
+        assertThat(moneyFor(loser)).isZero();
+    }
+
+    private Client.Answer decideInVersion2(Filed filed) {
+        return client.post(filed.pathInVersion2() + "/decisions", client.staff("verbytskyi"), Samples.CONFIRM);
+    }
+
+    private int moneyFor(Filed filed) {
+        return db.sql("""
+                        select count(*) from funded_buildings f join applications a on a.id = f.application_id
+                        where a.number = :number""").param("number", filed.number()).query(Integer.class).single();
     }
 
     @Test
@@ -193,6 +268,15 @@ class SeveralBuildingsIT extends FullService {
         IntStream.range(0, inTheRegister.length)
                 .mapToObj(i -> inTheRegister[i].apply(Samples.inTheRegister(application.at("/buildings/" + i))))
                 .forEach(REGISTERS.buildings()::put);
+        return submitted(application);
+    }
+
+    private Filed file(ObjectNode application) {
+        application.path("buildings").valueStream().map(Samples::inTheRegister).forEach(REGISTERS.buildings()::put);
+        return submitted(application);
+    }
+
+    private Filed submitted(ObjectNode application) {
         Subject association = Samples.association();
         REGISTERS.edr().put(association);
         String token = client.association(association.code());

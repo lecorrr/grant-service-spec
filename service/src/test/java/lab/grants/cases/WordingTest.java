@@ -113,6 +113,10 @@ class WordingTest {
         List<Submission.Building> buildings = IntStream.rangeClosed(1, 10)
                 .mapToObj(i -> building(identifier(i), "щ".repeat(300)))
                 .toList();
+        List<Decision.FundedBuilding> funded = buildings.stream()
+                .map(building -> new Decision.FundedBuilding(
+                        building.identifier(), building.address(), new Money(999_999_999_900L)))
+                .toList();
         List<Defect> defects = Arrays.stream(DefectCode.values())
                 .flatMap(code -> code.isAboutABuilding()
                         ? buildings.stream().map(building -> longest(code, building.identifier()))
@@ -127,7 +131,7 @@ class WordingTest {
                         Wording.registered(application),
                         Wording.defects(number, defects, buildings, day),
                         Wording.invitation(number, ground, day, day, Extension.TOO_LATE),
-                        Wording.decision(number, new Decision.Approved("Р-2027-000123", day, new Money(100))),
+                        Wording.decision(number, new Decision.Approved("Р-2027-000123", day, funded)),
                         Wording.decision(number, new Decision.Refused("Р-2027-000124", day, ground)),
                         Wording.closed(number, day),
                         Wording.countedAgain(number, new LaterTerms(day, day, day))))
