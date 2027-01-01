@@ -1,7 +1,7 @@
 asyncapi: 3.1.0
 info:
   title: Сервіс листів
-  version: 1.0.0
+  version: 1.1.0
   description: |
     Надсилає листи за програми агенції. Програма лишає в черзі прохання, сервіс надсилає лист і повідомляє, чим
     скінчилося. Про заяви, справи й саму програму він нічого не знає.
@@ -122,7 +122,7 @@ components:
           type: string
           description: Звичайний текст. Розмітки, посилань і вкладень немає.
           minLength: 1
-          maxLength: 20000
+          maxLength: 100000
 
     LetterFinished:
       type: object
