@@ -98,6 +98,7 @@ class DatabaseRulesIT extends FullService implements DatabaseRules {
                         "numbers.last",
                         "applications.status",
                         "applications.decide_by",
+                        "applications.extended_on",
                         "applications.reminded_on",
                         "registry_checks.finished_at",
                         "registry_checks.outcome",

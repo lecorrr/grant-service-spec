@@ -12,6 +12,8 @@ public final class Deadlines {
     private static final int CORRECTION_DAYS = 20;
     private static final int EXPLANATION_WORKING_DAYS = 10;
     private static final int REMINDER_WORKING_DAYS = 5;
+    private static final int NOTICE_OF_DEFECTS_WORKING_DAYS = 3;
+    private static final int INVITATION_WORKING_DAYS = 3;
 
     private final WorkingCalendar calendar;
 
@@ -23,9 +25,19 @@ public final class Deadlines {
      * While the applicant corrects the application, the agency's time stands still. The law lets a hearing extend it, but
      * only once.
      */
-    public LocalDate decision(LocalDate registeredOn, long pausedDays, boolean heard) {
+    public LocalDate decision(LocalDate registeredOn, long pausedDays, boolean extended) {
         return calendar.notBefore(
-                registeredOn.plusDays(DECISION_DAYS + pausedDays + (heard ? HEARING_EXTENSION_DAYS : 0)));
+                registeredOn.plusDays(DECISION_DAYS + pausedDays + (extended ? HEARING_EXTENSION_DAYS : 0)));
+    }
+
+    /** The last day to write about the defects of an application, or of its correction. */
+    public LocalDate noticeOfDefects(LocalDate receivedOn) {
+        return calendar.after(receivedOn, NOTICE_OF_DEFECTS_WORKING_DAYS);
+    }
+
+    /** The last day on which an invitation to explain still extends the term. */
+    public LocalDate invitation(LocalDate decideBy) {
+        return calendar.before(decideBy, INVITATION_WORKING_DAYS);
     }
 
     public LocalDate correction(LocalDate suspendedOn) {

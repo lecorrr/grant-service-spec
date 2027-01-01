@@ -27,7 +27,15 @@ public class Terms {
         long pausedDays = reviews.pauses(application.id()).stream()
                 .mapToLong(ReviewStore.Pause::days)
                 .sum();
-        boolean heard = reviews.latestHearing(application.id()).isPresent();
-        return deadlines().decision(application.registeredOn(), pausedDays, heard);
+        return deadlines().decision(application.registeredOn(), pausedDays, application.extendedOn() != null);
+    }
+
+    Extension extensionFor(Application application, LocalDate invitedOn) {
+        if (application.extendedOn() != null) {
+            return Extension.USED;
+        }
+        return invitedOn.isAfter(deadlines().invitation(application.decideBy()))
+                ? Extension.TOO_LATE
+                : Extension.GRANTED;
     }
 }

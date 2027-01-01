@@ -18,6 +18,7 @@ public class AgencyDesk {
     /** Everything about an application on one page. */
     public record CaseFile(
             Application application,
+            NoticeDays noticeDays,
             Submission submission,
             @Nullable RegistryAnswer registry,
             @Nullable BuildingAnswer building,
@@ -36,6 +37,7 @@ public class AgencyDesk {
     private final BuildingCheckStore buildingChecks;
     private final ReviewStore reviews;
     private final DecisionStore decisions;
+    private final Terms terms;
     private final CaseLog log;
     private final ApplicationProcess process;
     private final InstantSource clock;
@@ -46,6 +48,7 @@ public class AgencyDesk {
             BuildingCheckStore buildingChecks,
             ReviewStore reviews,
             DecisionStore decisions,
+            Terms terms,
             CaseLog log,
             ApplicationProcess process,
             InstantSource clock) {
@@ -54,6 +57,7 @@ public class AgencyDesk {
         this.buildingChecks = buildingChecks;
         this.reviews = reviews;
         this.decisions = decisions;
+        this.terms = terms;
         this.log = log;
         this.process = process;
         this.clock = clock;
@@ -61,7 +65,7 @@ public class AgencyDesk {
 
     @Transactional(readOnly = true)
     public Queue queue(Set<ApplicationStatus> statuses, WorkItem.Place after, int limit) {
-        List<WorkItem> items = applications.queue(statuses, after, limit + 1);
+        List<WorkItem> items = applications.queue(statuses, after, limit + 1, terms.deadlines());
         if (items.size() <= limit) {
             return new Queue(items, null);
         }
@@ -77,6 +81,7 @@ public class AgencyDesk {
         String building = submission.building().identifier();
         return new CaseFile(
                 application,
+                NoticeDays.of(application, applications.receivedOn(id), terms.deadlines()),
                 submission,
                 checks.lastAnswer(id).orElse(null),
                 buildingChecks.answer(id, version).orElse(null),

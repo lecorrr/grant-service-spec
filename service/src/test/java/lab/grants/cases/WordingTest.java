@@ -14,6 +14,8 @@ import lab.grants.rules.ApplicationStatus;
 import lab.grants.rules.Money;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class WordingTest {
     @Test
@@ -43,6 +45,25 @@ class WordingTest {
                 """ + Wording.HOW_TO_APPEAL);
     }
 
+    @ParameterizedTest
+    @DisplayName(
+            "AC-10.4 AC-10.6 An invitation says what becomes of the term, and promises no day that will not be kept")
+    @CsvSource({
+        "GRANTED,  2027-04-15, 'Рішення буде не пізніше 15 квітня 2027: строк подовжено, щоб ви встигли пояснити.'",
+        "USED,     2027-04-15, 'Рішення, як і раніше, буде не пізніше 15 квітня 2027.'",
+        "TOO_LATE, 2027-03-16, 'Рішення, як і раніше, буде не пізніше 16 березня 2027.'",
+        "TOO_LATE, 2027-03-15, 'Строк рішення, 15 березня 2027, закінчується раніше, ніж ваш час пояснити. "
+                + "Агенція чекатиме на вас, тому може запізнитися.'",
+    })
+    void invitationTellsTheTerm(Extension extension, LocalDate decideBy, String sentence) {
+        Ground ground = new Ground(GroundCode.NOT_ACTIVE, "Об'єднання не діє.");
+
+        Notice notice = Wording.invitation("ДЗ-2027-000123", ground, LocalDate.of(2027, 3, 15), decideBy, extension);
+
+        assertThat(notice.text()).endsWith("вирішить за тим, що вже є у справі. " + sentence);
+        assertThat(notice.actBy()).isEqualTo("2027-03-15");
+    }
+
     /** Every notice, with the longest words that the contract lets a specialist write. */
     @Test
     @DisplayName("AC-18.4 The agency's own words have no links, and all of them fit into a letter")
@@ -55,12 +76,12 @@ class WordingTest {
         Ground ground = new Ground(GroundCode.FALSE_DATA, "щ".repeat(2000));
 
         Application application =
-                new Application(new UUID(0, 1), number, "99000012", ApplicationStatus.REGISTERED, day, day, null);
+                new Application(new UUID(0, 1), number, "99000012", ApplicationStatus.REGISTERED, day, day, null, null);
 
         assertThat(List.of(
                         Wording.registered(application),
                         Wording.defects(number, defects, day),
-                        Wording.invitation(number, ground, day, day),
+                        Wording.invitation(number, ground, day, day, Extension.TOO_LATE),
                         Wording.decision(number, new Decision.Approved("Р-2027-000123", day, new Money(100))),
                         Wording.decision(number, new Decision.Refused("Р-2027-000124", day, ground)),
                         Wording.closed(number, day)))

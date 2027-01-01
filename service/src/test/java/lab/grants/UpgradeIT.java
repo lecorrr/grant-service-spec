@@ -98,6 +98,10 @@ class UpgradeIT {
                         Samples.explanation("Генератор живить лише насоси.")));
 
         obrii.await("IN_REVIEW");
+        assertThat(obrii.caseInVersion2().has("suspendBy")).isTrue();
+        assertThat(obrii.caseInVersion2().has("inviteBy"))
+                .as("its term was extended before")
+                .isFalse();
         approve(obrii);
     }
 
@@ -143,6 +147,14 @@ class UpgradeIT {
         JsonNode caseFile() {
             return service.client()
                     .get(path + "/case", service.client().staff("ilnytskyi"))
+                    .json();
+        }
+
+        JsonNode caseInVersion2() {
+            return service.client()
+                    .get(
+                            path.replace("/v1/", "/v2/") + "/case",
+                            service.client().staff("ilnytskyi"))
                     .json();
         }
 

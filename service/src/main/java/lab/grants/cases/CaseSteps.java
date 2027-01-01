@@ -9,6 +9,7 @@ import java.util.UUID;
 import lab.grants.cases.ReviewStore.Hearing;
 import lab.grants.cases.ReviewStore.Suspension;
 import lab.grants.rules.ApplicationStatus;
+import lab.grants.rules.Deadlines;
 import lab.grants.rules.Kyiv;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -99,10 +100,15 @@ public class CaseSteps {
         }
         Instant now = clock.instant();
         LocalDate today = Kyiv.dayOf(now);
-        LocalDate correctBy = terms.deadlines().correction(today);
+        Deadlines deadlines = terms.deadlines();
+        LocalDate correctBy = deadlines.correction(today);
         reviews.suspend(review.id(), today, correctBy);
         applications.move(application, ApplicationStatus.SUSPENDED);
         log.add(applicationId, now, Wording.SYSTEM, Wording.History.suspended(correctBy));
+        LocalDate suspendBy = deadlines.noticeOfDefects(applications.receivedOn(applicationId));
+        if (today.isAfter(suspendBy)) {
+            log.add(applicationId, now, Wording.SYSTEM, Wording.History.toldLate(suspendBy));
+        }
         log.tell(applicationId, now, Wording.defects(application.number(), suspend.defects(), correctBy));
         return correctBy;
     }
@@ -125,13 +131,21 @@ public class CaseSteps {
             throw new IllegalStateException(application.number() + " is not about to be refused");
         }
         Instant now = clock.instant();
-        LocalDate explainBy = terms.deadlines().explanation(Kyiv.dayOf(now));
+        LocalDate today = Kyiv.dayOf(now);
+        LocalDate explainBy = terms.deadlines().explanation(today);
         reviews.invite(review.id(), explainBy);
-        LocalDate decideBy = terms.decideBy(application);
+        Extension extension = terms.extensionFor(application, today);
+        if (extension == Extension.GRANTED) {
+            applications.extendedOn(applicationId, today);
+        }
+        LocalDate decideBy = terms.decideBy(applications.get(applicationId));
         applications.decideBy(applicationId, decideBy);
         applications.move(application, ApplicationStatus.HEARING);
-        log.add(applicationId, now, Wording.SYSTEM, Wording.History.invited(explainBy, decideBy));
-        log.tell(applicationId, now, Wording.invitation(application.number(), refuse.ground(), explainBy, decideBy));
+        log.add(applicationId, now, Wording.SYSTEM, Wording.History.invited(explainBy, decideBy, extension));
+        log.tell(
+                applicationId,
+                now,
+                Wording.invitation(application.number(), refuse.ground(), explainBy, decideBy, extension));
         return new Invitation(explainBy, decideBy);
     }
 

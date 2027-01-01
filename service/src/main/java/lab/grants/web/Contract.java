@@ -148,6 +148,8 @@ final class Contract {
                         .map(event ->
                                 new HistoryEvent(at(event.at()), event.actor(), event.what()).comment(event.comment()))
                         .toList());
+        result.setSuspendBy(file.noticeDays().suspendBy());
+        result.setInviteBy(file.noticeDays().inviteBy());
         if (file.registry() != null) {
             result.setRegistry(registry(file.registry()));
             result.setFindings(file.registry().findings().stream()
@@ -197,6 +199,8 @@ final class Contract {
                         application.decideBy(),
                         item.isOverdue(today))
                 .associationName(item.associationName())
+                .suspendBy(item.noticeDays().suspendBy())
+                .inviteBy(item.noticeDays().inviteBy())
                 .remindedOn(application.remindedOn());
     }
 

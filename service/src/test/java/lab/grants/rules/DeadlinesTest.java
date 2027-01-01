@@ -30,7 +30,7 @@ class DeadlinesTest {
     }
 
     @Test
-    void aHearingAddsToTheDaysOfAPause() {
+    void anExtensionAddsToTheDaysOfAPause() {
         assertThat(DEADLINES.decision(MONDAY, 0, true)).isEqualTo("2027-04-15");
         assertThat(DEADLINES.decision(MONDAY, 6, true)).isEqualTo("2027-04-21");
     }
@@ -47,6 +47,20 @@ class DeadlinesTest {
     void explanation() {
         assertThat(DEADLINES.explanation(MONDAY)).isEqualTo("2027-03-15");
         assertThat(DEADLINES.explanation(THURSDAY)).isEqualTo("2027-03-18");
+    }
+
+    @Test
+    @DisplayName("AC-09.7 Three working days to write about defects")
+    void noticeOfDefects() {
+        assertThat(DEADLINES.noticeOfDefects(MONDAY)).isEqualTo("2027-03-04");
+        assertThat(DEADLINES.noticeOfDefects(THURSDAY)).isEqualTo("2027-03-09");
+    }
+
+    @Test
+    @DisplayName("AC-10.4 An invitation extends the term while three working days are left")
+    void invitation() {
+        assertThat(DEADLINES.invitation(LocalDate.of(2027, 3, 31))).isEqualTo("2027-03-26");
+        assertThat(DEADLINES.invitation(LocalDate.of(2027, 4, 1))).isEqualTo("2027-03-29");
     }
 
     @Test

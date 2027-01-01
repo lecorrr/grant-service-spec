@@ -83,6 +83,9 @@ class HearingIT extends FullService {
         review(filed, Samples.refuse("EQUIPMENT_NOT_ELIGIBLE"));
         assertThat(status(filed)).isEqualTo("HEARING");
         assertThat(card(filed).path("decideBy").asString()).isEqualTo(extended.toString());
+        assertThat(card(filed).path("messages").path(0).path("text").asString())
+                .contains("Рішення, як і раніше, буде не пізніше")
+                .doesNotContain("подовжено");
         accepted(client.post(filed.path() + "/explanations", filed.token(), EXPLANATION));
 
         review(filed, Samples.refuse("NOT_ACTIVE"));

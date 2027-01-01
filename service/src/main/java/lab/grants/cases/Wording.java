@@ -81,13 +81,24 @@ public final class Wording {
     }
 
     /** Articles 17 and 34 want both: what silence means, and why the term is longer now. */
-    static Notice invitation(String number, Ground ground, LocalDate explainBy, LocalDate decideBy) {
+    static Notice invitation(
+            String number, Ground ground, LocalDate explainBy, LocalDate decideBy, Extension extension) {
         String text = """
                 За заявою %s агенція має намір відмовити. Підстава: %s
                 Якщо ви не згодні або хочете щось додати, надішліть пояснення до %s включно. Якщо їх не буде, агенція \
-                вирішить за тим, що вже є у справі. Рішення буде не пізніше %s: строк подовжено, щоб ви встигли \
-                пояснити.""".formatted(number, ground.text(), day(explainBy), day(decideBy));
+                вирішить за тим, що вже є у справі. %s""".formatted(number, ground.text(), day(explainBy), whenDecided(explainBy, decideBy, extension));
         return new Notice(subject(number, "агенція має намір відмовити"), text, explainBy);
+    }
+
+    private static String whenDecided(LocalDate explainBy, LocalDate decideBy, Extension extension) {
+        if (extension == Extension.GRANTED) {
+            return "Рішення буде не пізніше %s: строк подовжено, щоб ви встигли пояснити.".formatted(day(decideBy));
+        }
+        if (decideBy.isAfter(explainBy)) {
+            return "Рішення, як і раніше, буде не пізніше %s.".formatted(day(decideBy));
+        }
+        return "Строк рішення, %s, закінчується раніше, ніж ваш час пояснити. Агенція чекатиме на вас, тому може запізнитися."
+                .formatted(day(decideBy));
     }
 
     static Notice decision(String number, Decision decision) {
@@ -166,13 +177,22 @@ public final class Wording {
                     .formatted(day(correctBy));
         }
 
+        static String toldLate(LocalDate suspendBy) {
+            return "Про недоліки закон велів написати не пізніше %s.".formatted(day(suspendBy));
+        }
+
         static String corrected(LocalDate suspendedOn, LocalDate correctedOn, LocalDate decideBy) {
             return "Заяву виправлено. Днів без руху: %d. Рішення не пізніше %s."
                     .formatted(ChronoUnit.DAYS.between(suspendedOn, correctedOn), day(decideBy));
         }
 
-        static String invited(LocalDate explainBy, LocalDate decideBy) {
-            return "Заявника запрошено пояснити до %s. Рішення не пізніше %s.".formatted(day(explainBy), day(decideBy));
+        static String invited(LocalDate explainBy, LocalDate decideBy, Extension extension) {
+            String term = switch (extension) {
+                case GRANTED -> "Строк рішення подовжено до %s.";
+                case USED -> "Строк рішення вже подовжували, тож він лишається: %s.";
+                case TOO_LATE -> "Запрошення запізнилося, тому строк рішення не подовжено: %s.";
+            };
+            return "Заявника запрошено пояснити до %s. ".formatted(day(explainBy)) + term.formatted(day(decideBy));
         }
 
         static String closed(LocalDate correctBy) {

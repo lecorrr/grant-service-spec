@@ -13,6 +13,7 @@ public record Application(
         ApplicationStatus status,
         LocalDate registeredOn,
         LocalDate decideBy,
+        @Nullable LocalDate extendedOn,
         @Nullable LocalDate remindedOn) {
 
     void mustBe(ApplicationStatus expected) {

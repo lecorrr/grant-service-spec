@@ -14,6 +14,8 @@ import lab.grants.cases.Submission.Equipment;
 import lab.grants.cases.Submission.EquipmentKind;
 import lab.grants.cases.Submission.Meeting;
 import lab.grants.rules.ApplicationStatus;
+import lab.grants.rules.Deadlines;
+import lab.grants.rules.Kyiv;
 import lab.grants.rules.Money;
 import lab.grants.rules.PersonName;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -22,7 +24,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 class ApplicationStore {
     private static final String APPLICATIONS = """
-            select id, number, association_code, status, registered_on, decide_by, reminded_on from applications
+            select id, number, association_code, status, registered_on, decide_by, extended_on, reminded_on
+            from applications
             """;
 
     private final JdbcClient db;
@@ -65,6 +68,14 @@ class ApplicationStore {
         return db.sql("select max(version) from application_versions where application_id = :id")
                 .param("id", id)
                 .query(Integer.class)
+                .single();
+    }
+
+    /** The day of the latest version. */
+    LocalDate receivedOn(UUID id) {
+        return db.sql("select max(submitted_at) as received_at from application_versions where application_id = :id")
+                .param("id", id)
+                .query((row, index) -> receivedOn(row))
                 .single();
     }
 
@@ -188,6 +199,13 @@ class ApplicationStore {
                 .update();
     }
 
+    void extendedOn(UUID id, LocalDate day) {
+        db.sql("update applications set extended_on = :day where id = :id")
+                .param("day", day)
+                .param("id", id)
+                .update();
+    }
+
     void remindedOn(UUID id, LocalDate day) {
         db.sql("update applications set reminded_on = :day where id = :id")
                 .param("day", day)
@@ -196,11 +214,14 @@ class ApplicationStore {
     }
 
     /** The queue in the order of its terms, from the place where the page before ended. */
-    List<WorkItem> queue(Collection<ApplicationStatus> statuses, WorkItem.Place after, int limit) {
+    List<WorkItem> queue(Collection<ApplicationStatus> statuses, WorkItem.Place after, int limit, Deadlines deadlines) {
         return db.sql("""
-                        select a.id, a.number, a.association_code, a.status, a.registered_on, a.decide_by, a.reminded_on,
-                               c.name
+                        select a.id, a.number, a.association_code, a.status, a.registered_on, a.decide_by, a.extended_on,
+                               a.reminded_on, c.name, v.received_at
                         from applications a
+                        cross join lateral (
+                            select max(submitted_at) as received_at from application_versions
+                            where application_id = a.id) v
                         left join lateral (
                             select name from registry_checks
                             where application_id = a.id and outcome = 'FOUND' order by id desc limit 1) c on true
@@ -211,7 +232,11 @@ class ApplicationStore {
                 .param("day", after.decideBy())
                 .param("id", after.id())
                 .param("limit", limit)
-                .query((row, index) -> new WorkItem(application(row, index), row.getString("name")))
+                .query((row, index) -> {
+                    Application application = application(row, index);
+                    return new WorkItem(
+                            application, row.getString("name"), NoticeDays.of(application, receivedOn(row), deadlines));
+                })
                 .list();
     }
 
@@ -265,6 +290,11 @@ class ApplicationStore {
                 ApplicationStatus.valueOf(row.getString("status")),
                 Rows.day(row, "registered_on"),
                 Rows.day(row, "decide_by"),
+                Rows.dayOrNull(row, "extended_on"),
                 Rows.dayOrNull(row, "reminded_on"));
+    }
+
+    private static LocalDate receivedOn(ResultSet row) throws SQLException {
+        return Kyiv.dayOf(Rows.instant(row, "received_at"));
     }
 }

@@ -792,6 +792,10 @@ components:
         decideBy:
           type: string
           format: date
+        suspendBy:
+          $ref: '#/components/schemas/SuspendBy'
+        inviteBy:
+          $ref: '#/components/schemas/InviteBy'
         overdue:
           type: boolean
           description: День рішення вже минув
@@ -799,6 +803,19 @@ components:
           type: string
           format: date
           description: Коли нагадали про строк
+
+    SuspendBy:
+      type: string
+      format: date
+      description: >-
+        Останній день, щоб вчасно написати про недоліки (RULE-05). Є, доки заява в спеціаліста.
+
+    InviteBy:
+      type: string
+      format: date
+      description: >-
+        Останній день, коли запрошення пояснити ще подовжує строк рішення (RULE-05). Є, доки заява в спеціаліста і
+        строку ще не подовжували.
 
     CaseFile:
       type: object
@@ -832,6 +849,10 @@ components:
         decideBy:
           type: string
           format: date
+        suspendBy:
+          $ref: '#/components/schemas/SuspendBy'
+        inviteBy:
+          $ref: '#/components/schemas/InviteBy'
         data:
           $ref: '#/components/schemas/ApplicationData'
         registry:
