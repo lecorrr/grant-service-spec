@@ -25,7 +25,7 @@ class DutyPageTest {
     void everyWarningIsExplained() {
         List<String> warnings = DutyPage.all("LOG\\.(?:warn|error)\\(\\s*\"(.+?)\", ", CODE);
 
-        assertThat(warnings).hasSize(9);
+        assertThat(warnings).hasSize(10);
         assertThat(DutyPage.quoted("Що пишуть у журналах")).containsAll(warnings);
     }
 

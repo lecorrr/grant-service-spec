@@ -44,6 +44,7 @@ something breaks, and what each decision costs.
 | The broker to either service | The events wait in a queue on its disk | The same | It forgets an event only when the service has it in the database. The second one changes nothing |
 | The letters service to the mail server | All letters wait. Once a minute one of them tries whether the server is back. What has waited for three days is given up, and the case says so | It has 30 seconds for each answer. A letter that gets none is put off, and the others go on | **The same letter comes twice**, with the same `Message-ID` |
 | A timer of the process | It is a row in the database. What came due while the service was away happens after the start, unless the term has become longer in the meantime | | It is gone in the same transaction as its effect |
+| The move to a newer model | One application that cannot move goes on by its old one, and every start tries again. The log says so | | An application and its variables move in one transaction |
 | A migration to its database | The service does not start | It gives up after waiting five seconds for a lock | It can be repeated. A second run changes only the password for Cockpit |
 
 **A mistake of ours is something else than a silent register.** An application on which the program breaks three times
@@ -53,8 +54,8 @@ queue `letters.dead`, and the next one gets its turn.
 
 `make drill` breaks the running stand: the service is killed in the middle of a question to a silent register, the
 database stops, and at last the mail server, the letters service and the broker, while letters are on their way.
-`RestartIT`, `StoppedApplicationIT` and `CrashIT` do the same kind of thing in every build. `UpgradeIT` takes the
-database that version 0.1 left behind and brings every application in it to its end.
+`RestartIT`, `StoppedApplicationIT` and `CrashIT` do the same kind of thing in every build. `UpgradeIT` and
+`UpgradeFrom02IT` take the databases that older versions left behind and bring every application in them to its end.
 
 What is left:
 
@@ -104,7 +105,7 @@ Each service has a `Migration`, a program that runs before it, with the rights o
 
 | Change | Place |
 |---|---|
-| The order of the steps | `analysis/processes/to-be.bpmn` alone, as long as the steps are the same |
+| The order of the steps | `analysis/processes/to-be.bpmn` alone, as long as the steps are the same. Where an application can wait, a step keeps its identifier |
 | The share or the cap of the money | `analysis/processes/grant-amount.dmn`, then `make tables` |
 | A term | `rules/Deadlines.java`, and RULE-05 |
 | A day off in the middle of the week | nothing in the code: [a row and a restart](analysis/duty.md#робочі-й-вихідні-дні) |
@@ -120,8 +121,13 @@ Each service has a `Migration`, a program that runs before it, with the rights o
 
 **The diagram that people agreed on is what runs.** The engine executes `to-be.bpmn` and the decision tables as they
 are. So the diagram cannot fall behind the program.
-*Price:* the file carries technical attributes too, an engine with 49 tables comes along, and an application that is
-under way ends by the model with which it began.
+*Price:* the file carries technical attributes too, and an engine with 49 tables comes along.
+
+**An application under way moves to the newest model at the next start.** It goes on from the step at which it waits,
+and a right that is new belongs to it, too. Otherwise every old model would stay in use until its last application ends,
+and for months two applicants would have different rights.
+*Price:* a step at which an application can wait never changes its identifier. A rule that changes on a certain day has to
+know that day itself. And every version is tested with the databases that the older ones have left behind.
 
 **The engine lives inside the service and shares its database.** An application and the state of its process change in
 one transaction. Two separate systems could disagree after any crash, and somebody would have to bring them together.

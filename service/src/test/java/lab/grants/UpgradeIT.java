@@ -6,7 +6,6 @@ import static org.awaitility.Awaitility.await;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.sql.SQLException;
 import java.time.LocalDate;
-import java.util.Map;
 import lab.registers.Building;
 import lab.registers.Subject;
 import org.junit.jupiter.api.AfterAll;
@@ -20,23 +19,29 @@ import tools.jackson.databind.node.ObjectNode;
 class UpgradeIT {
     private static final LocalDate LAST_DAY_OF_THE_OLD_VERSION = LocalDate.of(2027, 2, 28);
 
+    private static Upgrade upgrade;
     private static OwnService service;
 
     @BeforeAll
     static void upgrade() throws SQLException {
-        String database = FullService.databaseOfVersion01("of_version_0_1");
-        FullService.migrate(database, FullService.OBSERVER_PASSWORD);
-        service = OwnService.start(database, Map.of());
+        upgrade = Upgrade.from("0.1");
+        service = upgrade.service();
     }
 
     @AfterAll
     static void stop() {
-        service.close();
+        upgrade.close();
+    }
+
+    @Test
+    @DisplayName("AC-N10.1 No application stays with the model of the old version")
+    void everybodyHasMoved() throws SQLException {
+        assertThat(upgrade.leftBehind()).isZero();
     }
 
     /**
-     * ЄДР was down. The old diagram goes on, so nobody asks about the building. It takes the latest decision tables, and
-     * these count by the floors of the application when they are told of no others.
+     * ЄДР was down. Version 0.1 did not know the identifier of a building, so there is nothing to ask its register about,
+     * and the money is counted by the floors of the application.
      */
     @Test
     void waitedForTheRegister() {
@@ -79,8 +84,7 @@ class UpgradeIT {
         Applicant yavir = applicant("99000100");
         assertThat(yavir.status()).isEqualTo("SUSPENDED");
 
-        accepted(service.client()
-                .post(yavir.path() + "/corrections", yavir.token(), Samples.application(LAST_DAY_OF_THE_OLD_VERSION)));
+        yavir.post("/corrections", Samples.application(LAST_DAY_OF_THE_OLD_VERSION));
 
         yavir.awaitStatus("IN_REVIEW");
         approve(yavir);
@@ -91,11 +95,7 @@ class UpgradeIT {
         Applicant obrii = applicant("99000117");
         assertThat(obrii.status()).isEqualTo("HEARING");
 
-        accepted(service.client()
-                .post(
-                        obrii.path() + "/explanations",
-                        obrii.token(),
-                        Samples.explanation("Генератор живить лише насоси.")));
+        obrii.post("/explanations", Samples.explanation("Генератор живить лише насоси."));
 
         obrii.awaitStatus("IN_REVIEW");
         assertThat(obrii.caseInVersion2().has("suspendBy")).isTrue();
@@ -157,7 +157,7 @@ class UpgradeIT {
     }
 
     private static Applicant applicant(String associationCode) {
-        return Applicant.of(service, associationCode);
+        return upgrade.applicant(associationCode);
     }
 
     private static void approve(Applicant applicant) {

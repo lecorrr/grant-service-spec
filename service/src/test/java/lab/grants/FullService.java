@@ -140,9 +140,10 @@ abstract class FullService {
         return POSTGRES.empty(name, "grants_owner");
     }
 
-    /** As the scenarios of version 0.1 left the stand: somebody waits at every step of the process. */
-    static String databaseOfVersion01(String name) throws SQLException {
-        return POSTGRES.restored(name, "grants_owner", "stand-0.1.sql.gz");
+    /** As an older version left it, with somebody at every step of its process where an application can wait. */
+    static String databaseOfVersion(String version) throws SQLException {
+        return POSTGRES.restored(
+                "of_version_" + version.replace('.', '_'), "grants_owner", "stand-%s.sql.gz".formatted(version));
     }
 
     static String database(String name) {

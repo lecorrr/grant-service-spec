@@ -49,6 +49,16 @@ public class CaseSteps {
         this.clock = clock;
     }
 
+    /** As it is now. Nobody else changes it until the end of the transaction. */
+    public Application lock(UUID applicationId) {
+        return applications.lock(applicationId).orElseThrow();
+    }
+
+    /** What the applicant has sent last. */
+    public Submission submission(UUID applicationId) {
+        return applications.submission(applicationId, applications.currentVersion(applicationId));
+    }
+
     public Application register(NewApplication submitted) {
         Instant now = clock.instant();
         LocalDate today = Kyiv.dayOf(now);
@@ -195,9 +205,5 @@ public class CaseSteps {
         return checks.lastAnswer(applicationId)
                 .flatMap(answer -> Optional.ofNullable(answer.calculation()))
                 .orElseThrow();
-    }
-
-    private Application lock(UUID applicationId) {
-        return applications.lock(applicationId).orElseThrow();
     }
 }

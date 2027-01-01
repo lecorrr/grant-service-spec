@@ -49,6 +49,11 @@ record Applicant(Client client, String token, String path) {
         await().until(this::status, status::equals);
     }
 
+    /** What the applicant sends to one of the addresses of the application. */
+    void post(String address, JsonNode body) {
+        FullService.accepted(client.post(path + address, token, body));
+    }
+
     void review(Object review) {
         FullService.accepted(client.post(path + "/reviews", client.staff("ilnytskyi"), review.toString()));
     }
