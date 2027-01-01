@@ -204,6 +204,29 @@ paths:
         '422':
           $ref: '#/components/responses/Invalid'
 
+  /api/v2/applications/{applicationId}/withdrawal:
+    parameters:
+      - $ref: '#/components/parameters/ApplicationId'
+    post:
+      tags: [applicant]
+      operationId: withdrawApplication
+      summary: Відкликати заяву
+      description: |
+        Можливо, доки немає рішення. Причину пояснювати не треба. Відкликану заяву повернути не можна, але нову можна
+        подати одразу.
+      x-requirements: [FR-17]
+      responses:
+        '204':
+          description: Заяву відкликано, справу закрито
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/WrongStatus'
+
   /api/v2/work-items:
     get:
       tags: [agency]
@@ -548,8 +571,9 @@ components:
       type: string
       description: |
         Стани і переходи показано на [схемі](../uml/states.svg):
-        зареєстровано, на розгляді, без руху, запрошено пояснити, на затвердженні, кошти погоджено, відмовлено, закрито.
-      enum: [REGISTERED, IN_REVIEW, SUSPENDED, HEARING, AWAITING_DECISION, APPROVED, REFUSED, CLOSED]
+        зареєстровано, на розгляді, без руху, запрошено пояснити, на затвердженні, кошти погоджено, відмовлено, закрито,
+        відкликано.
+      enum: [REGISTERED, IN_REVIEW, SUSPENDED, HEARING, AWAITING_DECISION, APPROVED, REFUSED, CLOSED, WITHDRAWN]
 
     ApplicationList:
       type: object

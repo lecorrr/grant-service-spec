@@ -221,8 +221,12 @@ final class V1Contract {
                 request.getComment());
     }
 
+    /** In version 1 nobody withdraws. An application that was withdrawn in version 2 is a closed one here. */
     private static ApplicationStatus status(Application application) {
-        return ApplicationStatus.valueOf(application.status().name());
+        return switch (application.status()) {
+            case WITHDRAWN -> ApplicationStatus.CLOSED;
+            default -> ApplicationStatus.valueOf(application.status().name());
+        };
     }
 
     private static NextStep next(lab.grants.cases.NextStep next) {

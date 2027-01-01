@@ -9,16 +9,17 @@ public enum ApplicationStatus {
     AWAITING_DECISION,
     APPROVED,
     REFUSED,
-    CLOSED;
+    CLOSED,
+    WITHDRAWN;
 
     public boolean canBecome(ApplicationStatus next) {
         return switch (this) {
-            case REGISTERED -> next == IN_REVIEW;
-            case IN_REVIEW -> next == SUSPENDED || next == HEARING || next == AWAITING_DECISION;
-            case SUSPENDED -> next == REGISTERED || next == CLOSED;
-            case HEARING -> next == IN_REVIEW;
-            case AWAITING_DECISION -> next == IN_REVIEW || next == APPROVED || next == REFUSED;
-            case APPROVED, REFUSED, CLOSED -> false;
+            case REGISTERED -> next == IN_REVIEW || next == WITHDRAWN;
+            case IN_REVIEW -> next == SUSPENDED || next == HEARING || next == AWAITING_DECISION || next == WITHDRAWN;
+            case SUSPENDED -> next == REGISTERED || next == CLOSED || next == WITHDRAWN;
+            case HEARING -> next == IN_REVIEW || next == WITHDRAWN;
+            case AWAITING_DECISION -> next == IN_REVIEW || next == APPROVED || next == REFUSED || next == WITHDRAWN;
+            case APPROVED, REFUSED, CLOSED, WITHDRAWN -> false;
         };
     }
 }

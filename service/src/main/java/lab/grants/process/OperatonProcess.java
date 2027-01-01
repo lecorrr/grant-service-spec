@@ -59,6 +59,11 @@ class OperatonProcess implements ApplicationProcess {
     }
 
     @Override
+    public void withdrawn(Application application) {
+        send(message("application-withdrawn", application));
+    }
+
+    @Override
     public void reviewed(Application application, Review.Outcome outcome, boolean applicantHeard) {
         complete(
                 "review-application",

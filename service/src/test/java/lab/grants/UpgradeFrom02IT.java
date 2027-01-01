@@ -5,12 +5,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Applications of version 0.2 that wait at every step of its process where one can wait. */
 class UpgradeFrom02IT {
@@ -38,23 +40,27 @@ class UpgradeFrom02IT {
         assertThat(upgrade.leftBehind()).isZero();
     }
 
-    @ParameterizedTest(name = "{1}")
+    /** Two associations wait at each step. Only the last digit of their codes differs. */
+    static Stream<Arguments> steps() {
+        return Stream.of(
+                Arguments.of("check-registry", "9900203"),
+                Arguments.of("check-registry, stopped by a mistake", "9900205"),
+                Arguments.of("registry-retry-pause", "9900202"),
+                Arguments.of("ask-buildings-register", "9900211"),
+                Arguments.of("buildings-retry-pause", "9900212"),
+                Arguments.of("review-application", "9900204"),
+                Arguments.of("review-application, reminded", "9900206"),
+                Arguments.of("correction-or-expiry", "9900207"),
+                Arguments.of("explanation-or-expiry", "9900208"),
+                Arguments.of("confirm-decision", "9900209"),
+                Arguments.of("confirm-decision, reminded", "9900210"));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("steps")
     @DisplayName("AC-N10.1 An application goes on from the step at which it waited, and comes to its decision")
-    @CsvSource({
-        "99002031, check-registry",
-        "99002051, 'check-registry, stopped by a mistake'",
-        "99002021, registry-retry-pause",
-        "99002111, ask-buildings-register",
-        "99002121, buildings-retry-pause",
-        "99002041, review-application",
-        "99002061, 'review-application, reminded'",
-        "99002071, correction-or-expiry",
-        "99002081, explanation-or-expiry",
-        "99002091, confirm-decision",
-        "99002101, 'confirm-decision, reminded'"
-    })
-    void goesOn(String associationCode, String step) {
-        Applicant applicant = upgrade.applicant(associationCode);
+    void goesOn(String step, String codes) {
+        Applicant applicant = upgrade.applicant(codes + 1);
 
         switch (applicant.status()) {
             case "SUSPENDED" -> applicant.post("/corrections", Samples.application(LAST_DAY_OF_THE_OLD_VERSION));
@@ -68,5 +74,18 @@ class UpgradeFrom02IT {
         applicant.decide(Samples.CONFIRM);
 
         assertThat(applicant.status()).as(step).isEqualTo("APPROVED");
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("steps")
+    @DisplayName("AC-N10.2 An application can be withdrawn at whatever step the old version has left it")
+    void canBeWithdrawn(String step, String codes) {
+        Applicant applicant = upgrade.applicant(codes + 2);
+
+        applicant.withdraw();
+
+        assertThat(applicant.caseInVersion2().path("status").asString())
+                .as(step)
+                .isEqualTo("WITHDRAWN");
     }
 }

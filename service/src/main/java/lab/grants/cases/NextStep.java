@@ -26,7 +26,8 @@ public record NextStep(Actor actor, String text, @Nullable LocalDate by) {
             case HEARING -> new NextStep(Actor.APPLICANT, "Поясніть, чому не згодні з підставою відмови.", respondBy);
             case AWAITING_DECISION -> new NextStep(Actor.AGENCY, "Рішення затверджує керівник відділу.", decideBy);
             case APPROVED -> new NextStep(Actor.NOBODY, "Справу завершено.", null);
-            case REFUSED, CLOSED -> new NextStep(Actor.NOBODY, "Справу завершено. Ви можете подати нову заяву.", null);
+            case REFUSED, CLOSED, WITHDRAWN ->
+                new NextStep(Actor.NOBODY, "Справу завершено. Ви можете подати нову заяву.", null);
         };
     }
 }

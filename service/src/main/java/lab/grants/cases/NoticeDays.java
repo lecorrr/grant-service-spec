@@ -18,7 +18,7 @@ public record NoticeDays(
                 new NoticeDays(
                         deadlines.noticeOfDefects(receivedOn),
                         application.extendedOn() == null ? deadlines.invitation(application.decideBy()) : null);
-            case SUSPENDED, HEARING, AWAITING_DECISION, APPROVED, REFUSED, CLOSED -> NONE;
+            case SUSPENDED, HEARING, AWAITING_DECISION, APPROVED, REFUSED, CLOSED, WITHDRAWN -> NONE;
         };
     }
 }

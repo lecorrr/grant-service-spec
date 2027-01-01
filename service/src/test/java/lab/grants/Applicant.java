@@ -41,8 +41,15 @@ record Applicant(Client client, String token, String path) {
     }
 
     JsonNode caseInVersion2() {
-        return client.get(path.replace("/v1/", "/v2/") + "/case", client.staff("ilnytskyi"))
-                .json();
+        return client.get(pathInVersion2() + "/case", client.staff("ilnytskyi")).json();
+    }
+
+    void withdraw() {
+        FullService.accepted(client.post(pathInVersion2() + "/withdrawal", token, ""));
+    }
+
+    private String pathInVersion2() {
+        return path.replace("/v1/", "/v2/");
     }
 
     void awaitStatus(String status) {

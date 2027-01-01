@@ -41,6 +41,7 @@ public final class Wording {
             case APPROVED -> "Кошти погоджено";
             case REFUSED -> "Відмовлено";
             case CLOSED -> "Закрито";
+            case WITHDRAWN -> "Відкликано";
         };
     }
 
@@ -123,6 +124,14 @@ public final class Wording {
         return new Notice(subject(number, "закрито"), text, null);
     }
 
+    /** Withdrawing is final and needs no more than a sign-in, so whoever did not do it has to learn of it. */
+    static Notice withdrawn(String number) {
+        String text = """
+                Заяву %s відкликано, справу закрито. Нову заяву можна подати будь-коли.
+                Якщо відкликали її не ви, повідомте агенцію.""".formatted(number);
+        return new Notice(subject(number, "відкликано"), text, null);
+    }
+
     static Notice countedAgain(String number, LaterTerms later) {
         String text = "Ми ще раз порахували строки за заявою %s за календарем робочих днів. %s"
                 .formatted(number, sentences(later));
@@ -153,6 +162,7 @@ public final class Wording {
         static final String NO_ANSWER_ABOUT_THE_BUILDING =
                 "Реєстр будівель не відповів. Запит повторюємо кожні 15 хвилин, але не довше доби.";
         static final String EXPLAINED = "Надіслано пояснення.";
+        static final String WITHDRAWN = "Заяву відкликано.";
         static final String NOT_EXPLAINED = "Строк для пояснень минув, заявник їх не надав.";
         static final String RETURNED = "Заяву повернуто спеціалістові.";
         static final String TOLD_THE_DECISION = "Заявника повідомлено про рішення.";

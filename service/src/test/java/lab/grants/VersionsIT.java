@@ -38,6 +38,20 @@ class VersionsIT extends FullService {
         assertThat(card.path("decision").path("amount").asString()).isEqualTo("339500.00");
     }
 
+    /** The code is for the program, and the text is for the person in front of it. */
+    @Test
+    @DisplayName("AC-N06.1 A program of version 1 sees a withdrawn application as a closed one")
+    void withdrawnIsClosedInVersion1() {
+        Filed filed = inReview();
+        accepted(client.post(filed.pathInVersion2() + "/withdrawal", filed.token(), ""));
+
+        JsonNode card = card(filed);
+
+        assertThat(card.path("status").asString()).isEqualTo("CLOSED");
+        assertThat(card.path("statusText").asString()).isEqualTo("Відкликано");
+        assertThat(caseFile(filed).path("status").asString()).isEqualTo("CLOSED");
+    }
+
     @Test
     @DisplayName(
             "AC-N06.2 Every answer of version 1, errors too, says until when it works and where version 2 has the same")

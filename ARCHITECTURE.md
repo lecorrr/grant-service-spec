@@ -216,7 +216,7 @@ Left out on purpose:
 |---|---|---|
 | An association | read or change the application of another one | whose application it is, is compared with the token and never with what the request says. The answer is the same as for an application that never was |
 | An association | break the service with what it sends | 256 KB, no unknown fields, no invisible characters. All mistakes in one answer, and no text of ours about the inside |
-| An association | make the agency write to a stranger | two to four letters for one live application, and not a word of the applicant's in them |
+| An association | make the agency write to a stranger | not a word of the applicant's is in the letters, and one application makes two to four of them. Nothing stops somebody from filing and withdrawing all day, but every application is there under the code that has signed in |
 | An employee | confirm their own review, or refuse unheard | the service, and for the first one a constraint in the database as well |
 | An employee, or whoever has their password | send applicants to a false page | no links: the service does not take them, and every letter of the agency is known to have none |
 | Whoever knows the password for Cockpit | complete a task past all rules | a list of allowed addresses in front of the engine, and seven rights inside it, all of them to read. `CockpitIT` tries the rest |

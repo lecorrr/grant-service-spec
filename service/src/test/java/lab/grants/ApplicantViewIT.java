@@ -53,6 +53,9 @@ class ApplicantViewIT extends FullService {
         assertSame(
                 client.post(filed.path() + "/explanations", stranger, Samples.explanation("Це не моя заява.")),
                 client.post(nowhere + "/explanations", stranger, Samples.explanation("Це не моя заява.")));
+        assertSame(
+                client.post(filed.pathInVersion2() + "/withdrawal", stranger, ""),
+                client.post(nowhere.replace("/v1/", "/v2/") + "/withdrawal", stranger, ""));
         refused(client.get("/api/v1/applications/1", stranger), 404, "APPLICATION_NOT_FOUND");
         assertThat(client.get("/api/v1/applications", stranger)
                         .json()

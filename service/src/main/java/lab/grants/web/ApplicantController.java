@@ -57,4 +57,10 @@ class ApplicantController implements ApplicantApi {
         desk.explain(caller.associationCode(), applicationId, explanation.getText());
         return ResponseEntity.noContent().build();
     }
+
+    @Override
+    public ResponseEntity<Void> withdrawApplication(UUID applicationId) {
+        desk.withdraw(caller.associationCode(), applicationId);
+        return ResponseEntity.noContent().build();
+    }
 }

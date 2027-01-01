@@ -71,7 +71,7 @@ class TermRecount implements ApplicationRunner {
             case SUSPENDED -> new LaterTerms(laterCorrection(id), null, null);
             case HEARING -> new LaterTerms(null, laterExplanation(id), laterDecision(application));
             case REGISTERED, IN_REVIEW, AWAITING_DECISION -> new LaterTerms(null, null, laterDecision(application));
-            case APPROVED, REFUSED, CLOSED -> LaterTerms.NONE;
+            case APPROVED, REFUSED, CLOSED, WITHDRAWN -> LaterTerms.NONE;
         };
         if (later.equals(LaterTerms.NONE)) {
             return false;

@@ -47,7 +47,7 @@ class Problems {
                 answer(
                         HttpStatus.CONFLICT,
                         CodeEnum.ACTIVE_APPLICATION_EXISTS,
-                        "Ваше ОСББ уже має чинну заяву %s. Нову можна подати після відмови або закриття."
+                        "Ваше ОСББ уже має чинну заяву %s. Нову можна подати після відмови, закриття або відкликання."
                                 .formatted(active.number()));
             case CaseException.BuildingAlreadyFunded funded ->
                 answer(

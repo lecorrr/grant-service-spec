@@ -105,6 +105,16 @@ class UpgradeIT {
         approve(obrii);
     }
 
+    @Test
+    @DisplayName("AC-N10.2 An application of version 0.1 can be withdrawn, too")
+    void canBeWithdrawn() {
+        Applicant komfort = applicant("99000075");
+
+        komfort.withdraw();
+
+        assertThat(komfort.caseInVersion2().path("status").asString()).isEqualTo("WITHDRAWN");
+    }
+
     /** These were filed on the twenty-eighth of January, and version 0.1 had their term end on a Saturday. */
     @Test
     @DisplayName("AC-25.4 The terms that the old version had counted too short are longer, and their applicants know")

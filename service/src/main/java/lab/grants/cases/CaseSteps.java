@@ -134,6 +134,14 @@ public class CaseSteps {
         log.tell(applicationId, now, Wording.closed(application.number(), correctBy));
     }
 
+    public void withdraw(UUID applicationId) {
+        Application application = lock(applicationId);
+        Instant now = clock.instant();
+        applications.move(application, ApplicationStatus.WITHDRAWN);
+        log.add(applicationId, now, Wording.APPLICANT, Wording.History.WITHDRAWN);
+        log.tell(applicationId, now, Wording.withdrawn(application.number()));
+    }
+
     public Invitation inviteToExplain(UUID applicationId) {
         Application application = lock(applicationId);
         Review.Entry review = reviews.latest(applicationId);

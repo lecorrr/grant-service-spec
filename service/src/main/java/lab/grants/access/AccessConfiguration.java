@@ -81,6 +81,9 @@ class AccessConfiguration {
                                         ApplicantApi.PATH_CORRECT_APPLICATION,
                                         ApplicantApi.PATH_EXPLAIN))
                         .hasRole(Role.APPLICANT.name())
+                        // Only version 2 knows it.
+                        .requestMatchers(POST, ApplicantApi.PATH_WITHDRAW_APPLICATION)
+                        .hasRole(Role.APPLICANT.name())
                         .requestMatchers(
                                 GET,
                                 inEveryVersion(

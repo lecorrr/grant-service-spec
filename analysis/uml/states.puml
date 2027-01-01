@@ -2,14 +2,17 @@
 !include style.iuml
 hide empty description
 
-state "Зареєстровано" as REGISTERED : чекає на відповідь реєстрів
-state "На розгляді" as IN_REVIEW : у спеціаліста
-state "Без руху" as SUSPENDED : чекає на заявника, строк не йде
-state "Запрошено пояснити" as HEARING : чекає на заявника
-state "На затвердженні" as AWAITING_DECISION : у керівника
+state "Рішення ще немає" as UNDECIDED {
+  state "Зареєстровано" as REGISTERED : чекає на відповідь реєстрів
+  state "На розгляді" as IN_REVIEW : у спеціаліста
+  state "Без руху" as SUSPENDED : чекає на заявника, строк не йде
+  state "Запрошено пояснити" as HEARING : чекає на заявника
+  state "На затвердженні" as AWAITING_DECISION : у керівника
+}
 state "Кошти погоджено" as APPROVED
 state "Відмовлено" as REFUSED
 state "Закрито" as CLOSED
+state "Відкликано" as WITHDRAWN
 
 [*] --> REGISTERED : заяву подано
 REGISTERED --> IN_REVIEW : ЄДР відповів, а реєстр будівель\nвідповів або мовчить добу
@@ -20,9 +23,11 @@ IN_REVIEW --> HEARING : є підстава відмовити,\nзаявник�
 HEARING --> IN_REVIEW : є пояснення\nабо строк минув
 IN_REVIEW --> AWAITING_DECISION : погодити або\nвідмовити після пояснень
 AWAITING_DECISION --> IN_REVIEW : керівник повернув
+UNDECIDED --> WITHDRAWN : заявник передумав
 AWAITING_DECISION --> APPROVED : затверджено
 AWAITING_DECISION --> REFUSED : затверджено
 APPROVED --> [*]
 REFUSED --> [*]
 CLOSED --> [*]
+WITHDRAWN --> [*]
 @enduml

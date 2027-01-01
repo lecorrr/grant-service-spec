@@ -110,6 +110,14 @@ public class ApplicantDesk {
         process.explained(application);
     }
 
+    /** At any step, and nobody asks why. */
+    @Transactional
+    public void withdraw(String associationCode, UUID id) {
+        Application application = lockOwn(associationCode, id);
+        application.mustBeAbleToBecome(ApplicationStatus.WITHDRAWN);
+        process.withdrawn(application);
+    }
+
     @Transactional(readOnly = true)
     public List<Application> list(String associationCode) {
         return applications.allOf(associationCode);
@@ -146,7 +154,7 @@ public class ApplicantDesk {
                         decision,
                         messages);
             }
-            case REGISTERED, IN_REVIEW, AWAITING_DECISION, APPROVED, REFUSED, CLOSED ->
+            case REGISTERED, IN_REVIEW, AWAITING_DECISION, APPROVED, REFUSED, CLOSED, WITHDRAWN ->
                 new View(application, submission, NextStep.of(application, null), List.of(), null, decision, messages);
         };
     }

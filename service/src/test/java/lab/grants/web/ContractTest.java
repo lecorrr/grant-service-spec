@@ -3,6 +3,7 @@ package lab.grants.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.stream.Stream;
 import lab.grants.api.model.Defect;
@@ -32,7 +33,11 @@ class ContractTest {
                 Arguments.of(ReviewOutcome.values(), Review.Outcome.values()),
                 Arguments.of(Defect.CodeEnum.values(), Review.DefectCode.values()),
                 Arguments.of(RefusalGround.CodeEnum.values(), Review.GroundCode.values()),
-                Arguments.of(lab.grants.api.v1.model.ApplicationStatus.values(), ApplicationStatus.values()),
+                // Version 1 shows a withdrawn application as a closed one.
+                Arguments.of(
+                        lab.grants.api.v1.model.ApplicationStatus.values(),
+                        EnumSet.complementOf(EnumSet.of(ApplicationStatus.WITHDRAWN))
+                                .toArray(ApplicationStatus[]::new)),
                 Arguments.of(
                         lab.grants.api.v1.model.EquipmentItem.KindEnum.values(), Submission.EquipmentKind.values()),
                 Arguments.of(lab.grants.api.v1.model.Finding.CodeEnum.values(), lab.grants.cases.Finding.values()),

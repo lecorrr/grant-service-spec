@@ -571,6 +571,7 @@ components:
       description: |
         Стани і переходи показано на [схемі](../uml/states.svg):
         зареєстровано, на розгляді, без руху, запрошено пояснити, на затвердженні, кошти погоджено, відмовлено, закрито.
+        Заява, яку відкликали у версії 2, тут має стан `CLOSED`.
       enum: [REGISTERED, IN_REVIEW, SUSPENDED, HEARING, AWAITING_DECISION, APPROVED, REFUSED, CLOSED]
 
     ApplicationList:

@@ -92,6 +92,11 @@ class ProcessSteps {
     }
 
     @Bean
+    JavaDelegate withdrawApplication(CaseSteps steps) {
+        return execution -> steps.withdraw(Vars.applicationId(execution));
+    }
+
+    @Bean
     JavaDelegate inviteExplanations(CaseSteps steps, Terms terms) {
         return execution -> {
             CaseSteps.Invitation invitation = steps.inviteToExplain(Vars.applicationId(execution));

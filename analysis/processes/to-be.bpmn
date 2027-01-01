@@ -15,6 +15,7 @@
     <bpmn:messageFlow id="asks-explanations" name="підстава відмови" sourceRef="invite-explanations" targetRef="applicant" />
     <bpmn:messageFlow id="sends-explanations" name="пояснення" sourceRef="applicant" targetRef="explanations-received" />
     <bpmn:messageFlow id="tells-decision" name="рішення" sourceRef="notify-decision" targetRef="applicant" />
+    <bpmn:messageFlow id="sends-withdrawal" name="відкликання" sourceRef="applicant" targetRef="application-withdrawn" />
   </bpmn:collaboration>
   <bpmn:process id="grant-application" name="Заява на кошти програми «Дім із запасом»" isExecutable="true" camunda:versionTag="0.2.0" camunda:historyTimeToLive="P1825D">
     <bpmn:laneSet id="grant-application-lanes">
@@ -45,6 +46,7 @@
         <bpmn:flowNodeRef>decision-kind</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>grant-approved</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>grant-refused</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>withdrawal</bpmn:flowNodeRef>
       </bpmn:lane>
       <bpmn:lane id="lane-specialist" name="Спеціаліст">
         <bpmn:flowNodeRef>review-application</bpmn:flowNodeRef>
@@ -311,6 +313,25 @@
       <bpmn:documentation>FR-13.</bpmn:documentation>
       <bpmn:incoming>is-refused</bpmn:incoming>
     </bpmn:endEvent>
+    <bpmn:subProcess id="withdrawal" name="Заявник передумав" triggeredByEvent="true">
+      <bpmn:documentation>FR-17. Може початися на будь-якому кроці й перериває все інше.</bpmn:documentation>
+      <bpmn:startEvent id="application-withdrawn" name="Надійшло відкликання">
+        <bpmn:documentation>FR-17.</bpmn:documentation>
+        <bpmn:outgoing>to-withdrawal</bpmn:outgoing>
+        <bpmn:messageEventDefinition id="message-application-withdrawn-event" messageRef="message-application-withdrawn" />
+      </bpmn:startEvent>
+      <bpmn:serviceTask id="withdraw-application" name="Закрити справу" camunda:delegateExpression="${withdrawApplication}">
+        <bpmn:documentation>FR-17.</bpmn:documentation>
+        <bpmn:incoming>to-withdrawal</bpmn:incoming>
+        <bpmn:outgoing>to-withdrawn</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:endEvent id="withdrawn" name="Заяву відкликано">
+        <bpmn:documentation>FR-17.</bpmn:documentation>
+        <bpmn:incoming>to-withdrawn</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="to-withdrawal" sourceRef="application-withdrawn" targetRef="withdraw-application" />
+      <bpmn:sequenceFlow id="to-withdrawn" sourceRef="withdraw-application" targetRef="withdrawn" />
+    </bpmn:subProcess>
     <bpmn:sequenceFlow id="to-registration" sourceRef="application-submitted" targetRef="register-application" />
     <bpmn:sequenceFlow id="to-registry" sourceRef="register-application" targetRef="check-registry" />
     <bpmn:sequenceFlow id="to-pause" sourceRef="registry-unavailable" targetRef="registry-retry-pause" />
@@ -375,6 +396,7 @@
   <bpmn:message id="message-application-submitted" name="application-submitted" />
   <bpmn:message id="message-application-corrected" name="application-corrected" />
   <bpmn:message id="message-explanations-received" name="explanations-received" />
+  <bpmn:message id="message-application-withdrawn" name="application-withdrawn" />
   <bpmn:message id="message-deadline-reminder" name="deadline-reminder" />
   <bpmn:error id="error-registry-unavailable" name="ЄДР не відповідає" errorCode="REGISTRY_UNAVAILABLE" />
   <bpmn:error id="error-buildings-unavailable" name="Реєстр будівель не відповідає" errorCode="BUILDINGS_UNAVAILABLE" />
@@ -561,6 +583,24 @@
         <dc:Bounds x="2542" y="702" width="36" height="36" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="2500" y="742" width="120" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="withdrawal-shape" bpmnElement="withdrawal" isExpanded="true">
+        <dc:Bounds x="1995" y="315" width="300" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="application-withdrawn-shape" bpmnElement="application-withdrawn">
+        <dc:Bounds x="2017" y="377" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2001" y="418" width="68" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="withdraw-application-shape" bpmnElement="withdraw-application">
+        <dc:Bounds x="2095" y="355" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="withdrawn-shape" bpmnElement="withdrawn" color:background-color="#FFCDD2" color:border-color="#831311">
+        <dc:Bounds x="2235" y="377" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2222" y="418" width="62" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="registry-unavailable-shape" bpmnElement="registry-unavailable">
@@ -755,6 +795,21 @@
         <di:waypoint x="1860" y="555" />
         <di:waypoint x="1860" y="585" />
         <di:waypoint x="1942" y="585" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to-withdrawal-edge" bpmnElement="to-withdrawal">
+        <di:waypoint x="2053" y="395" />
+        <di:waypoint x="2095" y="395" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to-withdrawn-edge" bpmnElement="to-withdrawn">
+        <di:waypoint x="2195" y="395" />
+        <di:waypoint x="2235" y="395" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="sends-withdrawal-edge" bpmnElement="sends-withdrawal">
+        <di:waypoint x="2035" y="140" />
+        <di:waypoint x="2035" y="377" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2042" y="248" width="62" height="14" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="explained-to-review-edge" bpmnElement="explained-to-review">
         <di:waypoint x="1978" y="485" />

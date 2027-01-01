@@ -21,4 +21,11 @@ public record Application(
             throw new CaseException.WrongStatus(number, status);
         }
     }
+
+    /** For what is possible in more than one status. */
+    void mustBeAbleToBecome(ApplicationStatus next) {
+        if (!status.canBecome(next)) {
+            throw new CaseException.WrongStatus(number, status);
+        }
+    }
 }

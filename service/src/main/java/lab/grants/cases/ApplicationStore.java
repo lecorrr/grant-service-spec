@@ -28,6 +28,9 @@ class ApplicationStore {
             from applications
             """;
 
+    /** An association has one of these at most. The others are history. */
+    private static final String LIVE = " status not in ('REFUSED', 'CLOSED', 'WITHDRAWN')";
+
     private final JdbcClient db;
 
     ApplicationStore(JdbcClient db) {
@@ -107,14 +110,14 @@ class ApplicationStore {
     }
 
     Optional<Application> activeOf(String associationCode) {
-        return db.sql(APPLICATIONS + "where association_code = :code and status not in ('REFUSED', 'CLOSED')")
+        return db.sql(APPLICATIONS + "where association_code = :code and" + LIVE)
                 .param("code", associationCode)
                 .query(ApplicationStore::application)
                 .optional();
     }
 
     List<UUID> underWay() {
-        return db.sql("select id from applications where status not in ('APPROVED', 'REFUSED', 'CLOSED') order by id")
+        return db.sql("select id from applications where status <> 'APPROVED' and" + LIVE + " order by id")
                 .query(UUID.class)
                 .list();
     }
@@ -142,9 +145,8 @@ class ApplicationStore {
         return db.sql("""
                         select a.number from application_versions v join applications a on a.id = v.application_id
                         where v.building_identifier = :building and a.id <> :id
-                            and a.status not in ('REFUSED', 'CLOSED')
                             and v.version = (select max(version) from application_versions where application_id = a.id)
-                        order by a.number""")
+                            and""" + LIVE + " order by a.number")
                 .param("building", buildingIdentifier)
                 .param("id", id)
                 .query(String.class)
