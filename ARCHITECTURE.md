@@ -168,7 +168,8 @@ does not follow does not compile. The events are compared with `letters.asyncapi
 goes on beside version 2 until 1 October 2027. It has a contract, generated classes and translations of its own, all
 named `V1...`. They share nothing with version 2 but what lies behind it. So no change there can break a program that
 nobody of us can see, and one commit removes it all.
-*Price:* three hundred lines that stand there twice, for seven months.
+*Price:* three hundred lines that stand there twice, for seven months. [Who still needs
+them](analysis/duty.md#хто-ще-на-старій-версії-api) is kept in a table.
 
 **What matters most is kept by the database, too.** One live application for an association, one payment for a building,
 one decision for an application, nobody confirms their own review, the history only grows: each of these is a constraint

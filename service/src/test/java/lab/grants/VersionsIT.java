@@ -3,6 +3,9 @@ package lab.grants;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.http.HttpHeaders;
+import java.time.LocalDate;
+import java.util.Optional;
+import lab.registers.Subject;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
@@ -57,6 +60,31 @@ class VersionsIT extends FullService {
         assertThat(headers.firstValue("Deprecation")).contains("@1803852000");
         assertThat(headers.firstValue("Sunset")).contains("Thu, 30 Sep 2027 21:00:00 GMT");
         assertThat(headers.firstValue("Link")).contains("<" + successor + ">; rel=\"successor-version\"");
+    }
+
+    @Test
+    @DisplayName("AC-N06.4 It can be seen who still asks in version 1 and on which day they last did")
+    void whoStillAsksInVersion1CanBeSeen() {
+        Subject association = Samples.association();
+        Filed filed = file(association, Samples.application(today()));
+        assertThat(lastCall(association.code())).contains(today());
+
+        forwardTo(today().plusDays(3));
+        client.get(filed.pathInVersion2(), filed.token());
+        assertThat(lastCall(association.code())).contains(today().minusDays(3));
+        client.get(filed.path(), filed.token());
+        assertThat(lastCall(association.code())).contains(today());
+
+        String modern = Samples.association().code();
+        client.get("/api/v2/applications", client.association(modern));
+        assertThat(lastCall(modern)).isEmpty();
+    }
+
+    private Optional<LocalDate> lastCall(String caller) {
+        return db.sql("select last_call_on from version1_callers where caller = :caller")
+                .param("caller", caller)
+                .query(LocalDate.class)
+                .optional();
     }
 
     /** The day of the headers, as the contract names it for each operation. */

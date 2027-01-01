@@ -15,12 +15,17 @@ public class Caller {
 
     public static final String FULL_NAME = "name";
 
+    /** What the token is for: an association by its code, an employee by the name that they sign in with. */
+    public String name() {
+        return principal().getName();
+    }
+
     public String associationCode() {
         return attribute(ASSOCIATION_CODE);
     }
 
     public Staff staff() {
-        return new Staff(principal().getName(), attribute(FULL_NAME));
+        return new Staff(name(), attribute(FULL_NAME));
     }
 
     public boolean is(Role role) {

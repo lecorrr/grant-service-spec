@@ -118,6 +118,7 @@ class DatabaseRulesIT extends FullService implements DatabaseRules {
                         "letters.handed_over_at",
                         "letters.finished_at",
                         "letters.outcome",
-                        "letters.reason");
+                        "letters.reason",
+                        "version1_callers.last_call_on");
     }
 }
