@@ -27,7 +27,8 @@ class SubmissionIT extends FullService {
     @Test
     @DisplayName("AC-01.1 A complete application gets its number, its date and the day of the decision")
     void applicationIsRegistered() {
-        JsonNode application = Samples.application(today());
+        LocalDate monday = nextMonday();
+        JsonNode application = Samples.application(monday);
         String token = client.association(Samples.association().code());
 
         Client.Answer answer = client.submit(token, application);
@@ -35,9 +36,9 @@ class SubmissionIT extends FullService {
         assertThat(answer.status()).isEqualTo(201);
         assertThat(answer.json().path("number").asString()).matches("ДЗ-\\d{4}-\\d{6}");
         assertThat(answer.json().path("status").asString()).isEqualTo("REGISTERED");
-        assertThat(answer.json().path("registeredOn").asString()).isEqualTo(today().toString());
+        assertThat(answer.json().path("registeredOn").asString()).isEqualTo(monday.toString());
         assertThat(answer.json().path("decideBy").asString())
-                .isEqualTo(today().plusDays(30).toString());
+                .isEqualTo(monday.plusDays(30).toString());
         String location = answer.response().headers().firstValue("Location").orElseThrow();
         assertThat(client.get(location, token).json().path("data")).isEqualTo(application);
     }
@@ -229,7 +230,7 @@ class SubmissionIT extends FullService {
     @Test
     @DisplayName("AC-02.2 AC-02.3 A minute before midnight in Kyiv is still that day, and the 30 days count from it")
     void dayIsTheOneInKyiv() {
-        LocalDate day = today().plusDays(1);
+        LocalDate day = nextMonday();
         clock.forward(Duration.between(clock.instant(), Kyiv.endOf(day).minusSeconds(60)));
         Filed beforeMidnight = file(Samples.association(), Samples.application(day));
         clock.forward(Duration.ofSeconds(61));
@@ -259,7 +260,7 @@ class SubmissionIT extends FullService {
     void newApplicationAfterClosing() {
         Filed first = inReview();
         review(first, Samples.suspend("CONTACT"));
-        forwardTo(today().plusDays(21));
+        forwardTo(today().plusDays(23));
         awaitStatus(first, "CLOSED");
 
         assertThat(client.submit(first.token(), Samples.application(today())).status())

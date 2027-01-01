@@ -176,7 +176,7 @@
       <bpmn:incoming>returned</bpmn:incoming>
       <bpmn:outgoing>to-review-outcome</bpmn:outgoing>
     </bpmn:userTask>
-    <bpmn:boundaryEvent id="review-reminder-due" name="за 5 днів до строку" attachedToRef="review-application" cancelActivity="false">
+    <bpmn:boundaryEvent id="review-reminder-due" name="строк наближається" attachedToRef="review-application" cancelActivity="false">
       <bpmn:documentation>FR-12, RULE-05.</bpmn:documentation>
       <bpmn:outgoing>to-review-reminder</bpmn:outgoing>
       <bpmn:timerEventDefinition id="review-reminder-due-timer">
@@ -218,7 +218,7 @@
       <bpmn:outgoing>back-to-registry</bpmn:outgoing>
       <bpmn:messageEventDefinition id="message-application-corrected-event" messageRef="message-application-corrected" />
     </bpmn:intermediateCatchEvent>
-    <bpmn:intermediateCatchEvent id="correction-term-over" name="минуло 20 днів">
+    <bpmn:intermediateCatchEvent id="correction-term-over" name="строк виправити минув">
       <bpmn:documentation>FR-09, RULE-05.</bpmn:documentation>
       <bpmn:incoming>if-not-corrected</bpmn:incoming>
       <bpmn:outgoing>to-closing</bpmn:outgoing>
@@ -252,7 +252,7 @@
       <bpmn:outgoing>explained-to-review</bpmn:outgoing>
       <bpmn:messageEventDefinition id="message-explanations-received-event" messageRef="message-explanations-received" />
     </bpmn:intermediateCatchEvent>
-    <bpmn:intermediateCatchEvent id="explanation-term-over" name="минуло 10 днів">
+    <bpmn:intermediateCatchEvent id="explanation-term-over" name="строк пояснити минув">
       <bpmn:documentation>FR-10, RULE-05.</bpmn:documentation>
       <bpmn:incoming>if-not-explained</bpmn:incoming>
       <bpmn:outgoing>silent-to-review</bpmn:outgoing>
@@ -269,7 +269,7 @@
       <bpmn:incoming>heard</bpmn:incoming>
       <bpmn:outgoing>to-decision-outcome</bpmn:outgoing>
     </bpmn:userTask>
-    <bpmn:boundaryEvent id="decision-reminder-due" name="за 5 днів до строку" attachedToRef="confirm-decision" cancelActivity="false">
+    <bpmn:boundaryEvent id="decision-reminder-due" name="строк наближається" attachedToRef="confirm-decision" cancelActivity="false">
       <bpmn:documentation>FR-12, RULE-05.</bpmn:documentation>
       <bpmn:outgoing>to-decision-reminder</bpmn:outgoing>
       <bpmn:timerEventDefinition id="decision-reminder-due-timer">

@@ -2,33 +2,41 @@ package lab.grants.rules;
 
 import java.time.LocalDate;
 
-/** RULE-05. Calendar days, and the first one is the day after the event. */
+/**
+ * RULE-05. The first day is the one after the event. Up to ten days are working days. More are calendar days, and if the
+ * last one is a day off, the term ends on the next working day.
+ */
 public final class Deadlines {
     private static final int DECISION_DAYS = 30;
     private static final int HEARING_EXTENSION_DAYS = 15;
     private static final int CORRECTION_DAYS = 20;
-    private static final int EXPLANATION_DAYS = 10;
-    private static final int REMINDER_DAYS = 5;
+    private static final int EXPLANATION_WORKING_DAYS = 10;
+    private static final int REMINDER_WORKING_DAYS = 5;
 
-    private Deadlines() {}
+    private final WorkingCalendar calendar;
+
+    public Deadlines(WorkingCalendar calendar) {
+        this.calendar = calendar;
+    }
 
     /**
      * While the applicant corrects the application, the agency's time stands still. The law lets a hearing extend it, but
      * only once.
      */
-    public static LocalDate decision(LocalDate registeredOn, long pausedDays, boolean heard) {
-        return registeredOn.plusDays(DECISION_DAYS + pausedDays + (heard ? HEARING_EXTENSION_DAYS : 0));
+    public LocalDate decision(LocalDate registeredOn, long pausedDays, boolean heard) {
+        return calendar.notBefore(
+                registeredOn.plusDays(DECISION_DAYS + pausedDays + (heard ? HEARING_EXTENSION_DAYS : 0)));
     }
 
-    public static LocalDate correction(LocalDate suspendedOn) {
-        return suspendedOn.plusDays(CORRECTION_DAYS);
+    public LocalDate correction(LocalDate suspendedOn) {
+        return calendar.notBefore(suspendedOn.plusDays(CORRECTION_DAYS));
     }
 
-    public static LocalDate explanation(LocalDate invitedOn) {
-        return invitedOn.plusDays(EXPLANATION_DAYS);
+    public LocalDate explanation(LocalDate invitedOn) {
+        return calendar.after(invitedOn, EXPLANATION_WORKING_DAYS);
     }
 
-    public static LocalDate reminder(LocalDate decideBy) {
-        return decideBy.minusDays(REMINDER_DAYS);
+    public LocalDate reminder(LocalDate decideBy) {
+        return calendar.before(decideBy, REMINDER_WORKING_DAYS);
     }
 }

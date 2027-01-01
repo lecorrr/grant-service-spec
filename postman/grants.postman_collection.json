@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "5d0f6a52-6d5b-4b7e-9a0b-0c5a2f1e7d10",
     "name": "Кошти на резервне живлення для ОСББ",
-    "description": "Заяви проходять увесь шлях на стенді. Запускати всю колекцію по порядку: сценарії переводять годинник стенда вперед.\n\nНомери AC у назвах перевірок ведуть до критеріїв приймання в analysis/requirements.",
+    "description": "Заяви проходять увесь шлях на стенді. Запускати всю колекцію по порядку і на порожньому стенді: його календар починається в понеділок, 1 лютого 2027 року, сценарії переводять годинник уперед, і від цього залежать дні, які вони перевіряють.\n\nНомери AC у назвах перевірок ведуть до критеріїв приймання в analysis/requirements.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -2695,10 +2695,10 @@
                 "exec": [
                   "const { status, refusalGround, next, decideBy } = pm.response.json();",
                   "const moved = (Date.parse(decideBy) - Date.parse(pm.collectionVariables.get('decideBy'))) / 86400000;",
-                  "pm.test('AC-10.1 Заявниця бачить підставу і строк для пояснень', () => {",
+                  "pm.test('AC-10.1 AC-25.1 Заявниця бачить підставу і має десять робочих днів, щоб пояснити', () => {",
                   "    pm.expect(status).to.equal('HEARING');",
                   "    pm.expect(refusalGround.code).to.equal('NOT_ACTIVE');",
-                  "    pm.expect(next).to.include.all.keys('actor', 'text', 'by');",
+                  "    pm.expect(next).to.include({ actor: 'APPLICANT', by: '2027-02-22' });",
                   "});",
                   "pm.test('AC-10.4 Строк рішення подовжено на 15 днів', () => pm.expect(moved).to.equal(15));",
                   ""
@@ -3336,7 +3336,7 @@
           }
         },
         {
-          "name": "Минув 21 день",
+          "name": "Минуло 20 днів, і це неділя",
           "event": [
             {
               "listen": "test",
@@ -3363,7 +3363,79 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"days\": 21\n}",
+              "raw": "{\n  \"days\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Є лише на стенді: чекати двадцять днів по-справжньому ніхто не буде."
+          }
+        },
+        {
+          "name": "Строк «Набережної, 12» ще не минув",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { status, next } = pm.response.json();",
+                  "pm.test('AC-25.2 Двадцятий день неділя, тому виправити можна ще й у понеділок', () => {",
+                  "    pm.expect(status).to.equal('SUSPENDED');",
+                  "    pm.expect(next.by).to.equal('2027-03-01');",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v1/applications/{{application}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Настав вівторок",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Годинник стенда переведено', () => pm.response.to.have.status(200));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/stand/clock",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"days\": 2\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3412,7 +3484,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "const { next, messages } = pm.response.json();",
-                  "pm.test('AC-09.4 Через 20 днів без відповіді заяву закрито, заявникові про це написали', () => {",
+                  "pm.test('AC-09.4 Строк минув без відповіді, і заяву закрито, заявникові про це написали', () => {",
                   "    pm.expect(next.actor).to.equal('NOBODY');",
                   "    pm.expect(messages[0].text).to.include('закрито');",
                   "});",
@@ -5313,10 +5385,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const { next, decideBy } = pm.response.json();",
+                  "const { next } = pm.response.json();",
                   "pm.test('AC-14.1 «Явір» має 20 днів, щоб виправити заяву', () => {",
                   "    pm.expect(next.actor).to.equal('APPLICANT');",
-                  "    pm.expect((Date.parse(decideBy) - Date.parse(next.by)) / 86400000).to.equal(10);",
+                  "    pm.expect(next.by).to.equal('2027-04-23');",
                   "});",
                   ""
                 ]
@@ -5517,10 +5589,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const { next, decideBy } = pm.response.json();",
-                  "pm.test('AC-14.1 «Обрій» має 10 днів, щоб пояснити', () => {",
+                  "const { next } = pm.response.json();",
+                  "pm.test('AC-14.1 «Обрій» має 10 робочих днів, щоб пояснити', () => {",
                   "    pm.expect(next.actor).to.equal('APPLICANT');",
-                  "    pm.expect((Date.parse(decideBy) - Date.parse(next.by)) / 86400000).to.equal(35);",
+                  "    pm.expect(next.by).to.equal('2027-04-16');",
                   "});",
                   ""
                 ]

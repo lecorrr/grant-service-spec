@@ -71,6 +71,7 @@ class DatabaseRulesIT extends FullService implements DatabaseRules {
                 "delete from registry_requests",
                 "delete from building_checks",
                 "delete from applications",
+                "insert into calendar_exceptions (day, reason) values ('2099-01-01', 'свято')",
                 "alter table decisions drop constraint decisions_confirmed_by_somebody_else",
                 "drop table history",
                 "create table grants.extra (id integer)",

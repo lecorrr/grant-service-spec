@@ -14,19 +14,19 @@ class ApplicantViewIT extends FullService {
     @DisplayName(
             "AC-14.1 AC-14.3 In every state the applicant sees who acts next and until when, and is told what matters")
     void everyStateSaysWhatIsNext() {
-        Filed filed = file(Samples.association(), Samples.application(today()));
+        LocalDate monday = nextMonday();
+        Filed filed = file(Samples.association(), Samples.application(monday));
         LocalDate decideBy = filed.decideBy();
-        LocalDate day = today();
         awaitStatus(filed, "IN_REVIEW");
         assertThat(next(filed)).isEqualTo("На розгляді: AGENCY " + decideBy);
 
         review(filed, Samples.suspend("CONTACT"));
-        assertThat(next(filed)).isEqualTo("Без руху: APPLICANT " + day.plusDays(20));
+        assertThat(next(filed)).isEqualTo("Без руху: APPLICANT " + monday.plusDays(21));
         accepted(client.post(filed.path() + "/corrections", filed.token(), Samples.application(today())));
         awaitStatus(filed, "IN_REVIEW");
 
         review(filed, Samples.refuse("NOT_ACTIVE"));
-        assertThat(next(filed)).isEqualTo("Запрошено пояснити: APPLICANT " + day.plusDays(10));
+        assertThat(next(filed)).isEqualTo("Запрошено пояснити: APPLICANT " + monday.plusDays(14));
         accepted(client.post(
                 filed.path() + "/explanations", filed.token(), Samples.explanation("Ми діємо, ось виписка.")));
 

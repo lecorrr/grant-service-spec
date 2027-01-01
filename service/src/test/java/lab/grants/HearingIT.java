@@ -11,11 +11,13 @@ class HearingIT extends FullService {
     private static final JsonNode EXPLANATION = Samples.explanation("Ми вже подали зміни до реєстру.");
 
     @Test
-    @DisplayName("AC-10.1 Before a refusal the applicant gets its ground and ten days, and the head gets nothing yet")
+    @DisplayName(
+            "AC-10.1 Before a refusal the applicant gets its ground and ten working days, and the head gets nothing yet")
     void applicantIsHeardFirst() {
+        LocalDate monday = nextMonday();
         Filed filed = inReview();
         review(filed, Samples.refuse("NOT_ACTIVE"));
-        String explainBy = today().plusDays(10).toString();
+        String explainBy = monday.plusWeeks(2).toString();
 
         JsonNode card = card(filed);
 
@@ -48,12 +50,13 @@ class HearingIT extends FullService {
     }
 
     @Test
-    @DisplayName("AC-10.3 After ten silent days the application goes back to the specialist, too")
+    @DisplayName("AC-10.3 After ten silent working days the application goes back to the specialist, too")
     void silenceIsAnAnswer() {
+        LocalDate monday = nextMonday();
         Filed filed = inReview();
         review(filed, Samples.refuse("NOT_ACTIVE"));
 
-        forwardTo(today().plusDays(10));
+        forwardTo(monday.plusWeeks(2));
         assertThat(status(filed)).isEqualTo("HEARING");
         forwardTo(today().plusDays(1));
 
@@ -67,6 +70,7 @@ class HearingIT extends FullService {
     @Test
     @DisplayName("AC-10.4 AC-10.5 Another ground needs another hearing, but the term is extended only once")
     void anotherGroundIsAnotherHearing() {
+        nextMonday();
         Filed filed = inReview();
         LocalDate extended = filed.decideBy().plusDays(15);
 

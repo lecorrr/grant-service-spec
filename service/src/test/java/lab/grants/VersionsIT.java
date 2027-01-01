@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.http.HttpHeaders;
 import java.time.LocalDate;
+import java.util.Map;
 import java.util.Optional;
 import lab.registers.Subject;
 import org.junit.jupiter.api.DisplayName;
@@ -63,7 +64,7 @@ class VersionsIT extends FullService {
     }
 
     @Test
-    @DisplayName("AC-N06.4 It can be seen who still asks in version 1 and on which day they last did")
+    @DisplayName("AC-N06.4 The query of the duty page shows who still asks in version 1, and the last day they did")
     void whoStillAsksInVersion1CanBeSeen() {
         Subject association = Samples.association();
         Filed filed = file(association, Samples.application(today()));
@@ -81,10 +82,14 @@ class VersionsIT extends FullService {
     }
 
     private Optional<LocalDate> lastCall(String caller) {
-        return db.sql("select last_call_on from version1_callers where caller = :caller")
-                .param("caller", caller)
-                .query(LocalDate.class)
-                .optional();
+        return db
+                .sql(DutyPage.example("Хто ще на старій версії API", "sql").replace(";", ""))
+                .query((row, index) ->
+                        Map.entry(row.getString("caller"), row.getObject("last_call_on", LocalDate.class)))
+                .stream()
+                .filter(row -> row.getKey().equals(caller))
+                .map(Map.Entry::getValue)
+                .findFirst();
     }
 
     /** The day of the headers, as the contract names it for each operation. */

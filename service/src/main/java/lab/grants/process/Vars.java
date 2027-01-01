@@ -44,10 +44,10 @@ final class Vars {
     private Vars() {}
 
     /** What the decision tables need, and the days for the timers. About a corrected building nothing is known yet. */
-    static VariableMap of(Application application, Submission submission) {
+    static VariableMap of(Application application, Submission submission, Deadlines deadlines) {
         Submission.Building building = submission.building();
         BuildingOutcome outcome = building.identifier() == null ? BuildingOutcome.NOT_ASKED : BuildingOutcome.SILENT;
-        VariableMap variables = deadlines(application.decideBy())
+        VariableMap variables = decision(application.decideBy(), deadlines)
                 .putValue(APPLICATION_ID, application.id().toString())
                 .putValue(FLOORS, building.floors())
                 .putValue(PRICE_KOPECKS, submission.price().kopecks());
@@ -62,10 +62,10 @@ final class Vars {
                 .putValue(REGISTER_FLOORS, registerFloors);
     }
 
-    static VariableMap deadlines(LocalDate decideBy) {
+    static VariableMap decision(LocalDate decideBy, Deadlines deadlines) {
         return Variables.createVariables()
                 .putValue(DECIDE_BY, date(Kyiv.endOf(decideBy)))
-                .putValue(REMIND_AT, date(Kyiv.startOf(Deadlines.reminder(decideBy))));
+                .putValue(REMIND_AT, date(Kyiv.startOf(deadlines.reminder(decideBy))));
     }
 
     static UUID applicationId(VariableScope scope) {

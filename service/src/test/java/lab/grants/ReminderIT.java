@@ -10,14 +10,16 @@ import tools.jackson.databind.JsonNode;
 class ReminderIT extends FullService {
     @Test
     @DisplayName(
-            "AC-12.1 AC-12.2 Whoever has the application is reminded five days before the term, and then it is overdue")
+            "AC-12.1 AC-12.2 Whoever has the application is reminded five working days before the term, and then it is overdue")
     void reminderComesFiveDaysBefore() {
+        nextMonday();
         Filed withSpecialist = inReview();
         Filed withHead = awaitingDecision();
 
-        forwardTo(withSpecialist.decideBy().minusDays(6));
+        // The term ends on a Wednesday.
+        forwardTo(withSpecialist.decideBy().minusDays(8));
         assertThat(workItem("ilnytskyi", withSpecialist).has("remindedOn")).isFalse();
-        forwardTo(withSpecialist.decideBy().minusDays(5));
+        forwardTo(withSpecialist.decideBy().minusWeeks(1));
 
         await().until(() -> workItem("ilnytskyi", withSpecialist).has("remindedOn"));
         await().until(() -> workItem("verbytskyi", withHead).has("remindedOn"));

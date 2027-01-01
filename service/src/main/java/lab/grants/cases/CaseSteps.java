@@ -9,7 +9,6 @@ import java.util.UUID;
 import lab.grants.cases.ReviewStore.Hearing;
 import lab.grants.cases.ReviewStore.Suspension;
 import lab.grants.rules.ApplicationStatus;
-import lab.grants.rules.Deadlines;
 import lab.grants.rules.Kyiv;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -53,7 +52,8 @@ public class CaseSteps {
         Instant now = clock.instant();
         LocalDate today = Kyiv.dayOf(now);
         String number = numbers.next(NumberStore.Kind.APPLICATION, today.getYear());
-        UUID id = applications.insert(number, submitted, today, Deadlines.decision(today, 0, false), now);
+        LocalDate decideBy = terms.deadlines().decision(today, 0, false);
+        UUID id = applications.insert(number, submitted, today, decideBy, now);
         Application registered = applications.get(id);
         log.add(id, now, Wording.APPLICANT, Wording.History.registered(registered));
         log.tell(id, now, Wording.registered(registered));
@@ -99,7 +99,7 @@ public class CaseSteps {
         }
         Instant now = clock.instant();
         LocalDate today = Kyiv.dayOf(now);
-        LocalDate correctBy = Deadlines.correction(today);
+        LocalDate correctBy = terms.deadlines().correction(today);
         reviews.suspend(review.id(), today, correctBy);
         applications.move(application, ApplicationStatus.SUSPENDED);
         log.add(applicationId, now, Wording.SYSTEM, Wording.History.suspended(correctBy));
@@ -125,7 +125,7 @@ public class CaseSteps {
             throw new IllegalStateException(application.number() + " is not about to be refused");
         }
         Instant now = clock.instant();
-        LocalDate explainBy = Deadlines.explanation(Kyiv.dayOf(now));
+        LocalDate explainBy = terms.deadlines().explanation(Kyiv.dayOf(now));
         reviews.invite(review.id(), explainBy);
         LocalDate decideBy = terms.decideBy(application);
         applications.decideBy(applicationId, decideBy);

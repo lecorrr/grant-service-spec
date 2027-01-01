@@ -14,10 +14,12 @@ class SuspensionIT extends FullService {
     @Test
     @DisplayName("AC-09.1 The applicant learns of every defect, the last day to correct it and how to appeal")
     void defectsAreExplained() {
+        LocalDate monday = nextMonday();
         Filed filed = inReview();
         JsonNode review = Samples.suspend("HEAD", "EQUIPMENT");
         review(filed, review);
-        String correctBy = today().plusDays(20).toString();
+        // The twentieth day is a Sunday.
+        String correctBy = monday.plusDays(21).toString();
 
         JsonNode card = card(filed);
 
@@ -37,6 +39,7 @@ class SuspensionIT extends FullService {
     @DisplayName(
             "AC-09.2 AC-09.3 A corrected application is checked again, keeps its date and gets the days of the pause")
     void correctionStartsTheCheckAgain() {
+        nextMonday();
         Filed filed = inReview();
         forwardTo(today().plusDays(3));
         review(filed, Samples.suspend("BUILDING"));
@@ -60,28 +63,31 @@ class SuspensionIT extends FullService {
     }
 
     @Test
-    @DisplayName("AC-09.3 AC-10.4 Two pauses and a hearing between them add up")
+    @DisplayName("AC-09.3 AC-10.4 Two pauses and a hearing between them add up, and no weekend comes on top of them")
     void pausesAndAHearingAddUp() {
+        nextMonday();
         Filed filed = inReview();
-        correctAfter(6, filed, "BUILDING");
+        // Alone, these three days would end on a Saturday and move the term to the Monday after.
+        correctAfter(3, filed, "BUILDING");
         review(filed, Samples.refuse("NOT_ACTIVE"));
         accepted(client.post(
                 filed.path() + "/explanations", filed.token(), Samples.explanation("Запис у реєстрі вже виправлено.")));
 
-        correctAfter(3, filed, "MEETING");
+        correctAfter(2, filed, "MEETING");
 
         assertThat(card(filed).path("decideBy").asString())
-                .isEqualTo(filed.registeredOn().plusDays(30 + 6 + 15 + 3).toString());
+                .isEqualTo(filed.registeredOn().plusDays(30 + 3 + 15 + 2).toString());
     }
 
     @Test
-    @DisplayName("AC-09.4 The twentieth day is still in time, and after its midnight the application is closed")
+    @DisplayName(
+            "AC-09.4 AC-25.2 The Monday after the twentieth day is still in time, and then the application is closed")
     void termEndsAtMidnight() {
+        LocalDate lastDay = nextMonday().plusDays(21);
         Filed inTime = inReview();
         Filed late = inReview();
         review(inTime, Samples.suspend("CONTACT"));
         review(late, Samples.suspend("CONTACT"));
-        LocalDate lastDay = today().plusDays(20);
 
         clock.forward(Duration.between(clock.instant(), Kyiv.endOf(lastDay).minusSeconds(30)));
         accepted(client.post(inTime.path() + "/corrections", inTime.token(), Samples.application(today())));

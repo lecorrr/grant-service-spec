@@ -3,9 +3,7 @@ package lab.grants;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-import java.sql.Connection;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -74,7 +72,7 @@ class NeighboursIT extends FullService {
         clock.forward(QUARTER);
         await().until(() -> questionsAbout(filed).size() == 2);
 
-        sql("""
+        asSuperuser("""
                 insert into registry_requests (id, check_id, operation, asked_at, finished_at)
                 select uuidv7(), check_id, 'SearchSubjects', asked_at - interval '1 ms', asked_at
                 from registry_requests where failure is not null order by asked_at desc limit 1""");
@@ -175,7 +173,7 @@ class NeighboursIT extends FullService {
     @Test
     @DisplayName("AC-N08.3 What the page for whoever is on duty shows is what the address says")
     void exampleOfTheDutyPage() {
-        JsonNode example = Client.JSON.readTree(DutyPage.example("json"));
+        JsonNode example = Client.JSON.readTree(DutyPage.example("Дві адреси для Zabbix", "json"));
         REGISTERS.edr().set(Mode.FAULT);
         file(Samples.association(), Samples.application(today()));
         await().until(() -> statusOf("edr").equals("DOWN"));
@@ -193,9 +191,10 @@ class NeighboursIT extends FullService {
         Filed lost = inReview();
         Filed arrived = inReview();
         endLetter(arrived);
-        sql("update letters set outcome = 'GIVEN_UP', finished_at = now() where id = '" + letterOf(lost) + "'");
+        asSuperuser("update letters set outcome = 'GIVEN_UP', finished_at = now() where id = '" + letterOf(lost) + "'");
 
-        List<String> numbers = db.sql(DutyPage.example("sql").replace(";", ""))
+        List<String> numbers = db.sql(
+                        DutyPage.example("Що пишуть у журналах", "sql").replace(";", ""))
                 .query(String.class)
                 .list();
 
@@ -270,13 +269,6 @@ class NeighboursIT extends FullService {
     }
 
     private void end(String which) throws SQLException {
-        sql("update letters set outcome = 'ACCEPTED', finished_at = '" + clock.instant() + "' where " + which);
-    }
-
-    private static void sql(String change) throws SQLException {
-        try (Connection superuser = superuser(database("grants"));
-                Statement statement = superuser.createStatement()) {
-            statement.execute(change);
-        }
+        asSuperuser("update letters set outcome = 'ACCEPTED', finished_at = '" + clock.instant() + "' where " + which);
     }
 }

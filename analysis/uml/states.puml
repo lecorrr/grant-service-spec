@@ -15,9 +15,9 @@ state "Закрито" as CLOSED
 REGISTERED --> IN_REVIEW : ЄДР відповів, а реєстр будівель\nвідповів або мовчить добу
 IN_REVIEW --> SUSPENDED : є недоліки
 SUSPENDED --> REGISTERED : заяву виправлено
-SUSPENDED --> CLOSED : минуло 20 днів
+SUSPENDED --> CLOSED : строк виправити минув
 IN_REVIEW --> HEARING : є підстава відмовити,\nзаявника ще не вислухано
-HEARING --> IN_REVIEW : є пояснення\nабо минуло 10 днів
+HEARING --> IN_REVIEW : є пояснення\nабо строк минув
 IN_REVIEW --> AWAITING_DECISION : погодити або\nвідмовити після пояснень
 AWAITING_DECISION --> IN_REVIEW : керівник повернув
 AWAITING_DECISION --> APPROVED : затверджено

@@ -6,6 +6,7 @@ import lab.grants.cases.NewApplication;
 import lab.grants.cases.Review;
 import lab.grants.cases.Staff;
 import lab.grants.cases.Submission;
+import lab.grants.cases.Terms;
 import org.operaton.bpm.engine.RuntimeService;
 import org.operaton.bpm.engine.TaskService;
 import org.operaton.bpm.engine.runtime.MessageCorrelationBuilder;
@@ -22,10 +23,12 @@ import org.springframework.transaction.annotation.Transactional;
 class OperatonProcess implements ApplicationProcess {
     private final RuntimeService runtime;
     private final TaskService tasks;
+    private final Terms terms;
 
-    OperatonProcess(RuntimeService runtime, TaskService tasks) {
+    OperatonProcess(RuntimeService runtime, TaskService tasks, Terms terms) {
         this.runtime = runtime;
         this.tasks = tasks;
+        this.terms = terms;
     }
 
     @Override
@@ -38,7 +41,7 @@ class OperatonProcess implements ApplicationProcess {
     @Override
     public void corrected(Application application, Submission submission) {
         message("application-corrected", application)
-                .setVariables(Vars.of(application, submission))
+                .setVariables(Vars.of(application, submission, terms.deadlines()))
                 .correlate();
     }
 

@@ -7,8 +7,11 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.sql.Statement;
+import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.temporal.TemporalAdjusters;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -121,6 +124,13 @@ abstract class FullService {
         return POSTGRES.superuser(database, "public,grants");
     }
 
+    static void asSuperuser(String statement) throws SQLException {
+        try (Connection superuser = superuser(database("grants"));
+                Statement sql = superuser.createStatement()) {
+            sql.execute(statement);
+        }
+    }
+
     /** Beside the database that all tests share, for a test that needs one to itself. */
     static String emptyDatabase(String name) throws SQLException {
         return POSTGRES.empty(name, "grants_owner");
@@ -169,6 +179,12 @@ abstract class FullService {
 
     LocalDate today() {
         return Kyiv.dayOf(clock.instant());
+    }
+
+    /** Where the days off are depends on the day of the week, so a test that counts a term begins it on a Monday. */
+    LocalDate nextMonday() {
+        forwardTo(today().with(TemporalAdjusters.next(DayOfWeek.MONDAY)));
+        return today();
     }
 
     /** To the first moment of this day in Kyiv. */

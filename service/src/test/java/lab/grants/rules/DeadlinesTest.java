@@ -4,37 +4,54 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 class DeadlinesTest {
-    private static final LocalDate MARCH_2 = LocalDate.of(2026, 3, 2);
+    private static final Deadlines DEADLINES = new Deadlines(new WorkingCalendar(Set.of()));
+    private static final LocalDate MONDAY = LocalDate.of(2027, 3, 1);
+    private static final LocalDate THURSDAY = LocalDate.of(2027, 3, 4);
 
     @Test
-    @DisplayName("AC-02.3 the decision is due on the thirtieth calendar day after registration")
+    @DisplayName("AC-02.3 The decision is due on the thirtieth calendar day, or on the first working day after it")
     void decision() {
-        assertThat(Deadlines.decision(MARCH_2, 0, false)).isEqualTo("2026-04-01");
+        assertThat(DEADLINES.decision(MONDAY, 0, false)).isEqualTo("2027-03-31");
+        assertThat(DEADLINES.decision(THURSDAY, 0, false)).isEqualTo("2027-04-05");
     }
 
     @Test
-    @DisplayName("AC-09.3 the example of RULE-05: six days of waiting move the decision by six days")
+    @DisplayName(
+            "AC-09.3 The example of RULE-05: six days of waiting are added to the third of April, not to the fifth")
     void pause() {
-        assertThat(Deadlines.decision(MARCH_2, 6, false)).isEqualTo("2026-04-07");
+        assertThat(DEADLINES.decision(THURSDAY, 6, false)).isEqualTo("2027-04-09");
     }
 
     @Test
     void aHearingAddsToTheDaysOfAPause() {
-        assertThat(Deadlines.decision(MARCH_2, 0, true)).isEqualTo("2026-04-16");
-        assertThat(Deadlines.decision(MARCH_2, 6, true)).isEqualTo("2026-04-22");
+        assertThat(DEADLINES.decision(MONDAY, 0, true)).isEqualTo("2027-04-15");
+        assertThat(DEADLINES.decision(MONDAY, 6, true)).isEqualTo("2027-04-21");
     }
 
     @Test
-    void theOtherTerms() {
-        assertThat(Deadlines.correction(MARCH_2)).isEqualTo("2026-03-22");
-        assertThat(Deadlines.explanation(MARCH_2)).isEqualTo("2026-03-12");
-        assertThat(Deadlines.reminder(LocalDate.of(2026, 4, 1))).isEqualTo("2026-03-27");
+    @DisplayName("AC-09.4 AC-25.2 Twenty calendar days to correct, and a Sunday is not the last of them")
+    void correction() {
+        assertThat(DEADLINES.correction(THURSDAY)).isEqualTo("2027-03-24");
+        assertThat(DEADLINES.correction(MONDAY)).isEqualTo("2027-03-22");
+    }
+
+    @Test
+    @DisplayName("AC-10.1 AC-25.1 Ten working days to explain")
+    void explanation() {
+        assertThat(DEADLINES.explanation(MONDAY)).isEqualTo("2027-03-15");
+        assertThat(DEADLINES.explanation(THURSDAY)).isEqualTo("2027-03-18");
+    }
+
+    @Test
+    void reminder() {
+        assertThat(DEADLINES.reminder(LocalDate.of(2027, 3, 31))).isEqualTo("2027-03-24");
     }
 
     @ParameterizedTest

@@ -9,6 +9,7 @@ import lab.grants.cases.CaseSteps;
 import lab.grants.cases.Finding;
 import lab.grants.cases.NewApplication;
 import lab.grants.cases.Staff;
+import lab.grants.cases.Terms;
 import lab.grants.rules.Kyiv;
 import lab.grants.rules.Money;
 import org.operaton.bpm.dmn.engine.DmnDecisionResult;
@@ -27,12 +28,12 @@ class ProcessSteps {
     private static final String DECISION_RESULT = "decisionResult";
 
     @Bean
-    JavaDelegate registerApplication(CaseSteps steps) {
+    JavaDelegate registerApplication(CaseSteps steps, Terms terms) {
         return execution -> {
             NewApplication submitted = (NewApplication) execution.getVariable(Vars.NEW_APPLICATION);
             Application application = steps.register(submitted);
             execution.setProcessBusinessKey(application.number());
-            execution.setVariables(Vars.of(application, submitted.submission()));
+            execution.setVariables(Vars.of(application, submitted.submission(), terms.deadlines()));
         };
     }
 
@@ -91,10 +92,10 @@ class ProcessSteps {
     }
 
     @Bean
-    JavaDelegate inviteExplanations(CaseSteps steps) {
+    JavaDelegate inviteExplanations(CaseSteps steps, Terms terms) {
         return execution -> {
             CaseSteps.Invitation invitation = steps.inviteToExplain(Vars.applicationId(execution));
-            execution.setVariables(Vars.deadlines(invitation.decideBy()));
+            execution.setVariables(Vars.decision(invitation.decideBy(), terms.deadlines()));
             execution.setVariable(Vars.EXPLANATION_ENDS_AT, Vars.date(Kyiv.endOf(invitation.explainBy())));
         };
     }

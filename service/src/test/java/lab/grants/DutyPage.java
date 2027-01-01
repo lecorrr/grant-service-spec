@@ -16,15 +16,14 @@ final class DutyPage {
 
     /** The code in the second column of the table under this heading. */
     static List<String> quoted(String heading) {
-        String section = first("(?s)\n## " + heading + "\n(.+?)(?=\n## |\\z)", TEXT);
-        return all("(?m)^\\| .+? \\| (.+?) \\| ", section).stream()
+        return all("(?m)^\\| .+? \\| (.+?) \\| ", section(heading)).stream()
                 .flatMap(cell -> all("`(.+?)`", cell).stream())
                 .toList();
     }
 
-    /** The only example in this language. */
-    static String example(String language) {
-        return first("(?s)```" + language + "\n(.+?)```", TEXT);
+    /** The code under this heading. */
+    static String example(String heading, String language) {
+        return first("(?s)```" + language + "\n(.+?)```", section(heading));
     }
 
     static List<String> all(String pattern, String text) {
@@ -41,6 +40,10 @@ final class DutyPage {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    private static String section(String heading) {
+        return first("(?s)\n## " + heading + "\n(.+?)(?=\n## |\\z)", TEXT);
     }
 
     private static String first(String pattern, String text) {
