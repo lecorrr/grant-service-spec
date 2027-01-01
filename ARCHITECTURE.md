@@ -28,6 +28,7 @@ something breaks, and what each decision costs.
 | A letter that the mail server puts off | Goes again after 1, 2, 4 and up to 30 minutes, for three days |
 | A service that died in the middle of a question | Asks it again about half a minute after its start |
 | A start after a new day off | Counts the terms of the applications under way again. With 2,000 of them, each with a new message, that took nine seconds on four processors |
+| A start with a newer model | Moves the applications under way to it. With 2,000 of them that took 13 seconds on four processors |
 | A letters service that died in the middle of a letter | Sends it again after ten minutes, the others at once |
 | Connections to the database | Ten, and five for the letters service. A request waits five seconds for a free one |
 | A request | 256 KB at most |
