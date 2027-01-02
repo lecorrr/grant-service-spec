@@ -3,6 +3,7 @@ node_modules/
 /reports/
 .env
 .clickup
+*.dump
 .idea/
 *.iml
 .vscode/

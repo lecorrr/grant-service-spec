@@ -27,8 +27,8 @@ something breaks, and what each decision costs.
 | Letters | Two to four for an application, at most one a second. The 2,000 of that hour take 34 minutes |
 | A letter that the mail server puts off | Goes again after 1, 2, 4 and up to 30 minutes, for three days |
 | A service that died in the middle of a question | Asks it again about half a minute after its start |
-| A start after a new day off | Counts the terms of the applications under way again. With 2,000 of them, each with a new message, that took nine seconds on four processors |
-| A start with a newer model | Moves the applications under way to it. With 2,000 of them that took 13 seconds on four processors |
+| A start after a new day off | Counts the terms of the applications under way again. With 2,000 of them, each with a new message, that took 13 seconds on four processors |
+| A start with a newer model | Moves the applications under way to it. With 2,000 of them that took 22 seconds on four processors |
 | A letters service that died in the middle of a letter | Sends it again after ten minutes, the others at once |
 | Connections to the database | Ten, and five for the letters service. A request waits five seconds for a free one |
 | A request | 256 KB at most |
@@ -152,8 +152,8 @@ applications that are under way, too.
 *Price:* a new day off waits for a restart, and a start waits for the count.
 
 **The tables change in one step, while the service is stopped.** There is one copy of it, and an update in the evening
-disturbs nobody. To keep old and new columns side by side for a few versions, every program would have to write both, and
-somebody would have to prove that they always agree.
+disturbs nobody. To keep old and new columns side by side for a few versions, every program would have to write both,
+and somebody would have to prove that they always agree.
 *Price:* half a minute without the service, and the only way back is [a copy of the
 databases](analysis/duty.md#оновлення-з-версії-02) from before.
 
@@ -213,14 +213,14 @@ constraint or a missing right, and a mistake in the program does not get past it
 *Price:* applications are registered one after the other. At less than one a second this does not matter.
 
 **The clock can be moved, on the stand only.** Nobody can wait thirty days to see an application become overdue. The
-service and the engine ask one clock, and the profile `stand` puts a movable one in its place. That one begins on Monday,
-1 February 2027, whenever somebody starts an empty stand: terms depend on the day of the week and on the first day of the
-new order, and a scenario has to end the same way on every day of the year.
+service and the engine ask one clock, and the profile `stand` puts a movable one in its place. That one begins on
+Monday, 1 February 2027, whenever somebody starts an empty stand: terms depend on the day of the week and on the first
+day of the new order, and a scenario has to end the same way on every day of the year.
 *Price:* the class is in every jar, asleep. So is the sign-in without a password, until version 0.4 brings a real one.
 
 Left out on purpose:
 
-- **A form for the applicants.** The contract, the collection, the mailbox and Cockpit show everything that 0.2 has to
+- **A form for the applicants.** The contract, the collection, the mailbox and Cockpit show everything that 0.3 has to
   prove.
 - **A copy of the register of buildings.** It would answer at once, and an old number of floors would decide about
   money.
@@ -244,6 +244,6 @@ Left out on purpose:
 | Somebody outside | learn from the page for whoever is on duty which register is down | the proxy does not let `/actuator` through. There are numbers of questions on it and no names |
 | A library | bring a hole or something worse | locked versions, `make audit`, a week of waiting before an update |
 
-Not in 0.2: a real sign-in (0.4), HTTPS (the service speaks HTTP and belongs behind a proxy that does), encryption
+Not in 0.3: a real sign-in (0.4), HTTPS (the service speaks HTTP and belongs behind a proxy that does), encryption
 between the services, their database and the broker, which share one small network, a limit on how many requests one
 association may send, and a record of which employee opened which case.

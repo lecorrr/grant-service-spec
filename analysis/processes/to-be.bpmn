@@ -17,7 +17,7 @@
     <bpmn:messageFlow id="tells-decision" name="рішення" sourceRef="notify-decision" targetRef="applicant" />
     <bpmn:messageFlow id="sends-withdrawal" name="відкликання" sourceRef="applicant" targetRef="application-withdrawn" />
   </bpmn:collaboration>
-  <bpmn:process id="grant-application" name="Заява на кошти програми «Дім із запасом»" isExecutable="true" camunda:versionTag="0.2.0" camunda:historyTimeToLive="P1825D">
+  <bpmn:process id="grant-application" name="Заява на кошти програми «Дім із запасом»" isExecutable="true" camunda:versionTag="0.3.0" camunda:historyTimeToLive="P1825D">
     <bpmn:laneSet id="grant-application-lanes">
       <bpmn:lane id="lane-system" name="Система">
         <bpmn:flowNodeRef>application-submitted</bpmn:flowNodeRef>
