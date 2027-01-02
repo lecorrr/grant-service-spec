@@ -268,7 +268,7 @@
                 "value": "{{key}}"
               }
             ],
-            "url": "{{service}}/api/v1/applications",
+            "url": "{{service}}/api/v2/applications",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -281,7 +281,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"head\": {\n    \"lastName\": \"Дем'янчук\",\n    \"firstName\": \"Олена\",\n    \"middleName\": \"Петрівна\"\n  },\n  \"contact\": {\n    \"email\": \"osbb.sokil@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"building\": {\n    \"identifier\": \"99.0000028.0000001.20260115.30.0000.28\",\n    \"address\": \"м. Київ, вул. Прикладна, 12\",\n    \"floors\": 9,\n    \"apartments\": 144,\n    \"lifts\": 4\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"INVERTER\",\n      \"name\": \"Гібридний інвертор 12 кВт\",\n      \"quantity\": 1,\n      \"price\": \"185000.55\"\n    },\n    {\n      \"kind\": \"BATTERY\",\n      \"name\": \"Акумулятор LiFePO4 5 кВт·год\",\n      \"quantity\": 3,\n      \"price\": \"100000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"3/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Дем'янчук\",\n    \"firstName\": \"Олена\",\n    \"middleName\": \"Петрівна\"\n  },\n  \"contact\": {\n    \"email\": \"osbb.sokil@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"buildings\": [\n    {\n      \"identifier\": \"99.0000028.0000001.20260115.30.0000.28\",\n      \"address\": \"м. Київ, вул. Прикладна, 12\",\n      \"floors\": 9,\n      \"apartments\": 144,\n      \"lifts\": 4,\n      \"equipment\": [\n        {\n          \"kind\": \"INVERTER\",\n          \"name\": \"Гібридний інвертор 12 кВт\",\n          \"quantity\": 1,\n          \"price\": \"185000.55\"\n        },\n        {\n          \"kind\": \"BATTERY\",\n          \"name\": \"Акумулятор LiFePO4 5 кВт·год\",\n          \"quantity\": 3,\n          \"price\": \"100000.00\"\n        }\n      ]\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"3/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -319,7 +319,7 @@
                 "value": "{{key}}"
               }
             ],
-            "url": "{{service}}/api/v1/applications",
+            "url": "{{service}}/api/v2/applications",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -332,7 +332,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"head\": {\n    \"lastName\": \"Дем'янчук\",\n    \"firstName\": \"Олена\",\n    \"middleName\": \"Петрівна\"\n  },\n  \"contact\": {\n    \"email\": \"osbb.sokil@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"building\": {\n    \"identifier\": \"99000002800000012026011530000028\",\n    \"address\": \"м. Київ, вул. Прикладна, 12\",\n    \"floors\": 9,\n    \"apartments\": 144,\n    \"lifts\": 4\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"INVERTER\",\n      \"name\": \"Гібридний інвертор 12 кВт\",\n      \"quantity\": 1,\n      \"price\": \"185000.55\"\n    },\n    {\n      \"kind\": \"BATTERY\",\n      \"name\": \"Акумулятор LiFePO4 5 кВт·год\",\n      \"quantity\": 3,\n      \"price\": \"100000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"3/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Дем'янчук\",\n    \"firstName\": \"Олена\",\n    \"middleName\": \"Петрівна\"\n  },\n  \"contact\": {\n    \"email\": \"osbb.sokil@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"buildings\": [\n    {\n      \"identifier\": \"99000002800000012026011530000028\",\n      \"address\": \"м. Київ, вул. Прикладна, 12\",\n      \"floors\": 9,\n      \"apartments\": 144,\n      \"lifts\": 4,\n      \"equipment\": [\n        {\n          \"kind\": \"INVERTER\",\n          \"name\": \"Гібридний інвертор 12 кВт\",\n          \"quantity\": 1,\n          \"price\": \"185000.55\"\n        },\n        {\n          \"kind\": \"BATTERY\",\n          \"name\": \"Акумулятор LiFePO4 5 кВт·год\",\n          \"quantity\": 3,\n          \"price\": \"100000.00\"\n        }\n      ]\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"3/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -370,7 +370,7 @@
                 "value": "{{key}}"
               }
             ],
-            "url": "{{service}}/api/v1/applications",
+            "url": "{{service}}/api/v2/applications",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -383,7 +383,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"head\": {\n    \"lastName\": \"Дем'янчук\",\n    \"firstName\": \"Олена\",\n    \"middleName\": \"Петрівна\"\n  },\n  \"contact\": {\n    \"email\": \"osbb.sokil@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"building\": {\n    \"identifier\": \"99.0000028.0000001.20260115.30.0000.28\",\n    \"address\": \"м. Київ, вул. Прикладна, 12\",\n    \"floors\": 10,\n    \"apartments\": 144,\n    \"lifts\": 4\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"INVERTER\",\n      \"name\": \"Гібридний інвертор 12 кВт\",\n      \"quantity\": 1,\n      \"price\": \"185000.55\"\n    },\n    {\n      \"kind\": \"BATTERY\",\n      \"name\": \"Акумулятор LiFePO4 5 кВт·год\",\n      \"quantity\": 3,\n      \"price\": \"100000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"3/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Дем'янчук\",\n    \"firstName\": \"Олена\",\n    \"middleName\": \"Петрівна\"\n  },\n  \"contact\": {\n    \"email\": \"osbb.sokil@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"buildings\": [\n    {\n      \"identifier\": \"99.0000028.0000001.20260115.30.0000.28\",\n      \"address\": \"м. Київ, вул. Прикладна, 12\",\n      \"floors\": 10,\n      \"apartments\": 144,\n      \"lifts\": 4,\n      \"equipment\": [\n        {\n          \"kind\": \"INVERTER\",\n          \"name\": \"Гібридний інвертор 12 кВт\",\n          \"quantity\": 1,\n          \"price\": \"185000.55\"\n        },\n        {\n          \"kind\": \"BATTERY\",\n          \"name\": \"Акумулятор LiFePO4 5 кВт·год\",\n          \"quantity\": 3,\n          \"price\": \"100000.00\"\n        }\n      ]\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"3/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -408,7 +408,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}",
+            "url": "{{service}}/api/v2/applications/{{application}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -444,7 +444,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}",
+            "url": "{{service}}/api/v2/applications/{{application}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -479,7 +479,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/work-items",
+            "url": "{{service}}/api/v2/work-items",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -501,21 +501,22 @@
                 "type": "text/javascript",
                 "exec": [
                   "// The sandbox has a \"data\" of its own.",
-                  "const { data: submitted, registry, building, findings, calculation } = pm.response.json();",
+                  "const { data: submitted, registry, findings, buildings: [building] } = pm.response.json();",
                   "pm.test('AC-03.1 Назву, стан, форму й керівника взято з ЄДР', () => {",
                   "    pm.expect(registry).to.include({ found: true, name: 'ОСББ «СОКІЛ»', state: 1, legalFormCode: '855' });",
                   "    pm.expect(registry.heads).to.eql(['ДЕМ’ЯНЧУК ОЛЕНА ПЕТРІВНА']);",
                   "});",
                   "pm.test('AC-04.1 Різні апострофи різницею не є', () => pm.expect(submitted.head.lastName).to.equal(\"Дем'янчук\"));",
                   "pm.test('AC-20.1 Поруч будинок із заяви та з реєстру будівель', () => {",
-                  "    pm.expect(submitted.building).to.include({ address: 'м. Київ, вул. Прикладна, 12', floors: 9 });",
-                  "    pm.expect(building).to.include({ found: true, status: 'ACTIVE', address: 'м. Київ, вул. Прикладна, 12', floors: 9 });",
-                  "    pm.expect(Date.parse(building.answeredAt)).to.be.above(Date.parse(registry.answeredAt));",
+                  "    pm.expect(submitted.buildings[0]).to.include({ address: 'м. Київ, вул. Прикладна, 12', floors: 9 });",
+                  "    pm.expect(building.answer).to.include({ found: true, status: 'ACTIVE', address: 'м. Київ, вул. Прикладна, 12', floors: 9 });",
+                  "    pm.expect(Date.parse(building.answer.answeredAt)).to.be.above(Date.parse(registry.answeredAt));",
                   "});",
-                  "pm.test('AC-03.6 Усе збігається, зауважень немає', () => pm.expect(findings).to.eql([]));",
+                  "pm.test('AC-03.6 Усе збігається, зауважень немає', () => pm.expect([...findings, ...building.findings]).to.eql([]));",
                   "pm.test('AC-06.1 AC-06.2 AC-06.3 485 000,55 × 70 % = 339 500 грн, копійки відкинуто', () => {",
-                  "    pm.expect(calculation).to.eql({",
-                  "        floors: 9, floorsSource: 'REGISTER', price: '485000.55', sharePercent: 70, cap: '600000.00', amount: '339500.00',",
+                  "    pm.expect(building.calculation).to.eql({",
+                  "        floors: 9, floorsSource: 'REGISTER', edition: '2026-01-01',",
+                  "        price: '485000.55', sharePercent: 70, cap: '600000.00', amount: '339500.00',",
                   "    });",
                   "});",
                   ""
@@ -526,7 +527,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}/case",
+            "url": "{{service}}/api/v2/applications/{{application}}/case",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -561,7 +562,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{service}}/api/v1/applications/{{application}}/reviews",
+            "url": "{{service}}/api/v2/applications/{{application}}/reviews",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -603,7 +604,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}",
+            "url": "{{service}}/api/v2/applications/{{application}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -638,7 +639,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{service}}/api/v1/applications/{{application}}/decisions",
+            "url": "{{service}}/api/v2/applications/{{application}}/decisions",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -682,7 +683,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{service}}/api/v1/applications/{{application}}/decisions",
+            "url": "{{service}}/api/v2/applications/{{application}}/decisions",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -728,7 +729,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}",
+            "url": "{{service}}/api/v2/applications/{{application}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -758,7 +759,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}/case",
+            "url": "{{service}}/api/v2/applications/{{application}}/case",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -798,7 +799,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}/case",
+            "url": "{{service}}/api/v2/applications/{{application}}/case",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -899,7 +900,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{service}}/api/v1/applications/{{application}}/decisions",
+            "url": "{{service}}/api/v2/applications/{{application}}/decisions",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -938,7 +939,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('AC-07.1 Одне ОСББ, одна виплата', () => {",
+                  "pm.test('AC-07.1 До березня в ОСББ одна виплата', () => {",
                   "    pm.response.to.have.status(409);",
                   "    pm.expect(pm.response.json().detail).to.include(pm.collectionVariables.get('number'));",
                   "});",
@@ -959,7 +960,7 @@
                 "value": "{{key}}"
               }
             ],
-            "url": "{{service}}/api/v1/applications",
+            "url": "{{service}}/api/v2/applications",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -972,7 +973,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"head\": {\n    \"lastName\": \"Дем'янчук\",\n    \"firstName\": \"Олена\",\n    \"middleName\": \"Петрівна\"\n  },\n  \"contact\": {\n    \"email\": \"osbb.sokil@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"building\": {\n    \"identifier\": \"99.0000028.0000001.20260115.30.0000.28\",\n    \"address\": \"м. Київ, вул. Прикладна, 12\",\n    \"floors\": 9,\n    \"apartments\": 144,\n    \"lifts\": 4\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"INVERTER\",\n      \"name\": \"Гібридний інвертор 12 кВт\",\n      \"quantity\": 1,\n      \"price\": \"185000.55\"\n    },\n    {\n      \"kind\": \"BATTERY\",\n      \"name\": \"Акумулятор LiFePO4 5 кВт·год\",\n      \"quantity\": 3,\n      \"price\": \"100000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"3/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Дем'янчук\",\n    \"firstName\": \"Олена\",\n    \"middleName\": \"Петрівна\"\n  },\n  \"contact\": {\n    \"email\": \"osbb.sokil@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"buildings\": [\n    {\n      \"identifier\": \"99.0000028.0000001.20260115.30.0000.28\",\n      \"address\": \"м. Київ, вул. Прикладна, 12\",\n      \"floors\": 9,\n      \"apartments\": 144,\n      \"lifts\": 4,\n      \"equipment\": [\n        {\n          \"kind\": \"INVERTER\",\n          \"name\": \"Гібридний інвертор 12 кВт\",\n          \"quantity\": 1,\n          \"price\": \"185000.55\"\n        },\n        {\n          \"kind\": \"BATTERY\",\n          \"name\": \"Акумулятор LiFePO4 5 кВт·год\",\n          \"quantity\": 3,\n          \"price\": \"100000.00\"\n        }\n      ]\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"3/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1063,7 +1064,7 @@
                 "value": "{{key}}"
               }
             ],
-            "url": "{{service}}/api/v1/applications",
+            "url": "{{service}}/api/v2/applications",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1076,7 +1077,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"head\": {\n    \"lastName\": \"Морозенко\",\n    \"firstName\": \"Оксана\",\n    \"middleName\": \"Юріївна\"\n  },\n  \"contact\": {\n    \"email\": \"kalyna@example.com\",\n    \"phone\": \"+380671234577\"\n  },\n  \"building\": {\n    \"identifier\": \"99000002800000012026011530000028\",\n    \"address\": \"м. Київ, вул. Прикладна, 12\",\n    \"floors\": 9,\n    \"apartments\": 144,\n    \"lifts\": 4\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"GENERATOR\",\n      \"name\": \"Дизельний генератор 60 кВт\",\n      \"quantity\": 1,\n      \"price\": \"720000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"1/2026\",\n    \"heldOn\": \"2026-11-08\"\n  }\n}",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Морозенко\",\n    \"firstName\": \"Оксана\",\n    \"middleName\": \"Юріївна\"\n  },\n  \"contact\": {\n    \"email\": \"kalyna@example.com\",\n    \"phone\": \"+380671234577\"\n  },\n  \"buildings\": [\n    {\n      \"identifier\": \"99000002800000012026011530000028\",\n      \"address\": \"м. Київ, вул. Прикладна, 12\",\n      \"floors\": 9,\n      \"apartments\": 144,\n      \"lifts\": 4,\n      \"equipment\": [\n        {\n          \"kind\": \"GENERATOR\",\n          \"name\": \"Дизельний генератор 60 кВт\",\n          \"quantity\": 1,\n          \"price\": \"720000.00\"\n        }\n      ]\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"1/2026\",\n    \"heldOn\": \"2026-11-08\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1102,7 +1103,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}",
+            "url": "{{service}}/api/v2/applications/{{application}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1124,7 +1125,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const { sameBuilding } = pm.response.json();",
+                  "const { buildings: [{ sameBuilding }] } = pm.response.json();",
                   "pm.test('AC-22.1 Спеціаліст бачить номер заяви «Сокола»', () => {",
                   "    pm.expect(sameBuilding).to.eql([pm.collectionVariables.get('numberOfSokil')]);",
                   "});",
@@ -1136,7 +1137,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}/case",
+            "url": "{{service}}/api/v2/applications/{{application}}/case",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1176,7 +1177,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{service}}/api/v1/applications/{{application}}/reviews",
+            "url": "{{service}}/api/v2/applications/{{application}}/reviews",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1280,7 +1281,7 @@
                 "value": "{{key}}"
               }
             ],
-            "url": "{{service}}/api/v1/applications",
+            "url": "{{service}}/api/v2/applications",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1293,7 +1294,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"head\": {\n    \"lastName\": \"Кравець\",\n    \"firstName\": \"Степан\",\n    \"middleName\": \"Ількович\"\n  },\n  \"contact\": {\n    \"email\": \"zatyshok7@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"building\": {\n    \"identifier\": \"99000003400000012026011530000034\",\n    \"address\": \"м. Рівне, вул. Прикладна, 7\",\n    \"floors\": 5,\n    \"apartments\": 60,\n    \"lifts\": 0\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"GENERATOR\",\n      \"name\": \"Дизельний генератор 40 кВт\",\n      \"quantity\": 1,\n      \"price\": \"640000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"5/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Кравець\",\n    \"firstName\": \"Степан\",\n    \"middleName\": \"Ількович\"\n  },\n  \"contact\": {\n    \"email\": \"zatyshok7@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"buildings\": [\n    {\n      \"identifier\": \"99000003400000012026011530000034\",\n      \"address\": \"м. Рівне, вул. Прикладна, 7\",\n      \"floors\": 5,\n      \"apartments\": 60,\n      \"lifts\": 0,\n      \"equipment\": [\n        {\n          \"kind\": \"GENERATOR\",\n          \"name\": \"Дизельний генератор 40 кВт\",\n          \"quantity\": 1,\n          \"price\": \"640000.00\"\n        }\n      ]\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"5/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1318,7 +1319,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}",
+            "url": "{{service}}/api/v2/applications/{{application}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1340,10 +1341,13 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const { findings, registry } = pm.response.json();",
+                  "const { findings, registry, suspendBy, inviteBy } = pm.response.json();",
                   "pm.test('AC-03.5 AC-04.2 Керівник у реєстрі інший', () => {",
                   "    pm.expect(findings.map((finding) => finding.code)).to.eql(['OTHER_HEAD']);",
                   "    pm.expect(registry.heads).to.eql(['ГНАТЮК ЛЕСЯ ОСТАПІВНА']);",
+                  "});",
+                  "pm.test('AC-09.7 AC-10.6 Видно, доки писати про недоліки й доки запрошувати пояснити', () => {",
+                  "    pm.expect([suspendBy, inviteBy]).to.eql(['2027-02-04', '2027-02-26']);",
                   "});",
                   ""
                 ]
@@ -1353,7 +1357,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}/case",
+            "url": "{{service}}/api/v2/applications/{{application}}/case",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1391,7 +1395,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{service}}/api/v1/applications/{{application}}/reviews",
+            "url": "{{service}}/api/v2/applications/{{application}}/reviews",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1435,7 +1439,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{service}}/api/v1/applications/{{application}}/reviews",
+            "url": "{{service}}/api/v2/applications/{{application}}/reviews",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1481,7 +1485,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}",
+            "url": "{{service}}/api/v2/applications/{{application}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1560,7 +1564,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{service}}/api/v1/applications/{{application}}/corrections",
+            "url": "{{service}}/api/v2/applications/{{application}}/corrections",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1573,7 +1577,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"head\": {\n    \"lastName\": \"Гнатюк\",\n    \"firstName\": \"Леся\",\n    \"middleName\": \"Остапівна\"\n  },\n  \"contact\": {\n    \"email\": \"zatyshok7@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"building\": {\n    \"identifier\": \"99000003400000012026011530000034\",\n    \"address\": \"м. Рівне, вул. Прикладна, 7\",\n    \"floors\": 5,\n    \"apartments\": 60,\n    \"lifts\": 0\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"GENERATOR\",\n      \"name\": \"Дизельний генератор 40 кВт\",\n      \"quantity\": 1,\n      \"price\": \"640000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"5/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Гнатюк\",\n    \"firstName\": \"Леся\",\n    \"middleName\": \"Остапівна\"\n  },\n  \"contact\": {\n    \"email\": \"zatyshok7@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"buildings\": [\n    {\n      \"identifier\": \"99000003400000012026011530000034\",\n      \"address\": \"м. Рівне, вул. Прикладна, 7\",\n      \"floors\": 5,\n      \"apartments\": 60,\n      \"lifts\": 0,\n      \"equipment\": [\n        {\n          \"kind\": \"GENERATOR\",\n          \"name\": \"Дизельний генератор 40 кВт\",\n          \"quantity\": 1,\n          \"price\": \"640000.00\"\n        }\n      ]\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"5/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1598,7 +1602,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}",
+            "url": "{{service}}/api/v2/applications/{{application}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1637,7 +1641,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{service}}/api/v1/applications/{{application}}/reviews",
+            "url": "{{service}}/api/v2/applications/{{application}}/reviews",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1681,7 +1685,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{service}}/api/v1/applications/{{application}}/reviews",
+            "url": "{{service}}/api/v2/applications/{{application}}/reviews",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1728,7 +1732,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{service}}/api/v1/applications/{{application}}/decisions",
+            "url": "{{service}}/api/v2/applications/{{application}}/decisions",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1772,7 +1776,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{service}}/api/v1/applications/{{application}}/decisions",
+            "url": "{{service}}/api/v2/applications/{{application}}/decisions",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1825,7 +1829,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}/case",
+            "url": "{{service}}/api/v2/applications/{{application}}/case",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1860,7 +1864,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{service}}/api/v1/applications/{{application}}/reviews",
+            "url": "{{service}}/api/v2/applications/{{application}}/reviews",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1904,7 +1908,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{service}}/api/v1/applications/{{application}}/decisions",
+            "url": "{{service}}/api/v2/applications/{{application}}/decisions",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1946,7 +1950,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}",
+            "url": "{{service}}/api/v2/applications/{{application}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2062,7 +2066,7 @@
                 "value": "{{key}}"
               }
             ],
-            "url": "{{service}}/api/v1/applications",
+            "url": "{{service}}/api/v2/applications",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2075,7 +2079,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"head\": {\n    \"lastName\": \"Мельниченко\",\n    \"firstName\": \"Ігор\",\n    \"middleName\": \"Семенович\"\n  },\n  \"contact\": {\n    \"email\": \"vezha@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"building\": {\n    \"identifier\": \"99000004000000012026011530000040\",\n    \"address\": \"м. Харків, просп. Прикладний, 101\",\n    \"floors\": 16,\n    \"apartments\": 256,\n    \"lifts\": 8\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"INVERTER\",\n      \"name\": \"Гібридний інвертор 30 кВт\",\n      \"quantity\": 2,\n      \"price\": \"300000.00\"\n    },\n    {\n      \"kind\": \"BATTERY\",\n      \"name\": \"Акумуляторна шафа 60 кВт·год\",\n      \"quantity\": 1,\n      \"price\": \"600000.00\"\n    },\n    {\n      \"kind\": \"INSTALLATION\",\n      \"name\": \"Монтаж і налаштування\",\n      \"quantity\": 1,\n      \"price\": \"85714.29\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"11/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Мельниченко\",\n    \"firstName\": \"Ігор\",\n    \"middleName\": \"Семенович\"\n  },\n  \"contact\": {\n    \"email\": \"vezha@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"buildings\": [\n    {\n      \"identifier\": \"99000004000000012026011530000040\",\n      \"address\": \"м. Харків, просп. Прикладний, 101\",\n      \"floors\": 16,\n      \"apartments\": 256,\n      \"lifts\": 8,\n      \"equipment\": [\n        {\n          \"kind\": \"INVERTER\",\n          \"name\": \"Гібридний інвертор 30 кВт\",\n          \"quantity\": 2,\n          \"price\": \"300000.00\"\n        },\n        {\n          \"kind\": \"BATTERY\",\n          \"name\": \"Акумуляторна шафа 60 кВт·год\",\n          \"quantity\": 1,\n          \"price\": \"600000.00\"\n        },\n        {\n          \"kind\": \"INSTALLATION\",\n          \"name\": \"Монтаж і налаштування\",\n          \"quantity\": 1,\n          \"price\": \"85714.29\"\n        }\n      ]\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"11/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2101,7 +2105,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}/case",
+            "url": "{{service}}/api/v2/applications/{{application}}/case",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2137,7 +2141,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}",
+            "url": "{{service}}/api/v2/applications/{{application}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2261,7 +2265,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}",
+            "url": "{{service}}/api/v2/applications/{{application}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2310,14 +2314,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const { history, findings, calculation } = pm.response.json();",
+                  "const { history, findings, buildings: [building] } = pm.response.json();",
                   "pm.test('AC-05.2 Систему ніхто не просив: вона запитала ще раз', () => {",
                   "    pm.expect(history.map((event) => event.text).join(' ')).to.include('ЄДР відповів');",
                   "});",
-                  "const codes = findings.map((finding) => finding.code);",
-                  "pm.test('AC-05.4 Мовчання реєстру не стало зауваженням «не знайдено»', () => pm.expect(codes).not.to.include('NOT_FOUND'));",
-                  "pm.test('AC-20.3 Громада не внесла поверхів до реєстру будівель', () => pm.expect(codes).to.eql(['FLOORS_NOT_CONFIRMED']));",
-                  "pm.test('AC-06.1 16 поверхів, межа 900 000 грн', () => pm.expect(calculation.amount).to.equal('900000.00'));",
+                  "pm.test('AC-05.4 Мовчання реєстру не стало зауваженням «не знайдено»', () => pm.expect(findings).to.eql([]));",
+                  "pm.test('AC-20.3 Громада не внесла поверхів до реєстру будівель', () => {",
+                  "    pm.expect(building.findings.map((finding) => finding.code)).to.eql(['FLOORS_NOT_CONFIRMED']);",
+                  "});",
+                  "pm.test('AC-06.1 16 поверхів, межа 900 000 грн', () => pm.expect(building.calculation.amount).to.equal('900000.00'));",
                   ""
                 ]
               }
@@ -2326,7 +2331,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}/case",
+            "url": "{{service}}/api/v2/applications/{{application}}/case",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2361,7 +2366,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{service}}/api/v1/applications/{{application}}/reviews",
+            "url": "{{service}}/api/v2/applications/{{application}}/reviews",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2405,7 +2410,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{service}}/api/v1/applications/{{application}}/decisions",
+            "url": "{{service}}/api/v2/applications/{{application}}/decisions",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2508,7 +2513,7 @@
                 "value": "{{key}}"
               }
             ],
-            "url": "{{service}}/api/v1/applications",
+            "url": "{{service}}/api/v2/applications",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2521,7 +2526,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"head\": {\n    \"lastName\": \"Остапчук\",\n    \"firstName\": \"Віра\",\n    \"middleName\": \"Іванівна\"\n  },\n  \"contact\": {\n    \"email\": \"kashtan@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"building\": {\n    \"identifier\": \"99000005700000012026011530000057\",\n    \"address\": \"м. Луцьк, вул. Прикладна, 3\",\n    \"floors\": 9,\n    \"apartments\": 72,\n    \"lifts\": 2\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"BATTERY\",\n      \"name\": \"Акумулятор LiFePO4 10 кВт·год\",\n      \"quantity\": 2,\n      \"price\": \"150000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"2/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Остапчук\",\n    \"firstName\": \"Віра\",\n    \"middleName\": \"Іванівна\"\n  },\n  \"contact\": {\n    \"email\": \"kashtan@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"buildings\": [\n    {\n      \"identifier\": \"99000005700000012026011530000057\",\n      \"address\": \"м. Луцьк, вул. Прикладна, 3\",\n      \"floors\": 9,\n      \"apartments\": 72,\n      \"lifts\": 2,\n      \"equipment\": [\n        {\n          \"kind\": \"BATTERY\",\n          \"name\": \"Акумулятор LiFePO4 10 кВт·год\",\n          \"quantity\": 2,\n          \"price\": \"150000.00\"\n        }\n      ]\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"2/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2546,7 +2551,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}",
+            "url": "{{service}}/api/v2/applications/{{application}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2581,7 +2586,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}/case",
+            "url": "{{service}}/api/v2/applications/{{application}}/case",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2619,7 +2624,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{service}}/api/v1/applications/{{application}}/reviews",
+            "url": "{{service}}/api/v2/applications/{{application}}/reviews",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2663,7 +2668,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{service}}/api/v1/applications/{{application}}/reviews",
+            "url": "{{service}}/api/v2/applications/{{application}}/reviews",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2709,7 +2714,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}",
+            "url": "{{service}}/api/v2/applications/{{application}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2744,7 +2749,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{service}}/api/v1/applications/{{application}}/decisions",
+            "url": "{{service}}/api/v2/applications/{{application}}/decisions",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2788,7 +2793,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{service}}/api/v1/applications/{{application}}/explanations",
+            "url": "{{service}}/api/v2/applications/{{application}}/explanations",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2831,7 +2836,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}/case",
+            "url": "{{service}}/api/v2/applications/{{application}}/case",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2866,7 +2871,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{service}}/api/v1/applications/{{application}}/reviews",
+            "url": "{{service}}/api/v2/applications/{{application}}/reviews",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2910,7 +2915,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{service}}/api/v1/applications/{{application}}/decisions",
+            "url": "{{service}}/api/v2/applications/{{application}}/decisions",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2955,7 +2960,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}",
+            "url": "{{service}}/api/v2/applications/{{application}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -3254,7 +3259,7 @@
                 "value": "{{key}}"
               }
             ],
-            "url": "{{service}}/api/v1/applications",
+            "url": "{{service}}/api/v2/applications",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -3267,7 +3272,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"head\": {\n    \"lastName\": \"Савицький\",\n    \"firstName\": \"Юрій\",\n    \"middleName\": \"Богданович\"\n  },\n  \"contact\": {\n    \"email\": \"naberezhna12@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"building\": {\n    \"identifier\": \"99000006300000012025060230000063\",\n    \"address\": \"м. Черкаси, вул. Набережна, 12\",\n    \"floors\": 10,\n    \"apartments\": 80,\n    \"lifts\": 2\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"INVERTER\",\n      \"name\": \"Гібридний інвертор 10 кВт\",\n      \"quantity\": 1,\n      \"price\": \"160000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"б/н\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Савицький\",\n    \"firstName\": \"Юрій\",\n    \"middleName\": \"Богданович\"\n  },\n  \"contact\": {\n    \"email\": \"naberezhna12@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"buildings\": [\n    {\n      \"identifier\": \"99000006300000012025060230000063\",\n      \"address\": \"м. Черкаси, вул. Набережна, 12\",\n      \"floors\": 10,\n      \"apartments\": 80,\n      \"lifts\": 2,\n      \"equipment\": [\n        {\n          \"kind\": \"INVERTER\",\n          \"name\": \"Гібридний інвертор 10 кВт\",\n          \"quantity\": 1,\n          \"price\": \"160000.00\"\n        }\n      ]\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"б/н\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3292,7 +3297,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}",
+            "url": "{{service}}/api/v2/applications/{{application}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -3323,7 +3328,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}/case",
+            "url": "{{service}}/api/v2/applications/{{application}}/case",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -3345,13 +3350,13 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const { building, findings, messages } = pm.response.json();",
+                  "const { buildings: [building], messages } = pm.response.json();",
                   "pm.test('AC-18.3 Поштовий сервер листа не взяв: у справі видно, за якою адресою і чому', () => {",
                   "    pm.expect(messages[0].letter).to.include({ to: 'naberezhna12@example.com', status: 'REFUSED', reason: '550 Chaos recipient error' });",
                   "});",
                   "pm.test('AC-20.4 Будинок поділили, його ідентифікатор анульовано', () => {",
-                  "    pm.expect(building.status).to.equal('CANCELLED');",
-                  "    pm.expect(findings.map((finding) => finding.code)).to.eql(['BUILDING_CANCELLED']);",
+                  "    pm.expect(building.answer.status).to.equal('CANCELLED');",
+                  "    pm.expect(building.findings.map((finding) => finding.code)).to.eql(['BUILDING_CANCELLED']);",
                   "});",
                   ""
                 ]
@@ -3361,7 +3366,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}/case",
+            "url": "{{service}}/api/v2/applications/{{application}}/case",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -3437,7 +3442,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{service}}/api/v1/applications/{{application}}/corrections",
+            "url": "{{service}}/api/v2/applications/{{application}}/corrections",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -3450,7 +3455,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"head\": {\n    \"lastName\": \"Савицький\",\n    \"firstName\": \"Юрій\",\n    \"middleName\": \"Богданович\"\n  },\n  \"contact\": {\n    \"email\": \"naberezhna12@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"building\": {\n    \"identifier\": \"99000006300000012025060230000063\",\n    \"address\": \"м. Черкаси, вул. Набережна, 12\",\n    \"floors\": 10,\n    \"apartments\": 80,\n    \"lifts\": 2\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"INVERTER\",\n      \"name\": \"Гібридний інвертор 10 кВт\",\n      \"quantity\": 1,\n      \"price\": \"160000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"б/н\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Савицький\",\n    \"firstName\": \"Юрій\",\n    \"middleName\": \"Богданович\"\n  },\n  \"contact\": {\n    \"email\": \"naberezhna12@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"buildings\": [\n    {\n      \"identifier\": \"99000006300000012025060230000063\",\n      \"address\": \"м. Черкаси, вул. Набережна, 12\",\n      \"floors\": 10,\n      \"apartments\": 80,\n      \"lifts\": 2,\n      \"equipment\": [\n        {\n          \"kind\": \"INVERTER\",\n          \"name\": \"Гібридний інвертор 10 кВт\",\n          \"quantity\": 1,\n          \"price\": \"160000.00\"\n        }\n      ]\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"б/н\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3481,7 +3486,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{service}}/api/v1/applications/{{application}}/reviews",
+            "url": "{{service}}/api/v2/applications/{{application}}/reviews",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -3562,7 +3567,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}",
+            "url": "{{service}}/api/v2/applications/{{application}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -3629,7 +3634,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}",
+            "url": "{{service}}/api/v2/applications/{{application}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -3664,7 +3669,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}",
+            "url": "{{service}}/api/v2/applications/{{application}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -3712,7 +3717,7 @@
                 "value": "{{key}}"
               }
             ],
-            "url": "{{service}}/api/v1/applications",
+            "url": "{{service}}/api/v2/applications",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -3725,7 +3730,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"head\": {\n    \"lastName\": \"Савицький\",\n    \"firstName\": \"Юрій\",\n    \"middleName\": \"Богданович\"\n  },\n  \"contact\": {\n    \"email\": \"naberezhna12@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"building\": {\n    \"address\": \"м. Черкаси, вул. Набережна, 12\",\n    \"floors\": 10,\n    \"apartments\": 80,\n    \"lifts\": 2\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"INVERTER\",\n      \"name\": \"Гібридний інвертор 10 кВт\",\n      \"quantity\": 1,\n      \"price\": \"160000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"4/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Савицький\",\n    \"firstName\": \"Юрій\",\n    \"middleName\": \"Богданович\"\n  },\n  \"contact\": {\n    \"email\": \"naberezhna12@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"buildings\": [\n    {\n      \"address\": \"м. Черкаси, вул. Набережна, 12\",\n      \"floors\": 10,\n      \"apartments\": 80,\n      \"lifts\": 2,\n      \"equipment\": [\n        {\n          \"kind\": \"INVERTER\",\n          \"name\": \"Гібридний інвертор 10 кВт\",\n          \"quantity\": 1,\n          \"price\": \"160000.00\"\n        }\n      ]\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"4/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3737,8 +3742,8 @@
       ]
     },
     {
-      "name": "«Тополя»: поверхів у заяві більше, ніж у реєстрі",
-      "description": "Заявник порахував горище. За реєстром будинок має п'ять поверхів, тому й межа в нього менша.",
+      "name": "«Тополя»: стара програма, а поверхів у заяві більше, ніж у реєстрі",
+      "description": "Програма для управителів написана для версії 1 і нічого не помічає. Заявник порахував горище. За реєстром будинок має п'ять поверхів, тому й межа в нього менша.",
       "item": [
         {
           "name": "Увійти: голова «Тополі»",
@@ -3796,7 +3801,13 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Заяву зареєстровано', () => pm.response.to.have.status(201));",
+                  "pm.test('AC-N06.1 Версія 1 приймає заяви, як і раніше', () => pm.response.to.have.status(201));",
+                  "pm.test('AC-N06.2 Відповідь каже, доки вона працює і де шукати нову', () => {",
+                  "    const { headers } = pm.response;",
+                  "    pm.expect(headers.get('Deprecation')).to.match(/^@\\d+$/);",
+                  "    pm.expect(headers.get('Sunset')).to.equal('Thu, 30 Sep 2027 21:00:00 GMT');",
+                  "    pm.expect(headers.get('Link')).to.equal('</api/v2/applications>; rel=\"successor-version\"');",
+                  "});",
                   "pm.collectionVariables.set('application', pm.response.json().id);",
                   "pm.collectionVariables.set('number', pm.response.json().number);",
                   ""
@@ -3892,6 +3903,41 @@
             "method": "GET",
             "header": [],
             "url": "{{service}}/api/v1/applications/{{application}}/case",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{specialist}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Та сама справа у версії 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { data: submitted, buildings } = pm.response.json();",
+                  "pm.test('AC-N06.1 Заяву зі старої програми видно й у новій: один будинок, одне місце у списку', () => {",
+                  "    pm.expect(submitted.buildings.map((building) => building.floors)).to.eql([6]);",
+                  "    pm.expect(buildings.map((building) => building.answer.floors)).to.eql([5]);",
+                  "    pm.expect(buildings[0].calculation.amount).to.equal('250000.00');",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v2/applications/{{application}}/case",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -4009,7 +4055,7 @@
                 "value": "{{key}}"
               }
             ],
-            "url": "{{service}}/api/v1/applications",
+            "url": "{{service}}/api/v2/applications",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -4022,7 +4068,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"head\": {\n    \"lastName\": \"Ковальська\",\n    \"firstName\": \"Ірина\",\n    \"middleName\": \"Тарасівна\"\n  },\n  \"contact\": {\n    \"email\": \"lypa@example.com\",\n    \"phone\": \"+380671234575\"\n  },\n  \"building\": {\n    \"identifier\": \"99000016900000012026011530000169\",\n    \"address\": \"м. Полтава, вул. Прикладна, 6\",\n    \"floors\": 10,\n    \"apartments\": 120,\n    \"lifts\": 3\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"INVERTER\",\n      \"name\": \"Гібридний інвертор 20 кВт\",\n      \"quantity\": 1,\n      \"price\": \"260000.00\"\n    },\n    {\n      \"kind\": \"BATTERY\",\n      \"name\": \"Акумулятор LiFePO4 10 кВт·год\",\n      \"quantity\": 2,\n      \"price\": \"170000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"4/2026\",\n    \"heldOn\": \"2026-10-11\"\n  }\n}",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Ковальська\",\n    \"firstName\": \"Ірина\",\n    \"middleName\": \"Тарасівна\"\n  },\n  \"contact\": {\n    \"email\": \"lypa@example.com\",\n    \"phone\": \"+380671234575\"\n  },\n  \"buildings\": [\n    {\n      \"identifier\": \"99000016900000012026011530000169\",\n      \"address\": \"м. Полтава, вул. Прикладна, 6\",\n      \"floors\": 10,\n      \"apartments\": 120,\n      \"lifts\": 3,\n      \"equipment\": [\n        {\n          \"kind\": \"INVERTER\",\n          \"name\": \"Гібридний інвертор 20 кВт\",\n          \"quantity\": 1,\n          \"price\": \"260000.00\"\n        },\n        {\n          \"kind\": \"BATTERY\",\n          \"name\": \"Акумулятор LiFePO4 10 кВт·год\",\n          \"quantity\": 2,\n          \"price\": \"170000.00\"\n        }\n      ]\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"4/2026\",\n    \"heldOn\": \"2026-10-11\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4048,7 +4094,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}/case",
+            "url": "{{service}}/api/v2/applications/{{application}}/case",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -4083,7 +4129,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}",
+            "url": "{{service}}/api/v2/applications/{{application}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -4151,7 +4197,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}",
+            "url": "{{service}}/api/v2/applications/{{application}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -4173,8 +4219,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const { findings, history } = pm.response.json();",
-                  "const codes = findings.map((finding) => finding.code);",
+                  "const { buildings: [building], history } = pm.response.json();",
+                  "const codes = building.findings.map((finding) => finding.code);",
                   "pm.test('AC-21.1 За добу заява пішла далі, поверхи не підтверджено', () => {",
                   "    pm.expect(codes).to.eql(['FLOORS_NOT_CONFIRMED']);",
                   "    pm.expect(history.map((event) => event.text).join(' ')).to.include('Реєстр будівель не відповідав добу');",
@@ -4188,7 +4234,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}/case",
+            "url": "{{service}}/api/v2/applications/{{application}}/case",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -4223,7 +4269,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{service}}/api/v1/applications/{{application}}/reviews",
+            "url": "{{service}}/api/v2/applications/{{application}}/reviews",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -4267,7 +4313,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{service}}/api/v1/applications/{{application}}/decisions",
+            "url": "{{service}}/api/v2/applications/{{application}}/decisions",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -4793,7 +4839,7 @@
                 "value": "{{key}}"
               }
             ],
-            "url": "{{service}}/api/v1/applications",
+            "url": "{{service}}/api/v2/applications",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -4806,7 +4852,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"head\": {\n    \"lastName\": \"Левчук\",\n    \"firstName\": \"Денис\",\n    \"middleName\": \"Олегович\"\n  },\n  \"contact\": {\n    \"email\": \"office@komfort.example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"building\": {\n    \"address\": \"м. Житомир, вул. Прикладна, 40\",\n    \"floors\": 9,\n    \"apartments\": 108,\n    \"lifts\": 3\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"GENERATOR\",\n      \"name\": \"Газовий генератор 20 кВт\",\n      \"quantity\": 1,\n      \"price\": \"300000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"1/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Левчук\",\n    \"firstName\": \"Денис\",\n    \"middleName\": \"Олегович\"\n  },\n  \"contact\": {\n    \"email\": \"office@komfort.example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"buildings\": [\n    {\n      \"address\": \"м. Житомир, вул. Прикладна, 40\",\n      \"floors\": 9,\n      \"apartments\": 108,\n      \"lifts\": 3,\n      \"equipment\": [\n        {\n          \"kind\": \"GENERATOR\",\n          \"name\": \"Газовий генератор 20 кВт\",\n          \"quantity\": 1,\n          \"price\": \"300000.00\"\n        }\n      ]\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"1/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4831,7 +4877,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}",
+            "url": "{{service}}/api/v2/applications/{{application}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -4855,7 +4901,7 @@
                 "exec": [
                   "const { findings, registry } = pm.response.json();",
                   "pm.test('AC-03.4 Це товариство, а не ОСББ', () => {",
-                  "    pm.expect(findings.map((finding) => finding.code)).to.eql(['OTHER_LEGAL_FORM', 'FLOORS_NOT_CONFIRMED']);",
+                  "    pm.expect(findings.map((finding) => finding.code)).to.eql(['OTHER_LEGAL_FORM']);",
                   "    pm.expect(registry.legalFormCode).to.equal('240');",
                   "});",
                   ""
@@ -4866,7 +4912,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}/case",
+            "url": "{{service}}/api/v2/applications/{{application}}/case",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -4953,7 +4999,7 @@
                 "value": "{{key}}"
               }
             ],
-            "url": "{{service}}/api/v1/applications",
+            "url": "{{service}}/api/v2/applications",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -4966,7 +5012,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"head\": {\n    \"lastName\": \"Приходько-Приклад\",\n    \"firstName\": \"Андрій\",\n    \"middleName\": \"Васильович\"\n  },\n  \"contact\": {\n    \"email\": \"nobody@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"building\": {\n    \"address\": \"м. Суми, вул. Прикладна, 9\",\n    \"floors\": 9,\n    \"apartments\": 36,\n    \"lifts\": 1\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"AUTOMATION\",\n      \"name\": \"Автоматика введення резерву\",\n      \"quantity\": 1,\n      \"price\": \"45000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"7/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Приходько-Приклад\",\n    \"firstName\": \"Андрій\",\n    \"middleName\": \"Васильович\"\n  },\n  \"contact\": {\n    \"email\": \"nobody@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"buildings\": [\n    {\n      \"address\": \"м. Суми, вул. Прикладна, 9\",\n      \"floors\": 9,\n      \"apartments\": 36,\n      \"lifts\": 1,\n      \"equipment\": [\n        {\n          \"kind\": \"AUTOMATION\",\n          \"name\": \"Автоматика введення резерву\",\n          \"quantity\": 1,\n          \"price\": \"45000.00\"\n        }\n      ]\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"7/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4991,7 +5037,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}",
+            "url": "{{service}}/api/v2/applications/{{application}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -5015,7 +5061,7 @@
                 "exec": [
                   "const { status, findings } = pm.response.json();",
                   "pm.test('AC-03.2 Такого коду в ЄДР немає', () => {",
-                  "    pm.expect(findings.map((finding) => finding.code)).to.eql(['NOT_FOUND', 'FLOORS_NOT_CONFIRMED']);",
+                  "    pm.expect(findings.map((finding) => finding.code)).to.eql(['NOT_FOUND']);",
                   "});",
                   "pm.test('AC-08.4 Система сама не відмовила: заява чекає на людину', () => pm.expect(status).to.equal('IN_REVIEW'));",
                   ""
@@ -5026,7 +5072,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}/case",
+            "url": "{{service}}/api/v2/applications/{{application}}/case",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -5104,7 +5150,7 @@
                   "pm.test('AC-01.2 Усі помилки одразу: де, що не так, як виправити', () => {",
                   "    pm.response.to.have.status(422);",
                   "    pm.expect(problem.errors.map((error) => error.field)).to.eql(",
-                  "        ['building.floors', 'contact.email', 'contact.phone', 'equipment[0].price']);",
+                  "        ['buildings[0].equipment[0].price', 'buildings[0].floors', 'contact.email', 'contact.phone']);",
                   "    problem.errors.forEach((error) => pm.expect(error.message).to.not.be.empty);",
                   "});",
                   ""
@@ -5124,7 +5170,7 @@
                 "value": "{{key}}"
               }
             ],
-            "url": "{{service}}/api/v1/applications",
+            "url": "{{service}}/api/v2/applications",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -5137,7 +5183,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"head\": {\n    \"lastName\": \"Дем'янчук\",\n    \"firstName\": \"Олена\",\n    \"middleName\": \"Петрівна\"\n  },\n  \"contact\": {\n    \"email\": \"osbb\",\n    \"phone\": \"067 123 45 67\"\n  },\n  \"building\": {\n    \"address\": \"м. Київ, вул. Прикладна, 12\",\n    \"floors\": 0,\n    \"apartments\": 144,\n    \"lifts\": 4\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"BATTERY\",\n      \"name\": \"Акумулятор\",\n      \"quantity\": 1,\n      \"price\": \"0.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"3/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Дем'янчук\",\n    \"firstName\": \"Олена\",\n    \"middleName\": \"Петрівна\"\n  },\n  \"contact\": {\n    \"email\": \"osbb\",\n    \"phone\": \"067 123 45 67\"\n  },\n  \"buildings\": [\n    {\n      \"address\": \"м. Київ, вул. Прикладна, 12\",\n      \"floors\": 0,\n      \"apartments\": 144,\n      \"lifts\": 4,\n      \"equipment\": [\n        {\n          \"kind\": \"BATTERY\",\n          \"name\": \"Акумулятор\",\n          \"quantity\": 1,\n          \"price\": \"0.00\"\n        }\n      ]\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"3/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5184,7 +5230,7 @@
                 "value": "{{key}}"
               }
             ],
-            "url": "{{service}}/api/v1/applications",
+            "url": "{{service}}/api/v2/applications",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -5223,7 +5269,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications",
+            "url": "{{service}}/api/v2/applications",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -5257,7 +5303,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}",
+            "url": "{{service}}/api/v2/applications/{{application}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -5289,7 +5335,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/00000000-0000-7000-8000-000000000000",
+            "url": "{{service}}/api/v2/applications/00000000-0000-7000-8000-000000000000",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -5319,7 +5365,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/work-items",
+            "url": "{{service}}/api/v2/work-items",
             "auth": {
               "type": "noauth"
             }
@@ -5342,7 +5388,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/work-items",
+            "url": "{{service}}/api/v2/work-items",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -5416,7 +5462,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}/case",
+            "url": "{{service}}/api/v2/applications/{{application}}/case",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -5451,7 +5497,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/work-items",
+            "url": "{{service}}/api/v2/work-items",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -5520,7 +5566,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/work-items",
+            "url": "{{service}}/api/v2/work-items",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -5613,7 +5659,7 @@
                 "value": "{{key}}"
               }
             ],
-            "url": "{{service}}/api/v1/applications",
+            "url": "{{service}}/api/v2/applications",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -5626,7 +5672,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"head\": {\n    \"lastName\": \"Ткачук\",\n    \"firstName\": \"Марія\",\n    \"middleName\": \"Ігорівна\"\n  },\n  \"contact\": {\n    \"email\": \"dzherelo@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"building\": {\n    \"identifier\": \"99000009200000012026011530000092\",\n    \"address\": \"м. Полтава, вул. Прикладна, 15\",\n    \"floors\": 5,\n    \"apartments\": 40,\n    \"lifts\": 0\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"BATTERY\",\n      \"name\": \"Акумулятор LiFePO4 5 кВт·год\",\n      \"quantity\": 4,\n      \"price\": \"95000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"2/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Ткачук\",\n    \"firstName\": \"Марія\",\n    \"middleName\": \"Ігорівна\"\n  },\n  \"contact\": {\n    \"email\": \"dzherelo@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"buildings\": [\n    {\n      \"identifier\": \"99000009200000012026011530000092\",\n      \"address\": \"м. Полтава, вул. Прикладна, 15\",\n      \"floors\": 5,\n      \"apartments\": 40,\n      \"lifts\": 0,\n      \"equipment\": [\n        {\n          \"kind\": \"BATTERY\",\n          \"name\": \"Акумулятор LiFePO4 5 кВт·год\",\n          \"quantity\": 4,\n          \"price\": \"95000.00\"\n        }\n      ]\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"2/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5651,7 +5697,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}",
+            "url": "{{service}}/api/v2/applications/{{application}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -5673,10 +5719,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const { building, findings } = pm.response.json();",
+                  "const { buildings: [building] } = pm.response.json();",
                   "pm.test('AC-20.4 Такого ідентифікатора в реєстрі будівель немає', () => {",
-                  "    pm.expect(building.found).to.equal(false);",
-                  "    pm.expect(findings.map((finding) => finding.code)).to.eql(['BUILDING_NOT_FOUND']);",
+                  "    pm.expect(building.answer.found).to.equal(false);",
+                  "    pm.expect(building.findings.map((finding) => finding.code)).to.eql(['BUILDING_NOT_FOUND']);",
                   "});",
                   ""
                 ]
@@ -5686,7 +5732,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}/case",
+            "url": "{{service}}/api/v2/applications/{{application}}/case",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -5721,7 +5767,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{service}}/api/v1/applications/{{application}}/reviews",
+            "url": "{{service}}/api/v2/applications/{{application}}/reviews",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -5763,7 +5809,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}",
+            "url": "{{service}}/api/v2/applications/{{application}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -5850,7 +5896,7 @@
                 "value": "{{key}}"
               }
             ],
-            "url": "{{service}}/api/v1/applications",
+            "url": "{{service}}/api/v2/applications",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -5863,7 +5909,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"head\": {\n    \"lastName\": \"Бондаренко\",\n    \"firstName\": \"Павло\",\n    \"middleName\": \"Миколайович\"\n  },\n  \"contact\": {\n    \"email\": \"yavir@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"building\": {\n    \"identifier\": \"99000010000000012026011530000100\",\n    \"address\": \"м. Ужгород, вул. Прикладна, 21\",\n    \"floors\": 9,\n    \"apartments\": 90,\n    \"lifts\": 3\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"INVERTER\",\n      \"name\": \"Гібридний інвертор 12 кВт\",\n      \"quantity\": 1,\n      \"price\": \"370000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"6/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Бондаренко\",\n    \"firstName\": \"Павло\",\n    \"middleName\": \"Миколайович\"\n  },\n  \"contact\": {\n    \"email\": \"yavir@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"buildings\": [\n    {\n      \"identifier\": \"99000010000000012026011530000100\",\n      \"address\": \"м. Ужгород, вул. Прикладна, 21\",\n      \"floors\": 9,\n      \"apartments\": 90,\n      \"lifts\": 3,\n      \"equipment\": [\n        {\n          \"kind\": \"INVERTER\",\n          \"name\": \"Гібридний інвертор 12 кВт\",\n          \"quantity\": 1,\n          \"price\": \"370000.00\"\n        }\n      ]\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"6/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5888,7 +5934,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}",
+            "url": "{{service}}/api/v2/applications/{{application}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -5924,7 +5970,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{service}}/api/v1/applications/{{application}}/reviews",
+            "url": "{{service}}/api/v2/applications/{{application}}/reviews",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -5967,7 +6013,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}",
+            "url": "{{service}}/api/v2/applications/{{application}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -6054,7 +6100,7 @@
                 "value": "{{key}}"
               }
             ],
-            "url": "{{service}}/api/v1/applications",
+            "url": "{{service}}/api/v2/applications",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -6067,7 +6113,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"head\": {\n    \"lastName\": \"Кушнір\",\n    \"firstName\": \"Наталія\",\n    \"middleName\": \"Андріївна\"\n  },\n  \"contact\": {\n    \"email\": \"obrii@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"building\": {\n    \"identifier\": \"99000011700000012026011530000117\",\n    \"address\": \"м. Одеса, вул. Прикладна, 88\",\n    \"floors\": 16,\n    \"apartments\": 128,\n    \"lifts\": 4\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"GENERATOR\",\n      \"name\": \"Дизельний генератор 100 кВт\",\n      \"quantity\": 1,\n      \"price\": \"1450000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"9/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Кушнір\",\n    \"firstName\": \"Наталія\",\n    \"middleName\": \"Андріївна\"\n  },\n  \"contact\": {\n    \"email\": \"obrii@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"buildings\": [\n    {\n      \"identifier\": \"99000011700000012026011530000117\",\n      \"address\": \"м. Одеса, вул. Прикладна, 88\",\n      \"floors\": 16,\n      \"apartments\": 128,\n      \"lifts\": 4,\n      \"equipment\": [\n        {\n          \"kind\": \"GENERATOR\",\n          \"name\": \"Дизельний генератор 100 кВт\",\n          \"quantity\": 1,\n          \"price\": \"1450000.00\"\n        }\n      ]\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"9/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -6092,7 +6138,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}",
+            "url": "{{service}}/api/v2/applications/{{application}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -6128,7 +6174,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{service}}/api/v1/applications/{{application}}/reviews",
+            "url": "{{service}}/api/v2/applications/{{application}}/reviews",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -6171,7 +6217,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}",
+            "url": "{{service}}/api/v2/applications/{{application}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -6281,7 +6327,7 @@
                 "value": "{{key}}"
               }
             ],
-            "url": "{{service}}/api/v1/applications",
+            "url": "{{service}}/api/v2/applications",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -6294,7 +6340,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"head\": {\n    \"lastName\": \"Лисенко\",\n    \"firstName\": \"Тетяна\",\n    \"middleName\": \"Олексіївна\"\n  },\n  \"contact\": {\n    \"email\": \"svitanok@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"building\": {\n    \"identifier\": \"99000012300000012026011530000123\",\n    \"address\": \"м. Чернігів, вул. Прикладна, 4\",\n    \"floors\": 9,\n    \"apartments\": 54,\n    \"lifts\": 2\n  },\n  \"equipment\": [\n    {\n      \"kind\": \"AUTOMATION\",\n      \"name\": \"Автоматика введення резерву\",\n      \"quantity\": 1,\n      \"price\": \"60000.00\"\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"3/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Лисенко\",\n    \"firstName\": \"Тетяна\",\n    \"middleName\": \"Олексіївна\"\n  },\n  \"contact\": {\n    \"email\": \"svitanok@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"buildings\": [\n    {\n      \"identifier\": \"99000012300000012026011530000123\",\n      \"address\": \"м. Чернігів, вул. Прикладна, 4\",\n      \"floors\": 9,\n      \"apartments\": 54,\n      \"lifts\": 2,\n      \"equipment\": [\n        {\n          \"kind\": \"AUTOMATION\",\n          \"name\": \"Автоматика введення резерву\",\n          \"quantity\": 1,\n          \"price\": \"60000.00\"\n        }\n      ]\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"3/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -6320,7 +6366,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}/case",
+            "url": "{{service}}/api/v2/applications/{{application}}/case",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -6354,7 +6400,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{service}}/api/v1/applications/{{application}}",
+            "url": "{{service}}/api/v2/applications/{{application}}",
             "auth": {
               "type": "bearer",
               "bearer": [
