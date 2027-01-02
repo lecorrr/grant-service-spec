@@ -159,11 +159,7 @@ class SeveralBuildingsIT extends FullService {
     @Test
     @DisplayName("AC-23.4 One decision gives money to every building, and the letter says how much each of them gets")
     void moneyForEveryBuilding() {
-        Filed filed = file(known -> known, known -> known.withFloors(4));
-        inReview(filed);
-        accepted(reviewInVersion2(filed, Samples.APPROVE));
-
-        accepted(decideInVersion2(filed));
+        Filed filed = approved(file(known -> known, known -> known.withFloors(4)));
 
         JsonNode card = inVersion2(filed);
         assertThat(card.at("/decision/amount").asString()).isEqualTo("582000.00");
@@ -188,7 +184,7 @@ class SeveralBuildingsIT extends FullService {
         ObjectNode second = Samples.application(today(), 2);
         ((ArrayNode) second.path("buildings"))
                 .set(1, first.withObject("/buildings/0").put("address", ADDRESS + "спільна"));
-        List<Filed> rivals = List.of(file(first), file(second));
+        List<Filed> rivals = List.of(file(newcomer(), first), file(newcomer(), second));
         for (Filed filed : rivals) {
             inReview(filed);
             accepted(reviewInVersion2(filed, Samples.APPROVE));
@@ -216,6 +212,42 @@ class SeveralBuildingsIT extends FullService {
         assertThat(inVersion2(loser).has("decision")).isFalse();
         assertThat(moneyFor(rivals.get(winner))).isEqualTo(2);
         assertThat(moneyFor(loser)).isZero();
+    }
+
+    @Test
+    @DisplayName("AC-23.5 After an approval come other buildings, and one that was paid for is turned away at once")
+    void otherBuildingsAfterAnApproval() {
+        Filed first = approved(file(known -> known));
+        JsonNode paid = inVersion2(first).at("/data/buildings/0");
+        ObjectNode next = Samples.application(today(), 2);
+        ObjectNode withThePaidOne = next.deepCopy();
+        ((ArrayNode) withThePaidOne.path("buildings")).set(1, paid);
+
+        paidFor(first, client.submitInVersion2(first.token(), withThePaidOne));
+        Filed second = file(first.token(), next);
+        refused(client.submitInVersion2(first.token(), next), 409, "ACTIVE_APPLICATION_EXISTS");
+        inReview(second);
+        accepted(reviewInVersion2(second, suspend(next.at("/buildings/1"))));
+        paidFor(first, client.post(second.pathInVersion2() + "/corrections", second.token(), withThePaidOne));
+        accepted(client.post(second.pathInVersion2() + "/corrections", second.token(), next));
+
+        approved(second);
+        JsonNode earlier = caseInVersion2(second).path("earlierGrants");
+        assertThat(texts(earlier, "number")).containsExactly(first.number());
+        assertThat(earlier.at("/0/building/identifier")).isEqualTo(paid.path("identifier"));
+        assertThat(moneyFor(second)).isEqualTo(2);
+    }
+
+    private static void paidFor(Filed earlier, Client.Answer answer) {
+        refused(answer, 409, "BUILDING_ALREADY_FUNDED");
+        assertThat(answer.json().path("detail").asString()).contains(ADDRESS + 1, earlier.number());
+    }
+
+    private Filed approved(Filed filed) {
+        inReview(filed);
+        accepted(reviewInVersion2(filed, Samples.APPROVE));
+        accepted(decideInVersion2(filed));
+        return filed;
     }
 
     private Client.Answer decideInVersion2(Filed filed) {
@@ -268,18 +300,21 @@ class SeveralBuildingsIT extends FullService {
         IntStream.range(0, inTheRegister.length)
                 .mapToObj(i -> inTheRegister[i].apply(Samples.inTheRegister(application.at("/buildings/" + i))))
                 .forEach(REGISTERS.buildings()::put);
-        return submitted(application);
+        return submitted(newcomer(), application);
     }
 
-    private Filed file(ObjectNode application) {
+    private Filed file(String token, ObjectNode application) {
         application.path("buildings").valueStream().map(Samples::inTheRegister).forEach(REGISTERS.buildings()::put);
-        return submitted(application);
+        return submitted(token, application);
     }
 
-    private Filed submitted(ObjectNode application) {
+    private String newcomer() {
         Subject association = Samples.association();
         REGISTERS.edr().put(association);
-        String token = client.association(association.code());
+        return client.association(association.code());
+    }
+
+    private Filed submitted(String token, ObjectNode application) {
         Client.Answer receipt = client.submitInVersion2(token, application);
         accepted(receipt);
         return new Filed(token, receipt.json());

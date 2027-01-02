@@ -1,9 +1,12 @@
 package lab.grants.cases;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lab.grants.cases.Decision.FundedBuilding;
+import lab.grants.cases.Decision.Grant;
 import lab.grants.cases.Review.Ground;
 import lab.grants.cases.Review.GroundCode;
 import lab.grants.rules.Money;
@@ -12,6 +15,14 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 class DecisionStore {
+    private static final String FUNDED = """
+            select a.number, f.identifier, b.address, f.amount_kopecks
+            from funded_buildings f
+            join applications a on a.id = f.application_id
+            join application_buildings b
+                on b.application_id = f.application_id and b.version = f.version and b.position = f.building
+            """;
+
     private final JdbcClient db;
 
     DecisionStore(JdbcClient db) {
@@ -61,18 +72,23 @@ class DecisionStore {
                         where f.identifier = :identifier""").param("identifier", identifier).query(String.class).optional();
     }
 
+    /** Every building that this association got money for, the oldest first. */
+    List<Grant> grantsOf(String associationCode) {
+        return db.sql(FUNDED + "where a.association_code = :code order by a.id, f.building")
+                .param("code", associationCode)
+                .query((row, index) -> new Grant(row.getString("number"), funded(row)))
+                .list();
+    }
+
+    private static FundedBuilding funded(ResultSet row) throws SQLException {
+        return new FundedBuilding(
+                row.getString("identifier"), row.getString("address"), new Money(row.getLong("amount_kopecks")));
+    }
+
     Optional<Decision> find(UUID applicationId) {
-        List<FundedBuilding> buildings = db.sql("""
-                        select f.identifier, b.address, f.amount_kopecks
-                        from funded_buildings f
-                        join application_buildings b
-                            on b.application_id = f.application_id and b.version = f.version and b.position = f.building
-                        where f.application_id = :application order by f.building""")
+        List<FundedBuilding> buildings = db.sql(FUNDED + "where a.id = :application order by f.building")
                 .param("application", applicationId)
-                .query((row, index) -> new FundedBuilding(
-                        row.getString("identifier"),
-                        row.getString("address"),
-                        new Money(row.getLong("amount_kopecks"))))
+                .query((row, index) -> funded(row))
                 .list();
         return db.sql("""
                         select d.number, d.decided_on, d.outcome, r.ground_code, r.ground_text

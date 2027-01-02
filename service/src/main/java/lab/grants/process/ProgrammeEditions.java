@@ -19,10 +19,18 @@ class ProgrammeEditions implements Programme {
 
     @Override
     public int mostBuildings(LocalDate registeredOn) {
-        DmnDecisionRuleResult edition = tables.evaluateDecisionTableByKey(
+        return Objects.requireNonNull(edition(registeredOn).<Integer>getEntry("mostBuildings"));
+    }
+
+    @Override
+    public boolean againAfterApproval(LocalDate registeredOn) {
+        return Objects.requireNonNull(edition(registeredOn).<Boolean>getEntry("againAfterApproval"));
+    }
+
+    private DmnDecisionRuleResult edition(LocalDate registeredOn) {
+        return tables.evaluateDecisionTableByKey(
                         "programme-edition",
                         Variables.createVariables().putValue(Vars.REGISTERED_ON, registeredOn.toString()))
                 .getSingleResult();
-        return Objects.requireNonNull(edition.<Integer>getEntry("mostBuildings"));
     }
 }

@@ -10,17 +10,20 @@
       </input>
       <output id="output-edition" label="Редакція" name="edition" typeRef="string" />
       <output id="output-most-buildings" label="Будинків у заяві, не більше" name="mostBuildings" typeRef="integer" />
+      <output id="output-again" label="Після схвалення можна подати ще одну" name="againAfterApproval" typeRef="boolean" />
       <rule id="rule-first-edition">
         <description>порядок, з якого програма почалася</description>
         <inputEntry id="first-edition-1"><text>&lt; date("2027-03-01")</text></inputEntry>
         <outputEntry id="first-edition-2" expressionLanguage="feel"><text>"2026-01-01"</text></outputEntry>
         <outputEntry id="first-edition-3" expressionLanguage="feel"><text>1</text></outputEntry>
+        <outputEntry id="first-edition-4" expressionLanguage="feel"><text>false</text></outputEntry>
       </rule>
       <rule id="rule-second-edition">
         <description>наказ від 30 грудня 2026 року № 112</description>
         <inputEntry id="second-edition-1"><text>&gt;= date("2027-03-01")</text></inputEntry>
         <outputEntry id="second-edition-2" expressionLanguage="feel"><text>"2027-03-01"</text></outputEntry>
         <outputEntry id="second-edition-3" expressionLanguage="feel"><text>10</text></outputEntry>
+        <outputEntry id="second-edition-4" expressionLanguage="feel"><text>true</text></outputEntry>
       </rule>
     </decisionTable>
   </decision>

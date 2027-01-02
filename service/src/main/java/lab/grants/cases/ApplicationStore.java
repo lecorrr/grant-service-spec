@@ -35,7 +35,10 @@ class ApplicationStore {
             from applications
             """;
 
-    /** An association has one of these at most. The others are history. */
+    /** Not decided yet. An association has one of these at most. */
+    private static final String UNDER_WAY = " status not in ('APPROVED', 'REFUSED', 'CLOSED', 'WITHDRAWN')";
+
+    /** Got the money or still may. */
     private static final String LIVE = " status not in ('REFUSED', 'CLOSED', 'WITHDRAWN')";
 
     private final JdbcClient db;
@@ -116,15 +119,17 @@ class ApplicationStore {
                 .optional();
     }
 
-    Optional<Application> activeOf(String associationCode) {
-        return db.sql(APPLICATIONS + "where association_code = :code and" + LIVE)
+    /** The number of the application that has to end before the next one. By the older order an approval was no end. */
+    Optional<String> activeOf(String associationCode, boolean againAfterApproval) {
+        return db.sql("select number from applications where association_code = :code and"
+                        + (againAfterApproval ? UNDER_WAY : LIVE))
                 .param("code", associationCode)
-                .query(ApplicationStore::application)
+                .query(String.class)
                 .optional();
     }
 
     List<UUID> underWay() {
-        return db.sql("select id from applications where status <> 'APPROVED' and" + LIVE + " order by id")
+        return db.sql("select id from applications where" + UNDER_WAY + " order by id")
                 .query(UUID.class)
                 .list();
     }

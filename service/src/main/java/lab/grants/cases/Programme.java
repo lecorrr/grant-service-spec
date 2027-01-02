@@ -10,4 +10,7 @@ public interface Programme {
      * @param registeredOn because every application keeps the edition of that day
      */
     int mostBuildings(LocalDate registeredOn);
+
+    /** Whether an association that got its money may file another application, for other buildings. */
+    boolean againAfterApproval(LocalDate registeredOn);
 }

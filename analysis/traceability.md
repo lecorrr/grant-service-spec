@@ -11,7 +11,7 @@
 |---|---|---|---|---|---|
 | [FR-01](requirements/functional.md#fr-01-подання-заяви) Подання заяви | BR-02, BR-03 | INT-1.2, INT-3.1 | Заяву подано | `submitApplication` | 5 з 5 |
 | [FR-02](requirements/functional.md#fr-02-реєстрація) Реєстрація | BR-01 | INT-1.1, INT-1.5, INT-5.1 | Зареєструвати заяву | `submitApplication` | 3 з 3 |
-| [FR-07](requirements/functional.md#fr-07-одна-заява-від-одного-осбб) Одна заява від одного ОСББ | BR-05 | INT-1.2, INT-4.5 | Заяву подано | `submitApplication` | 3 з 3 |
+| [FR-07](requirements/functional.md#fr-07-одна-заява-за-раз) Одна заява за раз | BR-05 | INT-1.2, INT-4.5 | Заяву подано | `submitApplication` | 3 з 3 |
 | [FR-03](requirements/functional.md#fr-03-дані-осбб-з-реєстру) Дані ОСББ з реєстру | BR-02 | INT-2.1, INT-2.2, INT-3.2 | Запитати ЄДР, Порівняти заяву з ЄДР, Зауваження за даними ЄДР | `getCase` | 6 з 6 |
 | [FR-04](requirements/functional.md#fr-04-порівняння-імен) Порівняння імен | BR-02 | INT-2.2, INT-2.3 | Запитати ЄДР | – | 3 з 3 |
 | [FR-05](requirements/functional.md#fr-05-реєстр-мовчить) Реєстр мовчить | BR-06 | INT-2.5 | ЄДР не відповідає, 15 хвилин | `getApplication`, `submitApplication` | 4 з 4 |

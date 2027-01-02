@@ -137,14 +137,14 @@ class DecisionTablesTest {
         }
     }
 
-    @ParameterizedTest(name = "AC-23.6 registered on {0}: up to {1}")
-    @CsvSource({"2026-01-05, 1", "2027-02-28, 1", "2027-03-01, 10", "2031-12-31, 10"})
-    void oneBuildingUntilTheNewOrder(String registeredOn, int mostBuildings) {
+    @ParameterizedTest(name = "AC-07.1 AC-23.5 AC-23.6 registered on {0}: up to {1}, again after an approval: {2}")
+    @CsvSource({"2026-01-05, 1, false", "2027-02-28, 1, false", "2027-03-01, 10, true", "2031-12-31, 10, true"})
+    void oneBuildingAndOneApprovalUntilTheNewOrder(String registeredOn, int mostBuildings, boolean again) {
         assertThat(ENGINE.evaluateDecision(
                                 EDITION, Variables.createVariables().putValue(Vars.REGISTERED_ON, registeredOn))
-                        .getSingleResult()
-                        .<Integer>getEntry("mostBuildings"))
-                .isEqualTo(mostBuildings);
+                        .getSingleResult())
+                .containsEntry("mostBuildings", mostBuildings)
+                .containsEntry("againAfterApproval", again);
     }
 
     private static List<String> findings(boolean found, Integer state, String form, Boolean headMatches) {

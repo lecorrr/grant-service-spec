@@ -38,14 +38,30 @@ public abstract sealed class CaseException extends RuntimeException {
     public static final class ActiveApplicationExists extends CaseException {
         private static final long serialVersionUID = 1;
         private final String number;
+        private final boolean againAfterApproval;
 
-        ActiveApplicationExists(String number) {
+        ActiveApplicationExists(String number, boolean againAfterApproval) {
             super(number + " is still active");
             this.number = number;
+            this.againAfterApproval = againAfterApproval;
         }
 
         public String number() {
             return number;
+        }
+
+        /** Whether an approval of it opens the way for the next one, as a refusal always does. */
+        public boolean againAfterApproval() {
+            return againAfterApproval;
+        }
+    }
+
+    /** The only building has no identifier, and this association got money for another one before. Or for the same. */
+    public static final class BuildingNotNamed extends CaseException {
+        private static final long serialVersionUID = 1;
+
+        BuildingNotNamed() {
+            super("nobody can tell the building from those that were paid for");
         }
     }
 

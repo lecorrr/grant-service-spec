@@ -71,7 +71,9 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
         '409':
-          description: В ОСББ уже є чинна заява (`ACTIVE_APPLICATION_EXISTS`). Її номер названо в поясненні.
+          description: |
+            В ОСББ уже є чинна заява (`ACTIVE_APPLICATION_EXISTS`), а з 1 березня 2027 року й тоді, коли на цей будинок воно
+            вже отримало кошти (`BUILDING_ALREADY_FUNDED`). Номер тієї заяви названо в поясненні.
           content:
             application/problem+json:
               schema:

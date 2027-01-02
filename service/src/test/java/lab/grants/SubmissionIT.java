@@ -242,17 +242,13 @@ class SubmissionIT extends FullService {
     }
 
     @Test
-    @DisplayName("AC-07.1 A second application is refused with the number of the first, also after an approval")
+    @DisplayName("AC-07.1 A second application is refused with the number of the first")
     void onlyOneApplicationIsActive() {
         Filed first = awaitingDecision();
 
         Client.Answer second = client.submit(first.token(), Samples.application(today()));
         refused(second, 409, "ACTIVE_APPLICATION_EXISTS");
         assertThat(second.json().path("detail").asString()).contains(first.number());
-
-        decide(first, Samples.CONFIRM);
-        assertThat(status(first)).isEqualTo("APPROVED");
-        refused(client.submit(first.token(), Samples.application(today())), 409, "ACTIVE_APPLICATION_EXISTS");
     }
 
     @Test

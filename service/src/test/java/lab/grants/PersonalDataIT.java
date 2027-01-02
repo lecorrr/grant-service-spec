@@ -36,7 +36,7 @@ class PersonalDataIT extends FullService {
     void logNamesNobody(CapturedOutput log) {
         LOG.info("Ґ is printed as it is");
         Filed filed = wholeWay();
-        everythingGoesWrong(filed);
+        everythingGoesWrong();
         LOG.info("The last line");
 
         assertThat(log.getAll())
@@ -114,7 +114,7 @@ class PersonalDataIT extends FullService {
         return filed;
     }
 
-    private void everythingGoesWrong(Filed decided) {
+    private void everythingGoesWrong() {
         String token = client.association(Samples.association().code());
         String good = application().toString();
         ObjectNode invalid = application();
@@ -135,7 +135,8 @@ class PersonalDataIT extends FullService {
                         .status())
                 .toList();
         assertThat(statuses).containsExactly(422, 400, 400, 400, 400, 400);
-        refused(client.submit(decided.token(), application()), 409, "ACTIVE_APPLICATION_EXISTS");
+        accepted(client.submit(token, application()));
+        refused(client.submit(token, application()), 409, "ACTIVE_APPLICATION_EXISTS");
 
         int before = BROKER.messagesIn("letters.dead");
         ObjectNode refused = LettersContract.example("letter-refused").put("reason", "550 No such user: frosia");

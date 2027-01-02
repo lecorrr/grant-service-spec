@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import lab.grants.cases.Decision.Grant;
 import lab.grants.cases.ReviewStore.Hearing;
 import lab.grants.rules.ApplicationStatus;
 import lab.grants.rules.Money;
@@ -20,7 +21,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Retryable(includes = ConcurrencyFailureException.class, delay = 50)
 public class AgencyDesk {
-    /** Everything about an application on one page. The buildings are in the order of the submission. */
+    /**
+     * Everything about an application on one page. The buildings are in the order of the submission.
+     *
+     * @param earlier what this association got before, by other applications
+     */
     public record CaseFile(
             Application application,
             NoticeDays noticeDays,
@@ -30,6 +35,7 @@ public class AgencyDesk {
             List<Review.Entry> reviews,
             @Nullable String explanation,
             @Nullable Decision decision,
+            List<Grant> earlier,
             List<Message> messages,
             List<HistoryEvent> history) {
 
@@ -107,6 +113,9 @@ public class AgencyDesk {
                 reviews.all(id),
                 reviews.latestHearing(id).map(Hearing::explanation).orElse(null),
                 decisions.find(id).orElse(null),
+                decisions.grantsOf(application.associationCode()).stream()
+                        .filter(grant -> !grant.applicationNumber().equals(application.number()))
+                        .toList(),
                 log.messages(id),
                 log.history(id));
     }

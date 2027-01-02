@@ -25,4 +25,7 @@ public sealed interface Decision {
     record Refused(String number, LocalDate decidedOn, Review.Ground ground) implements Decision {}
 
     record FundedBuilding(@Nullable String identifier, String address, Money amount) {}
+
+    /** What an association got for a building, and the number of the application that it had asked in. */
+    record Grant(String applicationNumber, FundedBuilding building) {}
 }

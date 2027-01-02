@@ -21,6 +21,7 @@ import lab.grants.api.model.CaseFile;
 import lab.grants.api.model.Contact;
 import lab.grants.api.model.Decision;
 import lab.grants.api.model.Defect;
+import lab.grants.api.model.EarlierGrant;
 import lab.grants.api.model.EquipmentItem;
 import lab.grants.api.model.Explanation;
 import lab.grants.api.model.FieldError;
@@ -185,6 +186,9 @@ final class Contract {
                 findings(file.registry()),
                 file.buildings().stream().map(Contract::report).toList(),
                 file.reviews().stream().map(Contract::review).toList(),
+                file.earlier().stream()
+                        .map(grant -> new EarlierGrant(grant.applicationNumber(), funded(grant.building())))
+                        .toList(),
                 file.messages().stream().map(Contract::sentMessage).toList(),
                 file.history().stream()
                         .map(event ->
@@ -334,15 +338,16 @@ final class Contract {
                                 Wording.HOW_TO_APPEAL)
                         .amount(approved.amount().toString())
                         .buildings(approved.buildings().stream()
-                                .map(building -> new FundedBuilding(
-                                                building.address(),
-                                                building.amount().toString())
-                                        .identifier(building.identifier()))
+                                .map(Contract::funded)
                                 .toList());
             case lab.grants.cases.Decision.Refused refused ->
                 new Decision(refused.number(), refused.decidedOn(), Decision.OutcomeEnum.REFUSED, Wording.HOW_TO_APPEAL)
                         .refusalGround(ground(refused.ground()));
         };
+    }
+
+    private static FundedBuilding funded(lab.grants.cases.Decision.FundedBuilding building) {
+        return new FundedBuilding(building.address(), building.amount().toString()).identifier(building.identifier());
     }
 
     private static RegistryAnswer registry(lab.grants.cases.RegistryAnswer answer) {

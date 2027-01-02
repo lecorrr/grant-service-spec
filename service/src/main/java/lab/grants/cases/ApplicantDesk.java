@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import lab.grants.cases.Decision.Grant;
 import lab.grants.cases.Review.Defect;
 import lab.grants.cases.Review.Ground;
 import lab.grants.cases.ReviewStore.Hearing;
@@ -69,10 +70,13 @@ public class ApplicantDesk {
         if (earlier.isPresent()) {
             return sameAs(earlier.get(), submitted.submission());
         }
-        refuseTooMany(submitted.submission(), Kyiv.dayOf(clock.instant()));
-        applications.activeOf(association).ifPresent(active -> {
-            throw new CaseException.ActiveApplicationExists(active.number());
+        LocalDate today = Kyiv.dayOf(clock.instant());
+        refuseTooMany(submitted.submission(), today);
+        boolean againAfterApproval = programme.againAfterApproval(today);
+        applications.activeOf(association, againAfterApproval).ifPresent(number -> {
+            throw new CaseException.ActiveApplicationExists(number, againAfterApproval);
         });
+        refuseWhatWasPaidFor(association, submitted.submission());
         process.submitted(submitted);
         return applications
                 .bySubmissionKey(association, submitted.submissionKey())
@@ -91,6 +95,7 @@ public class ApplicantDesk {
         Application application = lockOwn(associationCode, id);
         application.mustBe(ApplicationStatus.SUSPENDED);
         refuseTooMany(submission, application.registeredOn());
+        refuseWhatWasPaidFor(associationCode, submission);
         Instant now = clock.instant();
         LocalDate today = Kyiv.dayOf(now);
         LocalDate suspendedOn =
@@ -109,6 +114,24 @@ public class ApplicantDesk {
         int most = programme.mostBuildings(registeredOn);
         if (submission.buildings().size() > most) {
             throw new CaseException.TooManyBuildings(most);
+        }
+    }
+
+    /** Another association may have got the money for it by mistake, so that is for the specialist to find out. */
+    private void refuseWhatWasPaidFor(String association, Submission submission) {
+        List<Grant> grants = decisions.grantsOf(association);
+        if (grants.isEmpty()) {
+            return;
+        }
+        for (Submission.Building building : submission.buildings()) {
+            if (building.identifier() == null) {
+                throw new CaseException.BuildingNotNamed();
+            }
+            for (Grant grant : grants) {
+                if (building.identifier().equals(grant.building().identifier())) {
+                    throw new CaseException.BuildingAlreadyFunded(building.address(), grant.applicationNumber());
+                }
+            }
         }
     }
 

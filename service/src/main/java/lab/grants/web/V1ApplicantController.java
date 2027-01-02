@@ -1,6 +1,8 @@
 package lab.grants.web;
 
+import java.util.List;
 import java.util.UUID;
+import java.util.function.Supplier;
 import lab.grants.access.Caller;
 import lab.grants.api.v1.ApplicantApi;
 import lab.grants.api.v1.model.ApplicationCard;
@@ -10,7 +12,9 @@ import lab.grants.api.v1.model.Explanation;
 import lab.grants.api.v1.model.Receipt;
 import lab.grants.cases.ApplicantDesk;
 import lab.grants.cases.Application;
+import lab.grants.cases.CaseException;
 import lab.grants.cases.NewApplication;
+import lab.grants.cases.Submission;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -29,8 +33,9 @@ class V1ApplicantController implements ApplicantApi {
 
     @Override
     public ResponseEntity<Receipt> submitApplication(String idempotencyKey, ApplicationData applicationData) {
-        Application application = desk.submit(
-                new NewApplication(caller.associationCode(), idempotencyKey, V1Contract.submission(applicationData)));
+        NewApplication submitted =
+                new NewApplication(caller.associationCode(), idempotencyKey, V1Contract.submission(applicationData));
+        Application application = named(() -> desk.submit(submitted));
         return ResponseEntity.created(
                         UriComponentsBuilder.fromPath(PATH_GET_APPLICATION).build(application.id()))
                 .body(V1Contract.receipt(application));
@@ -51,8 +56,18 @@ class V1ApplicantController implements ApplicantApi {
     @Override
     public ResponseEntity<Receipt> correctApplication(UUID applicationId, ApplicationData applicationData) {
         mustHaveOneBuilding(applicationId);
-        return ResponseEntity.ok(V1Contract.receipt(
-                desk.correct(caller.associationCode(), applicationId, V1Contract.submission(applicationData))));
+        Submission submission = V1Contract.submission(applicationData);
+        return ResponseEntity.ok(
+                V1Contract.receipt(named(() -> desk.correct(caller.associationCode(), applicationId, submission))));
+    }
+
+    /** The building has another place in this version than in the words of {@link Problems}. */
+    private static Application named(Supplier<Application> action) {
+        try {
+            return action.get();
+        } catch (CaseException.BuildingNotNamed e) {
+            throw new InvalidRequest(List.of(FieldErrors.unnamed("building")), e);
+        }
     }
 
     @Override

@@ -26,7 +26,7 @@ update applications set status = 'LOST' where association_code = '00000001'
 -- applications_decided_after_registration
 update applications set decide_by = registered_on where association_code = '00000001'
 
--- applications_one_live_per_association
+-- applications_one_at_a_time_per_association
 insert into applications (number, association_code, submission_key, status, registered_on, decide_by)
 values ('ДЗ-2099-000003', '00000001', 'another key', 'REGISTERED', '2099-03-02', '2099-04-01')
 

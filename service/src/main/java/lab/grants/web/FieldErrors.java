@@ -47,6 +47,14 @@ final class FieldErrors {
         return new FieldError(field, CodeEnum.REQUIRED, "Заповніть це поле");
     }
 
+    /** Most buildings may go without an identifier, so the applicant has to know why this one may not. */
+    static FieldError unnamed(String building) {
+        return new FieldError(
+                building + ".identifier",
+                CodeEnum.REQUIRED,
+                "Ваше ОСББ уже отримувало кошти. Вкажіть ідентифікатор, щоб було видно, що це інший будинок");
+    }
+
     static FieldError tooLong(String list, String message) {
         return new FieldError(list, CodeEnum.LENGTH, message);
     }

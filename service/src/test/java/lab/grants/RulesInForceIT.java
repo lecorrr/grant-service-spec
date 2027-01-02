@@ -7,8 +7,10 @@ import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import lab.registers.Mode;
+import lab.registers.Subject;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.operaton.bpm.engine.RepositoryService;
@@ -45,14 +47,11 @@ class RulesInForceIT extends FullService {
                 .isEqualTo(70);
     }
 
-    /** In a service of its own, because its calendar begins on the first of February 2027, whatever day it is. */
     @Test
     @DisplayName(
             "AC-23.6 AC-24.1 AC-24.2 AC-24.3 An application has the edition of the day of its registration for ever")
     void everyApplicationHasTheEditionOfItsDay() throws SQLException {
-        String database = FullService.emptyDatabase("editions");
-        FullService.migrate(database, FullService.OBSERVER_PASSWORD);
-        try (OwnService service = OwnService.start(database, Map.of())) {
+        try (OwnService service = startedInFebruary("editions")) {
             Client client = service.client();
             String newcomer = client.association(Samples.association().code());
             ObjectNode twoBuildings = Samples.application(LocalDate.of(2027, 1, 15), 2);
@@ -73,6 +72,59 @@ class RulesInForceIT extends FullService {
             assertThat(calculation(lastDay)).isEqualTo("2026-01-01: 70 % up to 600000.00");
             assertThat(calculation(firstDay)).isEqualTo("2027-03-01: 80 % up to 700000.00");
         }
+    }
+
+    /** Nobody can say whether the second one is not the first again, so both have to be before the specialist. */
+    @Test
+    @DisplayName(
+            "AC-07.1 AC-23.5 AC-23.7 Since March an association may come back after an approval, if it says for what")
+    void approvalIsNoLongerTheLastWord() throws SQLException {
+        try (OwnService service = startedInFebruary("coming_back")) {
+            Subject association = Samples.association();
+            Client client = service.client();
+            String token = client.association(association.code());
+            REGISTERS.edr().put(association);
+            ObjectNode unnamed = Samples.application(LocalDate.of(2027, 1, 15));
+            unnamed.withObject("/building").remove("identifier");
+            accepted(client.submit(token, unnamed));
+            Applicant first = Applicant.of(service, association.code());
+            first.awaitStatus("IN_REVIEW");
+            first.review(Samples.APPROVE);
+            first.decide(Samples.CONFIRM);
+            ObjectNode named = Samples.application(LocalDate.of(2027, 1, 15), 1);
+            refused(client.submitInVersion2(token, named), 409, "ACTIVE_APPLICATION_EXISTS");
+
+            service.forward(28);
+
+            assertThat(fields(client.submit(token, unnamed))).containsExactly("building.identifier");
+            assertThat(fields(client.submitInVersion2(token, Samples.inVersion2(unnamed))))
+                    .containsExactly("buildings[0].identifier");
+            Client.Answer second = client.submitInVersion2(token, named);
+            accepted(second);
+            JsonNode file = client.get(
+                            "/api/v2/applications/" + second.json().path("id").asString() + "/case",
+                            client.staff("ilnytskyi"))
+                    .json();
+            JsonNode grant = file.at("/earlierGrants/0");
+            assertThat(file.path("earlierGrants")).hasSize(1);
+            assertThat(grant.path("number")).isEqualTo(first.card().path("number"));
+            assertThat(grant.at("/building/address")).isEqualTo(unnamed.at("/building/address"));
+            assertThat(grant.at("/building/amount").asString()).isEqualTo("339500.00");
+            assertThat(grant.path("building").has("identifier")).isFalse();
+            assertThat(first.caseInVersion2().path("earlierGrants")).isEmpty();
+        }
+    }
+
+    /** Whatever day it is. There the calendar begins on the first of February 2027. */
+    private static OwnService startedInFebruary(String name) throws SQLException {
+        String database = FullService.emptyDatabase(name);
+        FullService.migrate(database, FullService.OBSERVER_PASSWORD);
+        return OwnService.start(database, Map.of());
+    }
+
+    private static List<String> fields(Client.Answer answer) {
+        refused(answer, 422, "VALIDATION_FAILED");
+        return texts(answer.json().path("errors"), "field");
     }
 
     private static void takesOneBuilding(Client.Answer answer) {

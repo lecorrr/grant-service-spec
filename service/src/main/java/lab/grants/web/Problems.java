@@ -47,8 +47,12 @@ class Problems {
                 answer(
                         HttpStatus.CONFLICT,
                         CodeEnum.ACTIVE_APPLICATION_EXISTS,
-                        "Ваше ОСББ уже має чинну заяву %s. Нову можна подати після відмови, закриття або відкликання."
-                                .formatted(active.number()));
+                        "Ваше ОСББ уже має чинну заяву %s. Нову можна подати %s."
+                                .formatted(
+                                        active.number(),
+                                        active.againAfterApproval()
+                                                ? "після завершення її розгляду"
+                                                : "після відмови, закриття або відкликання"));
             case CaseException.BuildingAlreadyFunded funded ->
                 answer(
                         HttpStatus.CONFLICT,
@@ -59,6 +63,7 @@ class Problems {
                 invalid(List.of(FieldErrors.tooLong(
                         "buildings",
                         "За порядком, який діє для цієї заяви, будинків має бути не більше ніж " + many.most())));
+            case CaseException.BuildingNotNamed unnamed -> invalid(List.of(FieldErrors.unnamed("buildings[0]")));
             case CaseException.SubmissionKeyReused reused ->
                 answer(
                         HttpStatus.UNPROCESSABLE_CONTENT,

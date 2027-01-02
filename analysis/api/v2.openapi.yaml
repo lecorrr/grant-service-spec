@@ -65,7 +65,9 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
         '409':
-          description: В ОСББ уже є чинна заява (`ACTIVE_APPLICATION_EXISTS`). Її номер названо в поясненні.
+          description: |
+            В ОСББ уже є чинна заява (`ACTIVE_APPLICATION_EXISTS`) або це ОСББ уже отримало кошти на один із будинків
+            (`BUILDING_ALREADY_FUNDED`). Номер тієї заяви названо в поясненні.
           content:
             application/problem+json:
               schema:
@@ -75,7 +77,7 @@ paths:
                 title: Conflict
                 status: 409
                 code: ACTIVE_APPLICATION_EXISTS
-                detail: Ваше ОСББ уже має чинну заяву ДЗ-2026-000017. Нову можна подати після відмови або закриття.
+                detail: Ваше ОСББ уже має чинну заяву ДЗ-2027-000117. Нову можна подати після завершення її розгляду.
         '422':
           description: Є помилки в полях (`VALIDATION_FAILED`) або ключ уже використано для іншої заяви (`IDEMPOTENCY_KEY_REUSED`)
           content:
@@ -169,7 +171,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/WrongStatus'
+          $ref: '#/components/responses/WrongStatusOrFunded'
         '422':
           $ref: '#/components/responses/Invalid'
 
@@ -316,7 +318,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/CannotApprove'
+          $ref: '#/components/responses/WrongStatusOrFunded'
         '422':
           $ref: '#/components/responses/Invalid'
 
@@ -349,7 +351,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/CannotApprove'
+          $ref: '#/components/responses/WrongStatusOrFunded'
         '422':
           $ref: '#/components/responses/Invalid'
 
@@ -400,7 +402,7 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
-    CannotApprove:
+    WrongStatusOrFunded:
       description: |
         Зараз ця дія неможлива (`WRONG_STATUS`) або один із будинків уже отримав кошти за іншою заявою
         (`BUILDING_ALREADY_FUNDED`). Його адресу й номер тієї заяви названо в поясненні.
@@ -481,8 +483,9 @@ components:
         identifier:
           type: string
           description: |
-            Ідентифікатор будинку, 32 цифри. Немає, якщо громада ще не внесла будинок до реєстру будівель. У запиті між
-            цифрами можуть стояти крапки чи пробіли, у відповіді їх немає.
+            Ідентифікатор будинку, 32 цифри. Якщо громада ще не внесла будинок до реєстру, можна подати й без нього, але
+            лише один будинок і лише тоді, коли ОСББ ще не отримувало коштів. У запиті між цифрами можуть стояти крапки чи
+            пробіли, у відповіді їх немає.
           pattern: '^\d([. ]?\d){31}$'
           example: '99000002800000012026011530000028'
         address:
@@ -738,12 +741,24 @@ components:
         howToAppeal:
           type: string
 
+    EarlierGrant:
+      type: object
+      required: [number, building]
+      properties:
+        number:
+          type: string
+          description: Номер заяви
+          example: ДЗ-2026-000017
+        building:
+          $ref: '#/components/schemas/FundedBuilding'
+
     FundedBuilding:
       type: object
       required: [address, amount]
       properties:
         identifier:
           type: string
+          description: Немає, якщо його не було й у заяві. Тоді будинок звіряють за адресою.
           example: '99000002800000012026011530000028'
         address:
           type: string
@@ -889,6 +904,7 @@ components:
         - findings
         - buildings
         - reviews
+        - earlierGrants
         - messages
         - history
       properties:
@@ -938,6 +954,11 @@ components:
           $ref: '#/components/schemas/Explanation'
         decision:
           $ref: '#/components/schemas/Decision'
+        earlierGrants:
+          type: array
+          description: На які будинки це ОСББ уже отримало кошти за іншими заявами, найдавніші перші
+          items:
+            $ref: '#/components/schemas/EarlierGrant'
         messages:
           type: array
           description: Повідомлення агенції заявникові, найновіше перше, і що сталося з листами
