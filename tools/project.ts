@@ -1,5 +1,6 @@
 // What the documents say about one another by their numbers, for the tools that follow one from the other.
 import { globSync, readFileSync } from "node:fs";
+import { basename } from "node:path";
 import { XMLParser } from "fast-xml-parser";
 import { parse } from "yaml";
 
@@ -17,6 +18,8 @@ export type Requirement = {
 };
 /** A step of the process, a decision table or an operation of the API, with the numbers that it is there for. */
 export type Part = { name: string; place: string; reasons: string[] };
+/** A request for a change. */
+export type Change = { id: string; title: string; file: string; who: string; state: string; version: string; text: string };
 
 export const read = (file: string) => readFileSync(file, "utf8");
 export const ids = (text: string, pattern: RegExp) => [...new Set(text.match(pattern) ?? [])];
@@ -45,6 +48,29 @@ export function readRequirements(): Requirement[] {
         };
       }),
   );
+}
+
+export function readChanges(): Change[] {
+  const states = ["оцінюємо", "прийнято", "зроблено", "відкладено", "відхилено"];
+  return globSync("analysis/changes/CR-*.md").sort().map((file) => {
+    const text = read(file);
+    const find = (pattern: RegExp, what: string): string => {
+      const [, found] = pattern.exec(text) ?? [];
+      if (!found) throw new Error(`${file} does not say: ${what}`);
+      return found;
+    };
+    const field = (name: string) => find(new RegExp(`^\\| ${name} \\| (.+) \\|$`, "m"), name);
+    if (!states.includes(field("Стан"))) throw new Error(`${file}: there is no state "${field("Стан")}"`);
+    return {
+      id: basename(file).slice(0, 5),
+      title: find(/^# (.+)$/m, "title"),
+      file,
+      who: field("Хто просить"),
+      state: field("Стан"),
+      version: field("Версія"),
+      text,
+    };
+  });
 }
 
 /** The anchor that GitHub gives to a heading. */

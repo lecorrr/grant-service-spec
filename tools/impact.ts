@@ -4,7 +4,7 @@
 //   git log --format= --name-only --grep '^Change: CR-03$' | node tools/impact.ts CR-03
 import { existsSync, globSync, readFileSync } from "node:fs";
 import { basename } from "node:path";
-import { ids, read, readModels, readOperations, readRequirements } from "./project.ts";
+import { ids, read, readChanges, readModels, readOperations, readRequirements } from "./project.ts";
 
 /** Whatever has a name and names numbers. */
 type Thing = { kind: string; name: string; id?: string; names: string[] };
@@ -56,7 +56,7 @@ function collect(): Thing[] {
     ...sections("rules", "analysis/requirements/rules.md", "###"),
     ...sections("use cases", "analysis/use-cases.md", "##"),
     ...[...read("analysis/questions.md").matchAll(/^\| (Q-\d\d) \|.*$/gm)].map(([row, own = ""]) => numbered("questions", own, row)),
-    ...requests().map((file) => numbered("changes", ids(file, number)[0] ?? "", read(file))),
+    ...readChanges().map(({ id: own, text }) => numbered("changes", own, text)),
     ...readModels().map(({ name, reasons }) => ({ kind: "process", name: `«${name}»`, names: reasons })),
     ...readOperations().map(({ name, reasons }) => ({ kind: "operations", name, names: reasons })),
     ...globSync("*/src/test/java/**/*.java").map((file) => ({
@@ -72,18 +72,14 @@ function collect(): Thing[] {
   ];
 }
 
-function requests(): string[] {
-  return globSync("analysis/changes/CR-*.md").sort();
-}
-
 function compare(request: string): void {
-  const file = requests().find((each) => each.includes(`/${request}-`));
-  if (!file) {
+  const change = readChanges().find(({ id: own }) => own === request);
+  if (!change) {
     console.error(`There is no ${request} in analysis/changes`);
     process.exitCode = 1;
     return;
   }
-  const places = foreseen(read(file));
+  const places = foreseen(change.text);
   // What the tools write themselves, and the record of the changes, nobody has to foresee.
   const written = /\.svg$|^analysis\/(traceability\.md|changes\/)|^CHANGELOG\.md$/;
   const changed = [...new Set(readFileSync(0, "utf8").split("\n"))].filter((each) => each && !written.test(each)).sort();

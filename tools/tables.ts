@@ -1,8 +1,9 @@
 // Prints into the documents what is kept elsewhere: the decision tables that the engine runs into rules.md, and the heads
 // of the requests for a change into their register. With --check it only says whether both are still the same.
-import { globSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
 import { XMLParser } from "fast-xml-parser";
+import { readChanges } from "./project.ts";
 
 type Cell = { text: string };
 type Rule = { description: string; inputEntry: Cell[]; outputEntry: Cell[] };
@@ -44,18 +45,7 @@ function print(file: string): string {
 }
 
 function requests(): string {
-  const states = ["оцінюємо", "прийнято", "зроблено", "відкладено", "відхилено"];
-  const rows = globSync("analysis/changes/CR-*.md").sort().map((file) => {
-    const text = readFileSync(file, "utf8");
-    const find = (pattern: RegExp, what: string): string => {
-      const [, found] = pattern.exec(text) ?? [];
-      if (!found) throw new Error(`${file} does not say: ${what}`);
-      return found;
-    };
-    const field = (name: string) => find(new RegExp(`^\\| ${name} \\| (.+) \\|$`, "m"), name);
-    if (!states.includes(field("Стан"))) throw new Error(`${file}: there is no state "${field("Стан")}"`);
-    return [`[${find(/^# (.+)$/m, "title")}](${basename(file)})`, field("Хто просить"), field("Стан"), field("Версія")];
-  });
+  const rows = readChanges().map(({ title, file, who, state, version }) => [`[${title}](${basename(file)})`, who, state, version]);
   return [["Запит", "Хто просить", "Стан", "Версія"], ["---", "---", "---", "---"], ...rows].map((row) => `| ${row.join(" | ")} |`).join("\n");
 }
 
