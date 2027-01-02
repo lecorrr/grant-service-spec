@@ -3,9 +3,11 @@ package lab.grants;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import java.sql.SQLException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Date;
 import java.util.List;
 import java.util.stream.Stream;
 import lab.registers.Building;
@@ -153,6 +155,23 @@ class BuildingCheckIT extends FullService {
         assertThat(checksOf(filed)).hasSize(2).last().isEqualTo("FOUND");
     }
 
+    /** Both write about the same application. The answer has to give way, and that is neither a deadlock nor a failure. */
+    @Test
+    void dayEndsWhileTheAnswerIsWrittenDown(CapturedOutput log) throws SQLException {
+        Filed filed;
+        try (Barrier whileTheAnswerIsWrittenDown = Barrier.at("calculations")) {
+            filed = file(Samples.association(), Samples.application(today()));
+            whileTheAnswerIsWrittenDown.awaitWaiting(1);
+            engine.setJobDuedate(endOfTheDay(filed), Date.from(clock.instant()));
+            whileTheAnswerIsWrittenDown.awaitWaiting(2);
+        }
+
+        awaitStatus(filed, "IN_REVIEW");
+        assertThat(checksOf(filed)).containsExactly("not finished");
+        assertThat(texts(caseFile(filed).path("findings"), "code")).containsExactly("FLOORS_NOT_CONFIRMED");
+        assertThat(log).doesNotContain("deadlock").doesNotContain("attempts left");
+    }
+
     /** The timer of the day is started by hand, so that it surely comes while the question is on its way. */
     @Test
     void dayEndsWhileTheQuestionIsOnItsWay(CapturedOutput log) {
@@ -160,11 +179,7 @@ class BuildingCheckIT extends FullService {
         Filed filed = file(Samples.association(), Samples.application(today()));
         await().pollInterval(Duration.ofMillis(10)).until(() -> !checksOf(filed).isEmpty());
 
-        engine.executeJob(engine.createJobQuery()
-                .activityId("building-check-day-over")
-                .processInstanceId(processOf(filed))
-                .singleResult()
-                .getId());
+        engine.executeJob(endOfTheDay(filed));
 
         awaitStatus(filed, "IN_REVIEW");
         await().until(() -> log.getAll()
@@ -210,6 +225,14 @@ class BuildingCheckIT extends FullService {
     private void awaitFailures(Filed filed, int number) {
         await().until(() ->
                 checksOf(filed).stream().filter("UNAVAILABLE"::equals).count() == number);
+    }
+
+    private String endOfTheDay(Filed filed) {
+        return engine.createJobQuery()
+                .activityId("building-check-day-over")
+                .processInstanceId(processOf(filed))
+                .singleResult()
+                .getId();
     }
 
     private String processOf(Filed filed) {

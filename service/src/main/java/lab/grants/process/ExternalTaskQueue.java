@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 import org.operaton.bpm.engine.ExternalTaskService;
+import org.operaton.bpm.engine.OptimisticLockingException;
 import org.operaton.bpm.engine.externaltask.LockedExternalTask;
 import org.operaton.bpm.engine.variable.VariableMap;
 import org.slf4j.Logger;
@@ -92,6 +93,13 @@ final class ExternalTaskQueue {
             if (waitsNoMore(task)) {
                 LOG.info(
                         "The answer for the step {} of {} came too late: {}",
+                        topic,
+                        task.getBusinessKey(),
+                        e.toString());
+            } else if (e instanceof OptimisticLockingException) {
+                // No failure, and no attempt lost. If nobody takes the application further, the lock runs out.
+                LOG.info(
+                        "The answer for the step {} of {} met another change: {}",
                         topic,
                         task.getBusinessKey(),
                         e.toString());

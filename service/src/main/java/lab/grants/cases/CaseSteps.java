@@ -130,6 +130,8 @@ public class CaseSteps {
 
     public void rememberBuildingFindings(
             UUID applicationId, int place, BuildingOutcome outcome, List<BuildingFinding> findings) {
+        // The day of waiting may end while an answer is being written down. Then the second one waits here.
+        lock(applicationId);
         weighings.addFindings(applicationId, applications.currentVersion(applicationId), place, findings);
         List<Submission.Building> buildings = submission(applicationId).buildings();
         String address = buildings.size() == 1 ? null : buildings.get(place - 1).address();
