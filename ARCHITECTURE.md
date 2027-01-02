@@ -22,7 +22,7 @@ something breaks, and what each decision costs.
 | | |
 |---|---|
 | Applications | 412 in ten months on paper. The last day of a call may bring 2,000 in one hour (NFR-05) |
-| Questions to the registers | Two to ЄДР for an application and one to the register of buildings, at most one a second to each. After that hour the last application waits about seven minutes for its turn |
+| Questions to the registers | Two to ЄДР for an application, and one to the register of buildings for each of its buildings, at most one a second to either. After that hour the last application waits about seven minutes for its turn |
 | An answer from a register | Has ten seconds. Later it counts as silence, and the question is asked again every 15 minutes: to ЄДР for as long as it takes, to the register of buildings for a day |
 | Letters | Two to four for an application, at most one a second. The 2,000 of that hour take 34 minutes |
 | A letter that the mail server puts off | Goes again after 1, 2, 4 and up to 30 minutes, for three days |
@@ -40,7 +40,7 @@ something breaks, and what each decision costs.
 | An applicant's program to the service | Nothing is registered. The program sends the same request with the same `Idempotency-Key` again | The same | The key finds the application that is already there. A second correction, explanation, review or decision gets `WRONG_STATUS` |
 | Each service to its database | A request gets a 500 within five seconds, `/actuator/health/readiness` says 503. The service finds the database again by itself | A request that waits for a database that froze ends after 30 seconds, a new one after five. When the database goes on, so does the service | An application, its number, its history, its messages with their letters and the state of its process change in one transaction |
 | The service to ЄДР | The application is registered all the same. Its process waits 15 minutes and asks again | After ten seconds it counts as down. The other applications wait behind it, because there is one question at a time | Every question has an identifier, and an answer to another one is no answer. A question is written down before it is asked. One that was cut off is asked again when the lock of its task runs out |
-| The service to the register of buildings | The process asks every 15 minutes for a day. Then the case goes to the specialist, who reads that nobody has confirmed the floors | The same. ЄДР does not notice: each register has a worker of its own | The same as with ЄДР, and an answer about another building is no answer |
+| The service to the register of buildings | The process asks every 15 minutes for a day, and the day is for all buildings of an application together. Whichever was asked about in vain the fewest times comes next, so one damaged record does not hold up the others. Then the case goes to the specialist, who reads for which buildings nobody has confirmed the floors | The same. ЄДР does not notice: each register has a worker of its own | The same as with ЄДР, and an answer about another building is no answer |
 | The service to the broker | The letters wait in a table. Nothing else notices | After five seconds it counts as down, and the letter goes again a second later | The letters service knows the letter by its number. If a letter has no end after an hour, it is handed over once more, because a broker that has lost its queues tells nobody |
 | The broker to either service | The events wait in a queue on its disk | The same | It forgets an event only when the service has it in the database. The second one changes nothing |
 | The letters service to the mail server | All letters wait. Once a minute one of them tries whether the server is back. What has waited for three days is given up, and the case says so | It has 30 seconds for each answer. A letter that gets none is put off, and the others go on | **The same letter comes twice**, with the same `Message-ID` |
@@ -73,6 +73,9 @@ What is left:
   clocks that agree to a few minutes: to one that is far ahead, a letter on its way looks forgotten, and it sends
   another copy.
 - A letter that the mail server takes and sends back later counts as accepted. Nobody reads what comes back (Q-16).
+- The database knows a building by its identifier, and an older application may have none. If that building comes again
+  under its identifier, no constraint stops it. The case file shows the specialist which addresses this association was
+  paid for, and the rest is up to a person.
 
 ## What it is made of
 
@@ -113,7 +116,7 @@ Each service has a `Migration`, a program that runs before it, with the rights o
 | Change | Place |
 |---|---|
 | The order of the steps | `analysis/processes/to-be.bpmn` alone, as long as the steps are the same. Where an application can wait, a step keeps its identifier |
-| The share or the cap of the money | `analysis/processes/grant-amount.dmn`, then `make tables` |
+| The share or the cap of the money, how many buildings an application may have, whether an association may come back | `analysis/processes/grant-amount.dmn`, then `make tables` |
 | A term | `rules/Deadlines.java`, and RULE-05 |
 | A day off in the middle of the week | nothing in the code: [a row and a restart](analysis/duty.md#робочі-й-вихідні-дні) |
 | What a message and its letter say | `cases/Wording.java` |
@@ -144,6 +147,12 @@ one transaction. Two separate systems could disagree after any crash, and somebo
 extension are facts, and the last day only follows from them. So a new day off or a corrected rule reaches the
 applications that are under way, too.
 *Price:* a new day off waits for a restart, and a start waits for the count.
+
+**The tables change in one step, while the service is stopped.** There is one copy of it, and an update in the evening
+disturbs nobody. To keep old and new columns side by side for a few versions, every program would have to write both, and
+somebody would have to prove that they always agree.
+*Price:* half a minute without the service, and the only way back is [a copy of the
+databases](analysis/duty.md#оновлення-з-версії-02) from before.
 
 **Registers are asked outside of a transaction.** An answer may take twenty seconds, and for so long nobody should hold
 a connection or a lock. The process leaves a task, and a worker writes the question down, asks it, and stores the answer
@@ -187,13 +196,14 @@ does not follow does not compile. The events are compared with `letters.asyncapi
 **An old version of the API is a copy that nobody touches.** Programs of others release once a quarter, so version 1
 goes on beside version 2 until 1 October 2027. It has a contract, generated classes and translations of its own, all
 named `V1...`. They share nothing with version 2 but what lies behind it. So no change there can break a program that
-nobody of us can see, and one commit removes it all.
+nobody of us can see, and one commit removes it all. An application with several buildings it does not show at all: the
+first of them alone would look like the whole.
 *Price:* three hundred lines that stand there twice, for seven months. [Who still needs
 them](analysis/duty.md#хто-ще-на-старій-версії-api) is kept in a table.
 
-**What matters most is kept by the database, too.** One live application for an association, one payment for a building,
-one decision for an application, nobody confirms their own review, the history only grows: each of these is a constraint
-or a missing right, and a mistake in the program does not get past it.
+**What matters most is kept by the database, too.** One application at a time for an association, one payment for a
+building, one decision for an application, nobody confirms their own review, the history only grows: each of these is a
+constraint or a missing right, and a mistake in the program does not get past it.
 *Price:* these rules stand in two places. `DatabaseRulesIT` breaks each of them on purpose.
 
 **Numbers have no gaps**, because the records office counts by them. A number is taken in the transaction that uses it.
@@ -219,6 +229,7 @@ Left out on purpose:
 |---|---|---|
 | An association | read or change the application of another one | whose application it is, is compared with the token and never with what the request says. The answer is the same as for an application that never was |
 | An association | break the service with what it sends | 256 KB, no unknown fields, no invisible characters. All mistakes in one answer, and no text of ours about the inside |
+| An association | be paid twice for one building | whoever got money before has to name every building by its identifier, and no identifier is paid for twice. Where the first application had none, the specialist sees the old address next to the new one |
 | An association | make the agency write to a stranger | not a word of the applicant's is in the letters, and one application makes two to four of them. Nothing stops somebody from filing and withdrawing all day, but every application is there under the code that has signed in |
 | An employee | confirm their own review, or refuse unheard | the service, and for the first one a constraint in the database as well |
 | An employee, or whoever has their password | send applicants to a false page | no links: the service does not take them, and every letter of the agency is known to have none |

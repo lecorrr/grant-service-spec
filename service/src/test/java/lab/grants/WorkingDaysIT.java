@@ -89,7 +89,7 @@ class WorkingDaysIT extends FullService {
                     where a.number = '%s')""".formatted(refused.getFirst().number()));
 
         List<String> found = db.sql(
-                        DutyPage.example("Після оновлення з версії 0.2", "sql").replace(";", ""))
+                        DutyPage.example("Оновлення з версії 0.2", "sql").replace(";", ""))
                 .query((row, index) -> row.getString("number") + " " + row.getString("status"))
                 .list();
         assertThat(found)
