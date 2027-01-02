@@ -8,6 +8,7 @@ import org.jspecify.annotations.Nullable;
 import org.operaton.bpm.engine.ExternalTaskService;
 import org.operaton.bpm.engine.variable.VariableMap;
 import org.operaton.bpm.engine.variable.Variables;
+import org.springframework.boot.availability.ApplicationAvailability;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -26,8 +27,9 @@ class RegistryWorker {
             ExternalTaskService tasks,
             CompanyRegistry registry,
             RegistryChecks checks,
-            TransactionTemplate transaction) {
-        this.queue = new ExternalTaskQueue(tasks, "edr-check", registry.longestWait());
+            TransactionTemplate transaction,
+            ApplicationAvailability service) {
+        this.queue = new ExternalTaskQueue(tasks, "edr-check", registry.longestWait(), service);
         this.registry = registry;
         this.checks = checks;
         this.transaction = transaction;

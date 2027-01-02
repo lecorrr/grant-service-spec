@@ -12,14 +12,18 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Every start moves the applications under way to the newest model, so a right that came with it is theirs, too. The
- * engine looks for the step at which an application waits by its id, so such a step never changes it.
+ * engine looks for the step at which an application waits by its id, so such a step never changes it. This comes before
+ * anything else that a start does, because the rest knows only the newest model.
  */
 @Component
+@Order(Ordered.HIGHEST_PRECEDENCE)
 class NewestModel implements ApplicationRunner {
     private static final Logger LOG = LoggerFactory.getLogger(NewestModel.class);
     private static final String MODEL = "grant-application";

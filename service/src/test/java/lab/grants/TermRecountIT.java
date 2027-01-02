@@ -57,6 +57,7 @@ class TermRecountIT {
         try (OwnService service = OwnService.start(database, Map.of())) {
             assertThat(service.process().log())
                     .containsSubsequence(
+                            "applications have moved to the newest model",
                             "The terms of application 00000000-0000-7000-8000-000000000001 are not counted again",
                             "ДЗ-2027-999999 has no process",
                             "The terms of 3 applications have become longer",

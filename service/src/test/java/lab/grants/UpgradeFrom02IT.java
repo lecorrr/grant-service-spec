@@ -1,9 +1,15 @@
 package lab.grants;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
+import java.sql.Connection;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
+import java.time.Duration;
 import java.time.LocalDate;
+import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -76,6 +82,40 @@ class UpgradeFrom02IT {
         applicant.decide(Samples.CONFIRM);
 
         assertThat(applicant.status()).as(step).isEqualTo("APPROVED");
+    }
+
+    /** The steps of this version know only the newest model, and an application under way would stumble over them. */
+    @Test
+    @DisplayName("AC-N10.1 Nobody asks a register before every application has moved")
+    void registersWaitForTheMove() throws SQLException {
+        String database = FullService.databaseOfVersion("0.2", "held_by_somebody");
+        FullService.migrate(database, FullService.OBSERVER_PASSWORD);
+        int before = questionsIn(database);
+        try (Connection somebody = FullService.superuser(database);
+                Statement statement = somebody.createStatement()) {
+            somebody.setAutoCommit(false);
+            statement.execute("select from applications where status = 'HEARING' for update");
+            try (OwnService service = OwnService.begin(database, Map.of())) {
+                service.awaitReadiness(503);
+                // Both queues have somebody to ask about, and each has looked twenty times.
+                await().during(Duration.ofSeconds(2)).until(() -> questionsIn(database) == before);
+
+                somebody.rollback();
+
+                service.awaitReadiness(200);
+                await().until(() -> questionsIn(database) > before);
+            }
+        }
+    }
+
+    private static int questionsIn(String database) throws SQLException {
+        try (Connection superuser = FullService.superuser(database);
+                Statement statement = superuser.createStatement();
+                ResultSet rows = statement.executeQuery(
+                        "select (select count(*) from registry_requests) + (select count(*) from building_checks)")) {
+            rows.next();
+            return rows.getInt(1);
+        }
     }
 
     @ParameterizedTest(name = "{0}")

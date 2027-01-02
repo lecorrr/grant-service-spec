@@ -9,6 +9,8 @@ import org.operaton.bpm.engine.externaltask.LockedExternalTask;
 import org.operaton.bpm.engine.variable.VariableMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.availability.ApplicationAvailability;
+import org.springframework.boot.availability.ReadinessState;
 
 /**
  * The applications that wait at one step for somebody outside. A task belongs to this worker while it is locked. If the
@@ -26,12 +28,14 @@ final class ExternalTaskQueue {
     private final ExternalTaskService tasks;
     private final String topic;
     private final Duration lock;
+    private final ApplicationAvailability service;
 
     /** @param longestWait for the answer from outside */
-    ExternalTaskQueue(ExternalTaskService tasks, String topic, Duration longestWait) {
+    ExternalTaskQueue(ExternalTaskService tasks, String topic, Duration longestWait, ApplicationAvailability service) {
         this.tasks = tasks;
         this.topic = topic;
         this.lock = longestWait.plus(RESERVE);
+        this.service = service;
     }
 
     /** One application at this step. */
@@ -60,12 +64,17 @@ final class ExternalTaskQueue {
         }
     }
 
-    /** One after the other, until nobody waits. */
+    /**
+     * One after the other, until nobody waits. Before the service is ready, it still moves applications to the newest
+     * model, and what comes after the answer knows no other. When it stops, the next start takes the rest.
+     */
     void forEach(Consumer<Waiting> work) {
-        List<LockedExternalTask> next = fetch();
-        while (!next.isEmpty()) {
+        while (service.getReadinessState() == ReadinessState.ACCEPTING_TRAFFIC) {
+            List<LockedExternalTask> next = fetch();
+            if (next.isEmpty()) {
+                return;
+            }
             next.forEach(task -> attempt(work, task));
-            next = fetch();
         }
     }
 

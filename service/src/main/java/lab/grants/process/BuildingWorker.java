@@ -5,6 +5,7 @@ import lab.grants.cases.BuildingChecks.Check;
 import lab.grants.cases.BuildingRegistry;
 import lab.grants.cases.BuildingReply;
 import org.operaton.bpm.engine.ExternalTaskService;
+import org.springframework.boot.availability.ApplicationAvailability;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -23,8 +24,9 @@ class BuildingWorker {
             ExternalTaskService tasks,
             BuildingRegistry registry,
             BuildingChecks checks,
-            TransactionTemplate transaction) {
-        this.queue = new ExternalTaskQueue(tasks, "building-check", registry.longestWait());
+            TransactionTemplate transaction,
+            ApplicationAvailability service) {
+        this.queue = new ExternalTaskQueue(tasks, "building-check", registry.longestWait(), service);
         this.registry = registry;
         this.checks = checks;
         this.transaction = transaction;

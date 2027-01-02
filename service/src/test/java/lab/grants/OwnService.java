@@ -15,21 +15,29 @@ import lab.testkit.OwnProcess;
 record OwnService(OwnProcess process, Client client) implements AutoCloseable {
     /** Returns when it is ready. */
     static OwnService start(String database, Map<String, String> changes) {
+        OwnService service = begin(database, changes);
+        service.awaitReadiness(200);
+        return service;
+    }
+
+    static OwnService begin(String database, Map<String, String> changes) {
         int port = freePort();
         Map<String, String> settings = new HashMap<>(FullService.serviceSettings(database));
         settings.put("server.port", Integer.toString(port));
         settings.put("spring.profiles.active", "stand");
         settings.putAll(changes);
-        OwnProcess process = OwnProcess.start(GrantServiceApplication.class, settings);
-        Client client = new Client(port);
+        return new OwnService(OwnProcess.start(GrantServiceApplication.class, settings), new Client(port));
+    }
+
+    /** 503 is a service that answers and has not finished what every start does. */
+    void awaitReadiness(int status) {
         await().atMost(Duration.ofMinutes(1))
                 .failFast("The service has stopped", () -> !process.isAlive())
                 .ignoreException(UncheckedIOException.class)
                 .until(() ->
                         client.send(client.request("/actuator/health/readiness").GET())
                                         .status()
-                                == 200);
-        return new OwnService(process, client);
+                                == status);
     }
 
     /** The clock of the stand goes forward, and it never goes back. */

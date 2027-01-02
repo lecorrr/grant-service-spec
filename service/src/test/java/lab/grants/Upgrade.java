@@ -18,7 +18,7 @@ import tools.jackson.databind.node.ObjectNode;
 record Upgrade(String database, OwnService service, Map<String, JsonNode> sent, Map<String, JsonNode> kept)
         implements AutoCloseable {
     static Upgrade from(String version) throws SQLException {
-        String database = FullService.databaseOfVersion(version);
+        String database = FullService.databaseOfVersion(version, "of_version_" + version.replace('.', '_'));
         Map<String, JsonNode> sent = sent(database);
         FullService.migrate(database, FullService.OBSERVER_PASSWORD);
         OwnService service = OwnService.start(database, Map.of());

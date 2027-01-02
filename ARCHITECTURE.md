@@ -39,13 +39,13 @@ something breaks, and what each decision costs.
 |---|---|---|---|
 | An applicant's program to the service | Nothing is registered. The program sends the same request with the same `Idempotency-Key` again | The same | The key finds the application that is already there. A second correction, explanation, review or decision gets `WRONG_STATUS` |
 | Each service to its database | A request gets a 500 within five seconds, `/actuator/health/readiness` says 503. The service finds the database again by itself | A request that waits for a database that froze ends after 30 seconds, a new one after five. When the database goes on, so does the service | An application, its number, its history, its messages with their letters and the state of its process change in one transaction |
-| The service to ЄДР | The application is registered all the same. Its process waits 15 minutes and asks again | After ten seconds it counts as down. The other applications wait behind it, because there is one question at a time | Every question has an identifier, and an answer to another one is no answer. A question is written down before it is asked. One that was cut off is asked again when the lock of its task runs out |
+| The service to ЄДР | The application is registered all the same. Its process waits 15 minutes and asks again | After ten seconds it counts as down. The other applications wait behind it, because there is one question at a time | Every question has an identifier, and an answer to another one is no answer. A question is written down before it is asked. One that was cut off is asked again when the lock of its task runs out. Told to stop, the service ends one question and leaves the others to the next start |
 | The service to the register of buildings | The process asks every 15 minutes for a day, and the day is for all buildings of an application together. Whichever was asked about in vain the fewest times comes next, so one damaged record does not hold up the others. Then the case goes to the specialist, who reads for which buildings nobody has confirmed the floors | The same. ЄДР does not notice: each register has a worker of its own | The same as with ЄДР, and an answer about another building is no answer |
 | The service to the broker | The letters wait in a table. Nothing else notices | After five seconds it counts as down, and the letter goes again a second later | The letters service knows the letter by its number. If a letter has no end after an hour, it is handed over once more, because a broker that has lost its queues tells nobody |
 | The broker to either service | The events wait in a queue on its disk | The same | It forgets an event only when the service has it in the database. The second one changes nothing |
 | The letters service to the mail server | All letters wait. Once a minute one of them tries whether the server is back. What has waited for three days is given up, and the case says so | It has 30 seconds for each answer. A letter that gets none is put off, and the others go on | **The same letter comes twice**, with the same `Message-ID` |
 | A timer of the process | It is a row in the database. What came due while the service was away happens after the start, unless the term has become longer in the meantime | | It is gone in the same transaction as its effect |
-| The move to a newer model | One application that cannot move goes on by its old one, and every start tries again. The log says so | | An application and its variables move in one transaction |
+| The move to a newer model | One application that cannot move stays with its old one. It stops with an incident if it comes to a step that the program has changed since. The log says so, and every start tries to move it again | The service is not ready before all have moved | An application and its variables move in one transaction |
 | A migration to its database | The service does not start | It gives up after waiting five seconds for a lock | It can be repeated. A second run changes only the password for Cockpit |
 
 **A mistake of ours is something else than a silent register.** An application on which the program breaks three times
@@ -135,9 +135,11 @@ are. So the diagram cannot fall behind the program.
 
 **An application under way moves to the newest model at the next start.** It goes on from the step at which it waits,
 and a right that is new belongs to it, too. Otherwise every old model would stay in use until its last application ends,
-and for months two applicants would have different rights.
-*Price:* a step at which an application can wait never changes its identifier. A rule that changes on a certain day has to
-know that day itself. And every version is tested with the databases that the older ones have left behind.
+and for months two applicants would have different rights. Until all have moved, no register is asked and no timer goes,
+because the steps of the program know only the newest model.
+*Price:* a step at which an application can wait never changes its identifier. A rule that changes on a certain day has
+to know that day itself. The more applications are under way, the longer the first start of a new version takes. And
+every version is tested with the databases that the older ones have left behind.
 
 **The engine lives inside the service and shares its database.** An application and the state of its process change in
 one transaction. Two separate systems could disagree after any crash, and somebody would have to bring them together.
