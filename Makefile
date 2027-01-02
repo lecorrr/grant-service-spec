@@ -10,7 +10,7 @@ ME := --user "$$(id -u):$$(id -g)"
 IN_REPO := docker run --rm --network none $(ME) --volume "$$PWD:/repo"
 TOOLS := $(IN_REPO) grant-service-spec/tools
 
-.PHONY: help demo up drill down check documents java impact trace tables pictures audit tools
+.PHONY: help demo up drill down check documents java impact board trace tables pictures audit tools
 
 help: ## this list
 	@awk -F ':.*## ' '/^[a-z]+:.*## / {printf "  %-12s%s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -47,6 +47,7 @@ check: documents java demo ## what the pipeline runs: documents, code, scenarios
 
 documents: tools ## looks whether the models, the pictures, the tables, the contracts and the links are in order
 	$(TOOLS) tsc -p tools
+	$(TOOLS) node --test --test-reporter=dot tools/board.test.ts
 	$(TOOLS) bpmnlint -c tools/.bpmnlintrc analysis/processes/as-is.bpmn analysis/processes/to-be.bpmn
 	$(TOOLS) node tools/draw.ts --check
 	$(TOOLS) node tools/tables.ts --check
@@ -77,6 +78,13 @@ audit: tools ## asks whether a library has a known serious hole (needs the netwo
 impact: tools ## what rests on a number (OF=RULE-05), or how well a finished change was foreseen (OF=CR-03)
 	git log --format= --name-only --grep '^Change: $(OF)$$' | \
 		$(IN_REPO) --interactive grant-service-spec/tools node tools/impact.ts $(OF)
+
+# This one sends documents to somebody else's server. It sees them and its own two settings, but no password of the stand.
+board: tools ## shows what the board in ClickUp does not have yet, SEND=yes sends it (analysis/changes/README.md)
+	@git diff --quiet origin/main -- analysis || \
+		{ echo "analysis is not what GitHub has, and the links on the board lead there. Push first." >&2; exit 1; }
+	docker run --rm $(addprefix --env-file ,$(wildcard .clickup)) --volume "$$PWD/analysis:/repo/analysis:ro" \
+		grant-service-spec/tools node tools/board.ts $(if $(filter yes,$(SEND)),--send)
 
 trace: tools ## writes analysis/traceability.md from the last run of the tests and the scenarios
 	$(TOOLS) node tools/trace.ts
