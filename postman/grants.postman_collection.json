@@ -1452,7 +1452,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"outcome\": \"SUSPEND\",\n  \"defects\": [\n    {\n      \"code\": \"HEAD\",\n      \"what\": \"У заяві вказано Кравця, а керівницею в ЄДР записано Гнатюк.\",\n      \"requirement\": \"Заяву подає керівник ОСББ, записаний у ЄДР (пункт 4 порядку програми).\",\n      \"howToFix\": \"Вкажіть чинну керівницю або оновіть відомості в ЄДР.\"\n    }\n  ]\n}",
+              "raw": "{\n  \"outcome\": \"SUSPEND\",\n  \"defects\": [\n    {\n      \"code\": \"HEAD\",\n      \"what\": \"У заяві вказано Кравця, а керівницею в ЄДР записано Гнатюк.\",\n      \"requirement\": \"Заяву подає керівник ОСББ, записаний у ЄДР (пункт 5 порядку програми).\",\n      \"howToFix\": \"Вкажіть чинну керівницю або оновіть відомості в ЄДР.\"\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1654,7 +1654,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"outcome\": \"SUSPEND\",\n  \"defects\": [\n    {\n      \"code\": \"HEAD\",\n      \"what\": \"У заяві вказано Кравця, а керівницею в ЄДР записано Гнатюк.\",\n      \"requirement\": \"Заяву подає керівник ОСББ, записаний у ЄДР (пункт 4 порядку програми).\",\n      \"howToFix\": \"Вкажіть чинну керівницю або оновіть відомості в ЄДР.\"\n    }\n  ]\n}",
+              "raw": "{\n  \"outcome\": \"SUSPEND\",\n  \"defects\": [\n    {\n      \"code\": \"HEAD\",\n      \"what\": \"У заяві вказано Кравця, а керівницею в ЄДР записано Гнатюк.\",\n      \"requirement\": \"Заяву подає керівник ОСББ, записаний у ЄДР (пункт 5 порядку програми).\",\n      \"howToFix\": \"Вкажіть чинну керівницю або оновіть відомості в ЄДР.\"\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4762,6 +4762,961 @@
       ]
     },
     {
+      "name": "«Злагода»: три будинки, один не підходить",
+      "description": "З 1 березня кошти дають на кожен будинок, а рішення одне на всю заяву. Третій будинок поділили, тож голова прибирає його із заяви.",
+      "item": [
+        {
+          "name": "Увійти: голова «Злагоди»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Вхід виконано', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('applicant', pm.response.json().token);",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/stand/sign-in",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"associationCode\": \"99000181\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Подати заяву «Злагоди»",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('key', pm.variables.replaceIn('{{$guid}}'));",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AC-23.1 Заяву на три будинки зареєстровано', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('application', pm.response.json().id);",
+                  "pm.collectionVariables.set('number', pm.response.json().number);",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{key}}"
+              }
+            ],
+            "url": "{{service}}/api/v2/applications",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Панченко\",\n    \"firstName\": \"Ольга\",\n    \"middleName\": \"Вікторівна\"\n  },\n  \"contact\": {\n    \"email\": \"zlahoda@example.com\",\n    \"phone\": \"+380671234581\"\n  },\n  \"buildings\": [\n    {\n      \"identifier\": \"99000018100000012026011530000181\",\n      \"address\": \"м. Дніпро, вул. Прикладна, 30\",\n      \"floors\": 9,\n      \"apartments\": 108,\n      \"lifts\": 3,\n      \"equipment\": [\n        {\n          \"kind\": \"INVERTER\",\n          \"name\": \"Гібридний інвертор 12 кВт\",\n          \"quantity\": 1,\n          \"price\": \"185000.00\"\n        },\n        {\n          \"kind\": \"BATTERY\",\n          \"name\": \"Акумулятор LiFePO4 5 кВт·год\",\n          \"quantity\": 3,\n          \"price\": \"100000.00\"\n        }\n      ]\n    },\n    {\n      \"identifier\": \"99000018100000022026011530000181\",\n      \"address\": \"м. Дніпро, вул. Прикладна, 32\",\n      \"floors\": 5,\n      \"apartments\": 60,\n      \"lifts\": 0,\n      \"equipment\": [\n        {\n          \"kind\": \"GENERATOR\",\n          \"name\": \"Дизельний генератор 25 кВт\",\n          \"quantity\": 1,\n          \"price\": \"400000.00\"\n        }\n      ]\n    },\n    {\n      \"identifier\": \"99000018100000032026011530000181\",\n      \"address\": \"м. Дніпро, вул. Прикладна, 34\",\n      \"floors\": 9,\n      \"apartments\": 108,\n      \"lifts\": 3,\n      \"equipment\": [\n        {\n          \"kind\": \"INVERTER\",\n          \"name\": \"Гібридний інвертор 12 кВт\",\n          \"quantity\": 1,\n          \"price\": \"185000.00\"\n        }\n      ]\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"1/2027\",\n    \"heldOn\": \"2027-02-14\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Дочекатися перевірки «Злагоди»",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('until', 'IN_REVIEW');",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v2/applications/{{application}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Повторюється, доки заява не дійде до потрібного стану. Як саме, записано у скрипті колекції."
+          }
+        },
+        {
+          "name": "Справа «Злагоди»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { buildings, amount } = pm.response.json();",
+                  "pm.test('AC-23.2 Реєстр будівель спитали про кожен', () => {",
+                  "    pm.expect(buildings.map((building) => building.answer.status)).to.eql(['ACTIVE', 'ACTIVE', 'CANCELLED']);",
+                  "});",
+                  "pm.test('AC-23.3 Зауваження й розрахунок у кожного будинку свої', () => {",
+                  "    const codes = buildings.map((building) => building.findings.map((finding) => finding.code));",
+                  "    pm.expect(codes).to.eql([[], [], ['BUILDING_CANCELLED']]);",
+                  "    pm.expect(buildings.map((building) => building.calculation.amount)).to.eql(['388000.00', '200000.00', '148000.00']);",
+                  "    pm.expect(amount).to.equal('736000.00');",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v2/applications/{{application}}/case",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{specialist}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Недолік, який не каже, про котрий він будинок",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AC-23.3 Коли будинків кілька, недолік мусить назвати свій', () => {",
+                  "    pm.response.to.have.status(422);",
+                  "    pm.expect(pm.response.json().errors[0]).to.include({ field: 'defects[0].building', code: 'REQUIRED' });",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/api/v2/applications/{{application}}/reviews",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{specialist}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"SUSPEND\",\n  \"defects\": [\n    {\n      \"code\": \"BUILDING\",\n      \"what\": \"Ідентифікатор анульовано: будинок поділили на два.\",\n      \"requirement\": \"Кошти дають на чинний будинок (пункт 4 порядку програми).\",\n      \"howToFix\": \"Приберіть цей будинок із заяви. Нові будинки можна подати наступною заявою.\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Залишити «Злагоду» без руху",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Висновок прийнято', () => pm.response.to.have.status(204));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/api/v2/applications/{{application}}/reviews",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{specialist}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"SUSPEND\",\n  \"defects\": [\n    {\n      \"code\": \"BUILDING\",\n      \"building\": \"99000018100000032026011530000181\",\n      \"what\": \"Ідентифікатор анульовано: будинок поділили на два.\",\n      \"requirement\": \"Кошти дають на чинний будинок (пункт 4 порядку програми).\",\n      \"howToFix\": \"Приберіть цей будинок із заяви. Нові будинки можна подати наступною заявою.\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Що «Злагоді» треба виправити",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { status, defects, messages } = pm.response.json();",
+                  "pm.test('AC-23.3 Голова бачить, котрий будинок не підходить', () => {",
+                  "    pm.expect(status).to.equal('SUSPENDED');",
+                  "    pm.expect(defects[0].building).to.equal('99000018100000032026011530000181');",
+                  "    pm.expect(messages[0].text).to.include('вул. Прикладна, 34');",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v2/applications/{{application}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Прибрати третій будинок",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Виправлення прийнято', () => pm.response.to.have.status(200));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/api/v2/applications/{{application}}/corrections",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Панченко\",\n    \"firstName\": \"Ольга\",\n    \"middleName\": \"Вікторівна\"\n  },\n  \"contact\": {\n    \"email\": \"zlahoda@example.com\",\n    \"phone\": \"+380671234581\"\n  },\n  \"buildings\": [\n    {\n      \"identifier\": \"99000018100000012026011530000181\",\n      \"address\": \"м. Дніпро, вул. Прикладна, 30\",\n      \"floors\": 9,\n      \"apartments\": 108,\n      \"lifts\": 3,\n      \"equipment\": [\n        {\n          \"kind\": \"INVERTER\",\n          \"name\": \"Гібридний інвертор 12 кВт\",\n          \"quantity\": 1,\n          \"price\": \"185000.00\"\n        },\n        {\n          \"kind\": \"BATTERY\",\n          \"name\": \"Акумулятор LiFePO4 5 кВт·год\",\n          \"quantity\": 3,\n          \"price\": \"100000.00\"\n        }\n      ]\n    },\n    {\n      \"identifier\": \"99000018100000022026011530000181\",\n      \"address\": \"м. Дніпро, вул. Прикладна, 32\",\n      \"floors\": 5,\n      \"apartments\": 60,\n      \"lifts\": 0,\n      \"equipment\": [\n        {\n          \"kind\": \"GENERATOR\",\n          \"name\": \"Дизельний генератор 25 кВт\",\n          \"quantity\": 1,\n          \"price\": \"400000.00\"\n        }\n      ]\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"1/2027\",\n    \"heldOn\": \"2027-02-14\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Дочекатися нової перевірки «Злагоди»",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('until', 'IN_REVIEW');",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v2/applications/{{application}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Повторюється, доки заява не дійде до потрібного стану. Як саме, записано у скрипті колекції."
+          }
+        },
+        {
+          "name": "Висновок про «Злагоду»: погодити",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Висновок прийнято', () => pm.response.to.have.status(204));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/api/v2/applications/{{application}}/reviews",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{specialist}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"APPROVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Затвердити рішення щодо «Злагоди»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Рішення видано', () => pm.response.to.have.status(204));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/api/v2/applications/{{application}}/decisions",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{head}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"CONFIRM\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Рішення щодо «Злагоди»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { decision, messages } = pm.response.json();",
+                  "pm.test('AC-23.4 Рішення одне, а сума в кожного будинку своя', () => {",
+                  "    pm.expect(decision.amount).to.equal('588000.00');",
+                  "    pm.expect(decision.buildings.map((building) => building.amount)).to.eql(['388000.00', '200000.00']);",
+                  "});",
+                  "pm.test('AC-23.4 У повідомленні теж видно, скільки припадає на кожен', () => {",
+                  "    pm.expect(messages[0].text).to.match(/Прикладна, 30: 388\\s000 грн\\.\\n.*Прикладна, 32: 200\\s000 грн\\./);",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v2/applications/{{application}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Стара програма відкриває заяву «Злагоди»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AC-N06.3 Частину заяви за цілу не видають: відповідь веде до версії 2', () => {",
+                  "    pm.response.to.have.status(409);",
+                  "    pm.expect(pm.response.json().detail).to.include('кілька будинків');",
+                  "    pm.expect(pm.response.headers.get('Link')).to.include(`/api/v2/applications/${pm.collectionVariables.get('application')}`);",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v1/applications/{{application}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Версія 1 знає про один будинок. Показати перший і промовчати про другий було б неправдою."
+          }
+        }
+      ]
+    },
+    {
+      "name": "«Сокіл» повертається з другим будинком",
+      "description": "У лютому друга заява була неможлива. З березня ОСББ, яке вже отримало кошти, може подати ще одну, але на інший будинок.",
+      "item": [
+        {
+          "name": "Голова «Сокола» повертається в березні",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Вхід виконано', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('applicant', pm.response.json().token);",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/stand/sign-in",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"associationCode\": \"99000028\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Будинок, на який уже дали кошти",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('key', pm.variables.replaceIn('{{$guid}}'));",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AC-23.5 На той самий будинок коштів удруге не дають', () => {",
+                  "    pm.response.to.have.status(409);",
+                  "    pm.expect(pm.response.json().code).to.equal('BUILDING_ALREADY_FUNDED');",
+                  "    pm.expect(pm.response.json().detail).to.include(pm.collectionVariables.get('numberOfSokil'));",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{key}}"
+              }
+            ],
+            "url": "{{service}}/api/v2/applications",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Дем'янчук\",\n    \"firstName\": \"Олена\",\n    \"middleName\": \"Петрівна\"\n  },\n  \"contact\": {\n    \"email\": \"osbb.sokil@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"buildings\": [\n    {\n      \"identifier\": \"99.0000028.0000001.20260115.30.0000.28\",\n      \"address\": \"м. Київ, вул. Прикладна, 12\",\n      \"floors\": 9,\n      \"apartments\": 144,\n      \"lifts\": 4,\n      \"equipment\": [\n        {\n          \"kind\": \"INVERTER\",\n          \"name\": \"Гібридний інвертор 12 кВт\",\n          \"quantity\": 1,\n          \"price\": \"185000.55\"\n        },\n        {\n          \"kind\": \"BATTERY\",\n          \"name\": \"Акумулятор LiFePO4 5 кВт·год\",\n          \"quantity\": 3,\n          \"price\": \"100000.00\"\n        }\n      ]\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"3/2026\",\n    \"heldOn\": \"2026-10-18\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Другий будинок без ідентифікатора",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('key', pm.variables.replaceIn('{{$guid}}'));",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AC-23.5 Без ідентифікатора не видно, що це інший будинок', () => {",
+                  "    pm.response.to.have.status(422);",
+                  "    pm.expect(pm.response.json().errors[0]).to.include({ field: 'buildings[0].identifier', code: 'REQUIRED' });",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{key}}"
+              }
+            ],
+            "url": "{{service}}/api/v2/applications",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Дем'янчук\",\n    \"firstName\": \"Олена\",\n    \"middleName\": \"Петрівна\"\n  },\n  \"contact\": {\n    \"email\": \"osbb.sokil@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"buildings\": [\n    {\n      \"address\": \"м. Київ, вул. Прикладна, 14\",\n      \"floors\": 9,\n      \"apartments\": 144,\n      \"lifts\": 4,\n      \"equipment\": [\n        {\n          \"kind\": \"INVERTER\",\n          \"name\": \"Гібридний інвертор 12 кВт\",\n          \"quantity\": 1,\n          \"price\": \"185000.00\"\n        },\n        {\n          \"kind\": \"BATTERY\",\n          \"name\": \"Акумулятор LiFePO4 5 кВт·год\",\n          \"quantity\": 2,\n          \"price\": \"100000.00\"\n        }\n      ]\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"2/2027\",\n    \"heldOn\": \"2027-02-21\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Подати заяву на другий будинок «Сокола»",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('key', pm.variables.replaceIn('{{$guid}}'));",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Заяву зареєстровано', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('application', pm.response.json().id);",
+                  "pm.collectionVariables.set('number', pm.response.json().number);",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{key}}"
+              }
+            ],
+            "url": "{{service}}/api/v2/applications",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"head\": {\n    \"lastName\": \"Дем'янчук\",\n    \"firstName\": \"Олена\",\n    \"middleName\": \"Петрівна\"\n  },\n  \"contact\": {\n    \"email\": \"osbb.sokil@example.com\",\n    \"phone\": \"+380671234567\"\n  },\n  \"buildings\": [\n    {\n      \"identifier\": \"99000002800000022026011530000028\",\n      \"address\": \"м. Київ, вул. Прикладна, 14\",\n      \"floors\": 9,\n      \"apartments\": 144,\n      \"lifts\": 4,\n      \"equipment\": [\n        {\n          \"kind\": \"INVERTER\",\n          \"name\": \"Гібридний інвертор 12 кВт\",\n          \"quantity\": 1,\n          \"price\": \"185000.00\"\n        },\n        {\n          \"kind\": \"BATTERY\",\n          \"name\": \"Акумулятор LiFePO4 5 кВт·год\",\n          \"quantity\": 2,\n          \"price\": \"100000.00\"\n        }\n      ]\n    }\n  ],\n  \"meeting\": {\n    \"number\": \"2/2027\",\n    \"heldOn\": \"2027-02-21\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Дочекатися перевірки другого будинку",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('until', 'IN_REVIEW');",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v2/applications/{{application}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Повторюється, доки заява не дійде до потрібного стану. Як саме, записано у скрипті колекції."
+          }
+        },
+        {
+          "name": "Справа другого будинку",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { earlierGrants, buildings: [building] } = pm.response.json();",
+                  "pm.test('AC-23.7 Спеціаліст бачить, на що «Сокіл» уже отримав кошти', () => {",
+                  "    pm.expect(earlierGrants).to.eql([{",
+                  "        number: pm.collectionVariables.get('numberOfSokil'),",
+                  "        building: {",
+                  "            identifier: '99000002800000012026011530000028', address: 'м. Київ, вул. Прикладна, 12', amount: '339500.00',",
+                  "        },",
+                  "    }]);",
+                  "});",
+                  "pm.test('AC-24.1 Нову заяву рахують за новою редакцією', () => {",
+                  "    pm.expect(building.calculation).to.include({ edition: '2027-03-01', sharePercent: 80, amount: '308000.00' });",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v2/applications/{{application}}/case",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{specialist}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Висновок про другий будинок: погодити",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Висновок прийнято', () => pm.response.to.have.status(204));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/api/v2/applications/{{application}}/reviews",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{specialist}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"APPROVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Затвердити рішення щодо другого будинку",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Рішення видано', () => pm.response.to.have.status(204));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{service}}/api/v2/applications/{{application}}/decisions",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{head}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"CONFIRM\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Заяви «Сокола»",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { items } = pm.response.json();",
+                  "pm.test('AC-23.5 В одного ОСББ дві схвалені заяви', () => {",
+                  "    pm.expect(items.map((item) => item.status)).to.eql(['APPROVED', 'APPROVED']);",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{service}}/api/v2/applications",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicant}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Не ОСББ і невідомий код",
       "description": "Система лише попереджає. Вирішує людина.",
       "item": [
@@ -5983,7 +6938,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"outcome\": \"SUSPEND\",\n  \"defects\": [\n    {\n      \"code\": \"EQUIPMENT\",\n      \"what\": \"Інвертор удвічі дорожчий, ніж такі самі в інших заявах.\",\n      \"requirement\": \"Ціна обладнання не вища за ринкову (пункт 7 порядку програми).\",\n      \"howToFix\": \"Вкажіть ціну з рахунку або поясніть у назві, що ще до неї входить.\"\n    }\n  ]\n}",
+              "raw": "{\n  \"outcome\": \"SUSPEND\",\n  \"defects\": [\n    {\n      \"code\": \"EQUIPMENT\",\n      \"what\": \"Інвертор удвічі дорожчий, ніж такі самі в інших заявах.\",\n      \"requirement\": \"Ціна обладнання не вища за ринкову (пункт 8 порядку програми).\",\n      \"howToFix\": \"Вкажіть ціну з рахунку або поясніть у назві, що ще до неї входить.\"\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"

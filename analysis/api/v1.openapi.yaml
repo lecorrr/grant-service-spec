@@ -676,7 +676,7 @@ components:
           minLength: 10
           maxLength: 1000
           pattern: '^(?![\s\S]*(?:://|[Ww][Ww][Ww]\.))[\s\S]*$'
-          example: Заяву подає керівник ОСББ, записаний у ЄДР (пункт 4 порядку програми).
+          example: Заяву подає керівник ОСББ, записаний у ЄДР (пункт 5 порядку програми).
         howToFix:
           type: string
           description: Як виправити
